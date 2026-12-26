@@ -361,8 +361,8 @@ const LINES = { now: "What you do, and where", done: "One normal day at work", p
 function drawNotes(fresh = []) {
   const topic = TOPICS.find(([id]) => id === call.asks);
   $("call").classList.toggle("going", call.turns.some((t) => t.who === "person") || call.after);
-  $("topicName").textContent = topic ? topic[1] : call.after ? "Your jobs" : "";
-  $("topicLine").textContent = topic ? LINES[topic[0]] : call.after ? "Ask me anything" : "";
+  $("topicName").textContent = topic ? topic[1] : "Your jobs";
+  $("topicLine").textContent = topic ? LINES[topic[0]] : call.after ? "Ask me anything" : "Finding what fits you";
   const kind = (id) => (call.know[id] ? `got ${fresh.includes(id) ? "new" : ""}` : id === call.asks ? "now" : "");
   $("arcs").innerHTML = TOPICS.map(([id], i) => `<path d="${arc(i)}" pathLength="1" class="${kind(id)}"/>`).join("");
 }

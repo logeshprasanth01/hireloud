@@ -16,7 +16,7 @@ export const play = (audio) => new Promise((done) => {
 export const hush = () => stopNow();
 
 export const ear = {
-  stream: null, context: null, recorder: null, timer: 0, muted: true, level: 0, quiet: 0, spoken: false,
+  stream: null, context: null, recorder: null, timer: 0, gap: 800, muted: true, level: 0, quiet: 0, spoken: false,
   async open(onSpeech) {
     if (this.stream) return void (this.onSpeech = onSpeech);
     this.onSpeech = onSpeech;
@@ -37,7 +37,7 @@ export const ear = {
       if (this.muted) return;
       this.piece += 50;
       if (talking) { this.voiced += 50; this.quiet = 0; if (this.voiced >= 300) this.spoken = true; } else this.quiet += 50;
-      if ((this.voiced && this.quiet >= 800) || this.piece >= 26000) this.flush();
+      if ((this.voiced && this.quiet >= this.gap) || this.piece >= 26000) this.flush();
     }, 50);
   },
   listen() { this.quiet = this.piece = this.voiced = 0; this.spoken = false; this.record(false); this.muted = false; },

@@ -1,5 +1,6 @@
 import { ago, count, isOld, nextNeed, proofs } from "/proof.js";
 import { ear, hush, play } from "/ear.js";
+import { TOPICS } from "/topics.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -14,6 +15,7 @@ const PATHS = {
   keep: "M6.500 4h11v16.500L12 16.300 6.500 20.500z", jobs: "M4 8h16v11H4zM9 8V5h6v3", proof: "M4 5h16v11h-9l-5 4v-4H4z", tick: "M4.500 12.500l5 5L19.500 7", box: "M5 5h14v14H5z", dash: "M6 12h12",
   person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500", next: "M9 5l7 7-7 7",
   voice: "M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12", sent: "M4 12l16-8-5 16-3.500-6.500z",
+  mute: "M4 4l16 16M9 9v2a3 3 0 0 0 5 2.200M15 10V6a3 3 0 0 0-5.800-1M5 11a7 7 0 0 0 11 5.700M19 11a7 7 0 0 1-.6 2.800M12 18v3", keys: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
 };
 const icon = (name) => { const t = document.createElement("template"); t.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`; return t.content.firstChild; };
 const LANGUAGES = {
@@ -37,7 +39,7 @@ async function post(path, body) {
 /* ---------- What we know, kept on this phone ---------- */
 
 const KEY = "hireloud-1";
-const NEW = { language: "en-IN", said: "", answers: [], jobs: {}, fit: [], weak: false, saved: {}, roles: [], role: "", lists: {} };
+const NEW = { language: "en-IN", said: "", answers: [], jobs: {}, fit: [], weak: false, saved: {}, roles: [], role: "", lists: {}, know: {} };
 let me = structuredClone(NEW);
 try { me = { ...me, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* a new visitor */ }
 for (const job of Object.values(me.jobs)) delete job.busy;
@@ -56,22 +58,23 @@ function show(next, { step = true, name } = {}) {
   if (last === "list" && next !== "list") listAt = scrollY;
   view = next;
   // The phone's own back button always goes back one screen. Talking isn't a place to go back to.
-  if (step && next !== "talk" && next !== history.state?.view) next === "list" ? history.replaceState({ view: "list" }, "") : history.pushState({ view: next, id: current?.id }, "");
+  if (step && !live(next) && next !== history.state?.view) next === "list" ? history.replaceState({ view: "list" }, "") : history.pushState({ view: next, id: current?.id }, "");
   const paint = () => {
     document.body.dataset.view = next;
-    for (const id of ["job", "ready", "talk"]) $(id).hidden = id !== next;
+    for (const id of ["job", "ready", "talk", "call"]) $(id).hidden = id !== next;
     $("blank").hidden = next !== "list";
-    document.querySelector("[name=theme-color]").content = next === "talk" ? "#3b1b27" : "#ffffff";
+    document.querySelector("[name=theme-color]").content = live(next) ? "#3b1b27" : "#ffffff";
     if (!wide.matches) scrollTo(0, next === "list" ? listAt : 0);
     else $("pane").scrollTop = 0;
   };
-  const move = document.startViewTransition && !wide.matches && !matchMedia("(prefers-reduced-motion:reduce)").matches && (next === "talk" || last === "talk") && last !== next;
+  const move = document.startViewTransition && !wide.matches && !matchMedia("(prefers-reduced-motion:reduce)").matches && (live(next) || live(last)) && last !== next;
   if (move) document.startViewTransition(paint).ready.catch(() => {});
   else paint();
   if (next === "job" || next === "ready") $(next).querySelector("h2").focus({ preventScroll: true });
 }
 history.replaceState({ view: "list" }, "");
 addEventListener("popstate", ({ state }) => {
+  if (view === "call") { stopCall(); return render("list"); }
   if (view === "talk") { // back only closes the question
     const { from } = talk;
     endTalk();
@@ -88,6 +91,7 @@ function render(next, step = true) {
   if (next === "list") drawTab();
   show(next, { step });
 }
+const live = (v) => v === "talk" || v === "call";
 const goBack = () => (history.state?.view === "list" ? render("list") : history.back());
 
 $("jobBack").append(icon("back"), "Back");
@@ -239,6 +243,7 @@ function drawFit() {
   if (!me.said) return;
   $("saidText").textContent = me.said;
   $("look2").hidden = searching;
+  $("askJobs").hidden = searching || !jobs.length;
   drawRoles();
   if (searching) {
     $("fitTitle").textContent = "Finding jobs that fit you";
@@ -276,6 +281,7 @@ async function readAdverts() {
   me.fit = me.fit.map((id, i) => ({ id, i, n: me.jobs[id]?.needs ? count(me.jobs[id]) / me.jobs[id].needs.length : 0 })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.id);
   keep();
   drawTab();
+  if (tellResult) sayResult();
   if (wide.matches && view === "list" && document.body.dataset.tab === "for" && fits().length) openJob(fits()[0]); // the space beside the list shows the best one
 }
 async function readAdvert(job) {
@@ -297,13 +303,16 @@ $("language").value = me.language;
 $("language").onchange = () => { me.language = $("language").value; keep(); };
 const tellMe = ({ type = false, text = "" } = {}) => talkAbout({ question: "What work have you done?", hint: "Say where you worked, for how long, and what you did each day.", button: "Find my jobs", first: true, type, text, onDone: (words) => search(words) });
 const tellAgain = () => tellMe({ type: true, text: me.said });
-$("speak").append(icon("mic"), "Start talking");
-$("speak").onclick = () => tellMe();
+$("speak").append(icon("mic"), "Talk to Hireloud");
+$("speak").onclick = () => startCall();
+$("askJobs").append(icon("mic"), "Ask about these jobs, or change something");
+$("askJobs").onclick = () => startCall(true);
 $("type").onclick = () => tellMe({ type: true });
 $("change").onclick = tellAgain;
 $("egLogo").replaceChildren(logo("Paytm"));
 
-let searching = false;
+const wants = () => Object.fromEntries(["want", "place", "years"].map((id) => [id, me.know[id]?.value || ""]));
+let searching = false, tellResult = false;
 async function search(text) {
   if (searching) return;
   if (text.length < 6) { $("talkStatus").textContent = ERRORS.not_heard; return void drawActs(); }
@@ -319,7 +328,7 @@ async function search(text) {
   render(stay ? "job" : "list");
   if (stay) readAdvert(stay);
   try {
-    const out = await post("match", { text, language: me.language, city: "" });
+    const out = await post("match", { text, language: me.language, city: "", wants: wants() });
     for (const job of [...(out.roles || []).flatMap((r) => r.jobs), ...out.jobs]) if (job.id !== stay?.id) me.jobs[job.id] = { ...job }; // read again, now that we know more
     Object.assign(me, { fit: out.jobs.map((j) => j.id), weak: out.weak, roles: (out.roles || []).map((r) => ({ name: r.name, count: r.jobs.length })), role: "", lists: Object.fromEntries((out.roles || []).map((r) => [r.name, { fit: r.jobs.map((j) => j.id), weak: false }])) });
     searching = false;
@@ -333,6 +342,172 @@ async function search(text) {
     tellMe({ type: true, text }); // their words are still there, ready to send again
     $("talkStatus").textContent = problem(error);
   }
+}
+
+/* ---------- The call: Hireloud asks, listens, remembers and answers ---------- */
+
+let call = null;
+const said = () => call.turns.filter((t) => t.who === "person").at(-1)?.text || "";
+function setCall(state) {
+  $("call").dataset.state = state;
+  $("callState").textContent = { opening: "Tap Allow so I can hear you", thinking: "One moment", talking: "Hireloud", listening: call.muted ? "Your microphone is off" : "Your turn, I'm listening", typing: "Your turn" }[state];
+  drawCallActs();
+}
+function drawNotes(fresh = []) {
+  const got = TOPICS.filter(([id]) => call.know[id]), rest = TOPICS.filter(([id]) => !call.know[id]).map(([, label]) => label.toLowerCase());
+  $("callNotes").replaceChildren(...got.map(([id, label]) => el("div", { className: fresh.includes(id) ? "new" : "" }, el("dt", {}, icon("tick"), label), el("dd", { textContent: call.know[id].value }))));
+  $("callLeft").textContent = !rest.length || call.after ? "" : `${got.length ? "Still to ask" : "I'll ask about"}: ${rest.join(", ")}.`;
+  $("callNotes").parentElement.firstChild.hidden = !got.length;
+}
+function drawCallActs() {
+  const state = $("call").dataset.state, typing = !$("callTyped").hidden;
+  const enough = call.know.now || call.know.done || call.after;
+  $("callActs").replaceChildren(...[
+    state === "talking" && button("Answer now", () => hush(), "main", "mic"),
+    state === "listening" && !call.muted && button("I'm done", () => endTurn(), "main"),
+    el("div", { className: "two" },
+      ear.stream && button(call.muted ? "Unmute" : "Mute", () => { call.muted = !call.muted; if (state === "listening") { ear.muted = call.muted; setCall("listening"); } }, "", call.muted ? "mic" : "mute"),
+      button(typing ? "Talk instead" : "Type", () => typeCall(!typing), "", typing ? "mic" : "keys"),
+      enough && button(call.after ? "Done" : "Find my jobs", () => finishCall(), "")),
+  ].filter(Boolean));
+}
+async function startCall(after = false) {
+  const mine = ++round;
+  call = { turns: [], know: after ? { ...me.know } : {}, asked: {}, work: [], after, at: Date.now(), piece: Promise.resolve(), parts: [], muted: false };
+  $("callSay").textContent = $("callYou").textContent = $("callStatus").textContent = "";
+  $("callTyped").hidden = true;
+  show("call");
+  drawNotes();
+  setCall("opening");
+  tick(mine);
+  requestAnimationFrame(drawLine);
+  try { await ear.open(callPiece); }
+  catch (error) { if (mine !== round) return; typeCall(true, true); $("callStatus").textContent = problem(error); }
+  if (mine === round) agentTurn();
+}
+function tick(mine) {
+  if (mine !== round || view !== "call") return;
+  const s = Math.floor((Date.now() - call.at) / 1000);
+  $("clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  setTimeout(() => tick(mine), 1000);
+}
+let line = 0;
+function drawLine() {
+  if (view !== "call") return;
+  line += (($("call").dataset.state === "listening" ? ear.level : 0) - line) * 0.2;
+  $("callLine").style.transform = `scaleX(${(0.06 + line * 0.94).toFixed(3)})`;
+  requestAnimationFrame(drawLine);
+}
+async function agentTurn() {
+  const mine = round, now = call;
+  ear.muted = true;
+  setCall("thinking");
+  let out;
+  try {
+    out = await post("talk", { language: me.language, turns: now.turns, know: now.know, asked: now.asked,
+      jobs: now.after ? fits().map((j) => ({ title: j.title, company: j.company, place: place(j), needs: j.needs?.map(({ need, state }) => ({ need, state })) })) : [] });
+  } catch (error) {
+    if (mine !== round) return;
+    $("callStatus").textContent = problem(error);
+    if (now.turns.at(-1)?.who === "person") now.turns.pop(); // say it again and it's sent again
+    return yourTurn();
+  }
+  if (mine !== round) return;
+  $("callStatus").textContent = "";
+  Object.assign(now, { know: out.know, asked: out.asked });
+  if (out.work && said()) now.work.push(said());
+  now.turns.push({ who: "agent", text: out.say });
+  $("callSay").textContent = out.say;
+  $("callYou").textContent = "";
+  drawNotes(out.heard);
+  setCall("talking");
+  if (out.audio) await play(out.audio); else await wait(600);
+  if (mine !== round) return;
+  if (out.done) finishCall();
+  else yourTurn();
+}
+function yourTurn() {
+  if (!$("callTyped").hidden || !ear.stream) { setCall("typing"); $("callTyped").hidden = false; return $("callText").focus(); }
+  hearTurn();
+}
+async function hearTurn() {
+  const mine = round, now = call, turn = now.turns.length;
+  now.parts = [];
+  ear.listen();
+  ear.muted = now.muted;
+  setCall("listening");
+  const since = Date.now();
+  while (mine === round && turn === now.turns.length && $("call").dataset.state === "listening") {
+    if (ear.spoken && ear.quiet >= 1800) return endTurn();
+    if (!ear.spoken && !now.muted && Date.now() - since > 14000) $("callStatus").textContent = "Take your time. If I can't hear you, tap Type.";
+    await wait(80);
+  }
+}
+function callPiece(piece) {
+  const mine = round, now = call;
+  now.piece = now.piece.then(async () => {
+    const { text } = await post("hear", { ...piece, language: me.language });
+    if (mine !== round || !text) return;
+    now.parts.push(text);
+    $("callYou").textContent = now.parts.join(" ");
+    $("callStatus").textContent = "";
+  }).catch((error) => { if (mine === round) $("callStatus").textContent = problem(error); });
+}
+async function endTurn() {
+  if ($("call").dataset.state !== "listening") return;
+  const mine = round, now = call;
+  setCall("thinking");
+  await ear.flush();
+  ear.muted = true;
+  await now.piece;
+  if (mine !== round) return;
+  const text = now.parts.join(" ").trim();
+  if (text.length < 2) { $("callStatus").textContent = "I didn't catch that. Say it again, or tap Type."; return yourTurn(); }
+  now.turns.push({ who: "person", text });
+  agentTurn();
+}
+function typeCall(on, quiet) {
+  $("callTyped").hidden = !on;
+  const state = $("call").dataset.state;
+  if (on) { ear.muted = true; if (state === "talking") hush(); else if (state === "listening") setCall("typing"); if (!quiet) $("callText").focus(); }
+  else if (state === "typing") ear.stream ? hearTurn() : ear.open(callPiece).then(hearTurn, (error) => { $("callTyped").hidden = false; $("callStatus").textContent = problem(error); });
+  drawCallActs();
+}
+$("callTyped").onsubmit = (event) => {
+  event.preventDefault();
+  const text = $("callText").value.trim();
+  if (text.length < 2 || $("call").dataset.state !== "typing") return;
+  $("callText").value = "";
+  $("callYou").textContent = text;
+  call.turns.push({ who: "person", text });
+  agentTurn();
+};
+$("hang").append(icon("close"), "End");
+$("hang").onclick = () => { stopCall(); render("list", false); };
+function stopCall() { round++; hush(); ear.close(); }
+// Only what they said about their work is used to match. Their other details steer where to look.
+function finishCall() {
+  const { know, work, after, turns } = call;
+  stopCall();
+  const changed = JSON.stringify(know) !== JSON.stringify(me.know) || work.length;
+  if (after && !changed) return render("list", false);
+  const told = work.length ? work : turns.filter((t) => t.who === "person").map((t) => t.text);
+  const text = [after && me.said, ...told].filter(Boolean).join(" ").slice(0, 3900);
+  if (text.length < 6) return render("list", false);
+  me.know = know;
+  if (!after) me.answers = [];
+  tellResult = true;
+  search(text);
+}
+// When the jobs are ready, the agent says what it found. Every word here comes from the results.
+async function sayResult() {
+  tellResult = false;
+  const jobs = fits(), best = jobs[0], sure = jobs.filter((j) => j.needs && count(j) / j.needs.length >= 0.4).length;
+  const text = sure ? `I found ${sure} ${sure === 1 ? "job that fits" : "jobs that fit"} you. The closest is ${best.title} at ${best.company}, ${best.remote ? "from home" : `in ${best.city}`}. You've already done ${count(best)} of the ${best.needs.length} things they want.`
+    : "I looked, but nothing is a close match yet. Tell me a little more about your work, or try one of the nearest jobs.";
+  const mine = round;
+  const out = await post("say", { text, english: true, language: me.language }).catch(() => null);
+  if (out && mine === round && !live(view)) play(out.audio);
 }
 
 /* ---------- One job ---------- */
@@ -363,7 +538,7 @@ function drawJob() {
   $("ready1").hidden = job.closed || !job.needs?.length;
   $("ready1").disabled = false;
   $("ready1").textContent = told ? "Get ready" : "See if I fit";
-  $("ready1").onclick = () => (told ? getReady(job) : tellMe());
+  $("ready1").onclick = () => (told ? getReady(job) : startCall());
   $("needsTitle").textContent = job.closed ? "This job has closed" : !job.needs ? "About this job" : told ? `You've done ${count(job)} of the ${job.needs.length} things they want` : "What they want";
   $("needsNote").textContent = job.closed || !job.needs ? "" : !told ? "Tell us about your work to see what you've already done." : nextNeed(job) ? "Done something that isn't ticked? Tap it and tell us." : "You've answered everything here.";
   $("needs").replaceChildren(...(job.closed ? [el("p", { textContent: `${job.company} has taken it down since we last looked.` })]
@@ -592,14 +767,18 @@ for (const copy of document.querySelectorAll("[data-copy]"))
     catch { $(copy.dataset.copy).select(); }
   };
 
-/* ---------- My proof, and Saved ---------- */
+/* ---------- My work, and Saved ---------- */
 
 function drawProof() {
   const all = proofs(Object.values(me.jobs));
   const told = facts().length > 0;
   $("proofTab").replaceChildren(...[el("h2", { textContent: told ? "What you've told us" : "Nothing here yet" }),
-    !told && el("div", { className: "empty" }, el("p", { textContent: "Tell us what work you've done. We'll keep it here and use it to find your jobs." }), button("Start talking", () => tellMe(), "main", "mic")),
+    !told && el("div", { className: "empty" }, el("p", { textContent: "Tell us what work you've done. We'll keep it here and use it to find your jobs." }), button("Talk to Hireloud", () => startCall(), "main", "mic")),
     me.said && el("div", { className: "said" }, el("p", {}, el("q", { textContent: me.said })), button("Change", tellAgain, "link")),
+    Object.keys(me.know).length && el("h3", { textContent: "What Hireloud knows about you" }),
+    Object.keys(me.know).length && el("dl", { className: "known" }, ...TOPICS.filter(([id]) => me.know[id]).map(([id, label]) => el("div", {}, el("dt", { textContent: label }), el("dd", {}, me.know[id].value, el("q", { textContent: me.know[id].words })),
+      button("Remove", () => { delete me.know[id]; keep(); drawProof(); $("again").hidden = false; }, "link")))),
+    Object.keys(me.know).length && el("div", { className: "pair" }, button("Talk to Hireloud again", () => startCall(), "second", "mic"), Object.assign(button("Find jobs again", () => search(me.said)), { id: "again", hidden: true })),
     all.length && el("h3", { textContent: "What it shows you can do" }),
     ...all.map((p) => el("div", { className: "shown" }, el("ul", {}, ...p.shows.slice(0, 4).map((x) => el("li", {}, icon("tick"), x))), el("p", { className: "from" }, "You said ", el("mark", { textContent: p.quote })), el("p", { className: "note", textContent: `Counts for ${p.jobs.length} ${p.jobs.length === 1 ? "job" : "jobs"}` }))),
     told && button("Delete everything on this phone", (e) => {
@@ -623,7 +802,7 @@ if (ask.size) history.replaceState({ view: "list" }, "", location.pathname); // 
 drawTab();
 browse();
 readAdverts();
-if (ask.has("talk")) tellMe();
+if (ask.has("talk")) startCall();
 try { // a job picked on the home page
   const picked = JSON.parse(sessionStorage.getItem("hireloud-job"));
   sessionStorage.removeItem("hireloud-job");

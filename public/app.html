@@ -28,7 +28,7 @@
     <div id="start">
       <div class="hero">
         <h1>Find a job by talking about your work</h1>
-        <p class="lead">Tell us what you've done. We'll show you open jobs that fit, and get you ready for the interview.</p>
+        <p class="lead">Hireloud asks about your work, what you want next and where. After the call, it shows you open jobs that fit. It takes about three minutes, and you can ask it anything.</p>
         <button type="button" id="speak"></button>
         <button type="button" class="link" id="type">Type instead</button>
         <p class="status" id="startStatus" role="status"></p>
@@ -36,7 +36,7 @@
       <div class="how">
         <h2>How it works</h2>
         <ol>
-          <li><b>1</b><div><h3>Say what you've done</h3><p>One or two sentences, in your own language.</p><p class="bubble"><mark>“I answer customer calls at a bank.”</mark></p></div></li>
+          <li><b>1</b><div><h3>Talk to Hireloud</h3><p>It asks, you answer, in your own language. Your details fill in as you speak.</p><p class="bubble"><mark>“I answer customer calls at a bank.”</mark></p></div></li>
           <li><b>2</b><div><h3>See jobs that fit you</h3><p>Real open jobs. Yellow shows what you've already done.</p><div class="eg"><span id="egLogo"></span><p><strong>Customer Support Associate</strong><mark>answer customer calls</mark></p></div></div></li>
           <li><b>3</b><div><h3>Get ready, then apply</h3><p>Hear a good answer to “Tell me about yourself”, made from your own words. Then apply on the company's site.</p></div></li>
         </ol>
@@ -52,6 +52,7 @@
       <div id="roles" hidden><h3 id="rolesTitle">Roles you could go for</h3><div class="chips" role="group" aria-labelledby="rolesTitle"></div></div>
       <p class="status" id="fitStatus" role="status"></p>
       <ol class="rows" id="fitList"></ol>
+      <button type="button" class="second wide" id="askJobs"></button>
       <button type="button" class="second wide" id="look2">See all other jobs</button>
     </div>
   </section>
@@ -98,7 +99,24 @@
     <div class="dock"><a class="main" id="apply2" target="_blank" rel="noopener">Apply</a></div>
   </article>
 
-  <section id="talk" data-mode="listening" hidden>
+  <section id="call" class="wall" data-state="thinking" hidden>
+    <div class="bar"><button type="button" class="back" id="hang"></button><span id="clock" aria-hidden="true"></span></div>
+    <div class="steps" data-steps="1"></div>
+    <div class="live">
+      <p id="callState" role="status"></p>
+      <h2 id="callSay" aria-live="polite" tabindex="-1"></h2>
+      <p id="callYou" aria-live="polite"></p>
+      <i id="callLine" aria-hidden="true"></i>
+    </div>
+    <div class="notes"><h3>What I know so far</h3><dl id="callNotes"></dl><p id="callLeft"></p></div>
+    <div class="foot">
+      <p class="status" id="callStatus" role="status"></p>
+      <form id="callTyped" hidden><label for="callText" class="hide">Type your answer</label><input id="callText" autocomplete="off" placeholder="Type your answer"><button class="main">Send</button></form>
+      <div id="callActs"></div>
+    </div>
+  </section>
+
+  <section id="talk" class="wall" data-mode="listening" hidden>
     <div class="bar"><button type="button" class="back" id="leave"></button></div>
     <div class="steps" id="talkSteps" data-steps="1"></div>
     <div class="q">

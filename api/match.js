@@ -1,5 +1,5 @@
 // One sentence in, real open jobs out.
-import { CITY_NAMES, pool, shortlist, titled } from "../lib/jobs.js";
+import { CITY_NAMES, near, placesIn, pool, shortlist, titled } from "../lib/jobs.js";
 import { LANGUAGES, SarvamError, decide, listen, think } from "../lib/sarvam.js";
 import { handler, readAudio } from "../lib/http.js";
 
@@ -15,7 +15,8 @@ export default handler(async (body) => {
   const language = LANGUAGES.includes(body.language) ? body.language : "en-IN";
   const recording = readAudio(body);
   const spoken = recording ? (await listen({ ...recording, language })).text : "";
-  const said = [String(body.text || "").trim(), spoken].filter(Boolean).join(" ").slice(0, 2000);
+  const said = [String(body.text || "").trim(), spoken].filter(Boolean).join(" ").slice(0, 4000);
+  const wants = Object.fromEntries(["want", "place", "years"].map((k) => [k, String(body.wants?.[k] || "").slice(0, 200)])); // gathered on the call
   if (said.length < 6) throw new SarvamError("not_heard", 422);
 
   const [person, { jobs, employers }] = await Promise.all([
@@ -27,7 +28,7 @@ export default handler(async (body) => {
         "city: the city they want to work in, only if they say one, otherwise empty. " +
         "roles: 8 different job titles this person could honestly apply for now because of work they describe. The closest first, then at least four in nearby fields that use the same skills, that they may not have thought of. " +
         "Never a senior, lead, head or manager title unless they say they led people. name: the title in 1 to 3 plain words. words: 2 or 3 single lower case words that would be in the title of such a job.",
-      user: said,
+      user: [said, wants.years && `Experience: ${wants.years}`, wants.want && `The job they want next: ${wants.want}`, wants.place && `Where they want to work: ${wants.place}`].filter(Boolean).join("\n"),
       schema: {
         type: "object",
         properties: { terms: { type: "array", items: { type: "string" } }, years: { type: "number" }, city: { type: "string", enum: [...CITY_NAMES, ""] },
@@ -43,17 +44,18 @@ export default handler(async (body) => {
 
   const years = person.years >= 0 ? person.years : null;
   const city = CITY_NAMES.includes(body.city) ? body.city : person.city;
-  const close = shortlist(jobs, { terms: person.terms, city, years });
+  const asked = placesIn(wants.place), places = asked.cities.length || asked.remote ? asked : { cities: city ? [city] : [], remote: false };
+  const close = shortlist(jobs, { terms: person.terms, places, years }, 30);
   const tryouts = (person.roles || []).map(readRole).filter(Boolean)
     .filter((r, i, all) => all.findIndex((x) => x.name.toLowerCase() === r.name.toLowerCase()) === i).slice(0, 8)
-    .map((r) => ({ name: r.name, jobs: shortlist(titled(jobs, r.words, years), { terms: r.words, city, years }, 6) }));
+    .map((r) => ({ name: r.name, jobs: shortlist(titled(jobs, r.words, years), { terms: r.words, places, years }, 6) }));
   if (!close.length && !tryouts.some((r) => r.jobs.length)) return { said, jobs: [], looked: jobs.length, employers, roles: [] };
 
   // Prism reads every shortlisted job against the person in a single request.
   const answers = await decide({
-    state: { person_says: said, years_of_experience: years ?? "not said", wants_city: city || "not said" },
+    state: { person_says: said, years_of_experience: years ?? "not said", wants_to_work_in: wants.place || city || "not said", job_they_want: wants.want || "not said" },
     questions: Object.fromEntries([
-      ...close.map((job, i) => [`j${i}`, `Is this person a realistic candidate for the job ${named(job)}, going by the kind of work they describe and their level of experience?`]),
+      ...close.map((job, i) => [`j${i}`, `Is this person a realistic candidate for the job ${named(job)}, going by the kind of work they describe, the job they want next and their level of experience?`]),
       // A suggested role needs two yeses: they could move into this job, and it really is that kind of work.
       ...tryouts.flatMap((r, i) => r.jobs.flatMap((job, k) => [
         [`m${i}_${k}`, `Could someone with this person's skills reasonably move into the job ${named(job)}?`],
@@ -62,8 +64,8 @@ export default handler(async (body) => {
     ].map(([id, instructions]) => [id, { type: "noul", instructions }])),
   });
   const ranked = close
-    .map((job, i) => ({ ...job, fit: Number(answers?.[`j${i}`]?.noul) || 0 }))
-    .sort((a, b) => b.fit - a.fit);
+    .map((job, i) => ({ ...job, fit: Number(answers?.[`j${i}`]?.noul) || 0, near: near(job, places) }))
+    .sort((a, b) => b.fit + b.near * 0.15 - (a.fit + a.near * 0.15)); // a good job nearby beats a slightly better one far away
   const good = ranked.filter((j) => j.fit >= 0.45);
   const chosen = (good.length >= 3 ? good : ranked.slice(0, 3)).slice(0, 6);
   const out = ({ text, department, fit, ...job }) => job;

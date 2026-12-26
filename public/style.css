@@ -87,7 +87,7 @@ li.wait .title,li.wait .place{background:var(--wash);color:transparent;border-ra
 #pane>*{padding:max(8px,env(safe-area-inset-top)) var(--pad) 28px}
 #job,#ready{display:grid;gap:22px;align-content:start}
 .bar{display:flex;justify-content:space-between;align-items:center;min-height:48px}
-#job>.steps,#ready>.steps{margin-top:-14px}
+@media (max-width:899px){#pane .bar{position:sticky;top:0;z-index:1;background:var(--white);margin:calc(max(8px,env(safe-area-inset-top))*-1) calc(var(--pad)*-1) 0;padding:max(4px,env(safe-area-inset-top)) var(--pad) 4px;border-bottom:1px solid var(--rule)}#readyBack{flex:1;justify-content:flex-start}#job>.steps,#ready>.steps{margin-top:-6px}}
 .jobhead{display:grid;gap:4px}
 .jobhead .tile{width:60px;height:60px;border-radius:13px;font-size:1.5rem;margin-bottom:12px}
 .jobhead .tile img{padding:11px}
@@ -112,13 +112,36 @@ summary{cursor:pointer;min-height:34px;display:flex;align-items:center;width:max
 .advert{white-space:pre-line;color:var(--soft)}
 .dock{position:sticky;bottom:0;background:linear-gradient(transparent,var(--white) 18px);padding:26px 0 max(12px,env(safe-area-inset-bottom));display:flex;gap:10px}
 .dock>*{flex:1;min-height:54px}
+#ready .dock{position:static;background:none;padding-top:8px} /* applying comes after practising, so it never covers it */
 textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px 16px;background:var(--white);font-family:var(--serif);font-size:1.1875rem;line-height:1.5;field-sizing:content;min-height:110px;resize:vertical}
-.pair{display:flex;gap:10px}
-.pair>*{flex:1}
-#englishBox{display:grid;gap:12px}
+
+/* The interview: a script to say out loud, not a form to fill in */
+.script{background:var(--wash);border-radius:14px;padding:24px 20px 16px;display:grid;gap:14px}
+#pitch{font-family:var(--serif);font-size:clamp(1.4375rem,6vw,1.625rem);line-height:1.45;letter-spacing:-.008em;text-wrap:pretty}
+#pitch span,.say{transition:color 160ms ease;padding:.04em 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#pitch:has([data-now]) span:not([data-now]){color:var(--soft)}
+#pitch [data-now]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+#pitch [data-said]{background:linear-gradient(var(--marker),var(--marker)) no-repeat 0 52%/100% 84%}
+#pitchEdit{font-size:1.375rem;line-height:1.45}
+#pitchNote:empty{display:none}
+.script .do{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:4px}
+.script .do>.main,.script .do>.second{flex:1 1 auto}
+.script .do>.link{padding:8px;min-height:44px}
+#english{font-family:var(--serif);font-size:1.1875rem;line-height:1.5;color:var(--ink);padding-top:4px}
+#ready details{font-size:1rem}
+.asked{display:grid;gap:4px;margin-top:10px}
+.asked h3{font-size:1.375rem;font-weight:400;letter-spacing:-.025em}
+.asked .note{font-size:1rem}
+.asked li{padding:18px 0;border-bottom:1px solid var(--rule);display:grid;gap:8px;justify-items:start}
+.asked li:last-child{border:0;padding-bottom:0}
+.asked .ask{display:block}
+.say{font-family:var(--serif);font-size:1.25rem;line-height:1.45}
+.say[data-now]{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.small{min-height:44px;padding:9px 16px;font-size:.9375rem;margin-top:4px}
+#gaps li{gap:2px;padding:14px 0}
+#gaps .ask{font-weight:400}
+#gaps .link{font-size:.9375rem;color:var(--soft);text-decoration-color:var(--edge);min-height:44px}
 .flag{background:var(--wash);border-left:2px solid var(--wine);padding:14px 16px}
-#asks .ask{display:block}
-#asks .need .proof{margin-left:0}
 
 /* The sky: where people talk. A phone call with one living gradient in it. */
 .sky{position:fixed;inset:0;z-index:5;overflow:hidden;color:var(--white);background:#1d0b14;isolation:isolate;padding:max(16px,env(safe-area-inset-top)) 20px max(14px,env(safe-area-inset-bottom))}
@@ -277,7 +300,10 @@ dialog form{display:grid;gap:10px;margin-top:20px}
   #job .bar{justify-content:flex-end;margin-bottom:-70px}
   #job .bar .round{z-index:1}
   #job .steps{display:none}
-  #ready>.steps{margin-top:-8px}
+  #ready>.steps{display:none}
+  .script{padding:28px 28px 20px}
+  .script .do>.main,.script .do>.second{flex:none}
+  #gaps li{grid-template-columns:1fr auto;gap:20px;align-items:center}
   .jobhead h2{font-size:3rem}
   #blank{display:grid;gap:8px;align-content:center;justify-items:center;text-align:center}
   #blank p{color:var(--soft)}

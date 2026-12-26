@@ -88,12 +88,16 @@
     <div class="jobhead"><span id="readyLogo"></span><h2 tabindex="-1">Get ready for the interview</h2><p id="readyFor"></p></div>
     <p class="flag" id="flag" hidden></p>
     <h3 id="pitchTitle">When they say “Tell me about yourself”</h3>
-    <textarea id="pitch" rows="7" aria-labelledby="pitchTitle"></textarea>
-    <div class="pair"><button type="button" class="second" id="hear"></button><button type="button" class="second" data-copy="pitch">Copy</button></div>
-    <div id="englishBox" hidden><h3 id="englishTitle">The same in English</h3><textarea id="english" rows="7" aria-labelledby="englishTitle"></textarea><button type="button" class="second" data-copy="english">Copy</button></div>
-    <h3>They'll probably ask</h3>
-    <ol id="asks"></ol>
+    <div class="script" id="pitchBox">
+      <p id="pitch" aria-labelledby="pitchTitle"></p>
+      <textarea id="pitchEdit" rows="5" aria-labelledby="pitchTitle" hidden></textarea>
+      <p class="note" id="pitchNote" role="status"></p>
+      <div class="do"><button type="button" class="main" id="practise"></button><button type="button" class="second" id="hear"></button><button type="button" class="link" id="edit">Edit</button><button type="button" class="link" id="copy">Copy</button></div>
+    </div>
+    <details id="englishBox" hidden><summary>The same in English</summary><p id="english"></p></details>
     <p class="status" id="readyStatus" role="status"></p>
+    <section class="asked" id="canBox"><h3>They'll probably ask</h3><p class="note">You've done these. Here is what you could say.</p><ol id="can"></ol></section>
+    <section class="asked" id="gapBox"><h3>Prepare for these too</h3><p class="note">You haven't shown these yet. If they ask, say so, then say how you'd learn it.</p><ol id="gaps"></ol></section>
     <div class="dock"><a class="main" id="apply2" target="_blank" rel="noopener">Apply</a></div>
   </article>
 

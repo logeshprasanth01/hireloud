@@ -1,4 +1,4 @@
-import { ago, brief, count, isOld, nextNeed, proofs, tidy } from "/proof.js";
+import { ago, brief, count, isOld, nextNeed, proofs, saidIt, tidy } from "/proof.js";
 import { ear, hush, loudness, play, playParts, player } from "/ear.js";
 import { startOrb } from "/orb.js";
 import { TOPICS } from "/topics.js";
@@ -13,7 +13,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const PATHS = {
   down: "M5 15l7-7 7 7", hang: "M3 14.500c0-5 4-7.500 9-7.500s9 2.500 9 7.500c0 1.300-.8 2-2 1.800l-2.500-.5c-.9-.2-1.500-.9-1.500-1.800v-1.700a11 11 0 0 0-6 0V14c0 .9-.6 1.600-1.500 1.800l-2.500.5c-1.200.2-2-.5-2-1.800z", mic: "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3", go: "M12 20V5M5.500 11.500 12 5l6.500 6.500", back: "M15 5l-7 7 7 7", close: "M6 6l12 12M18 6L6 18",
-  keep: "M6.500 4h11v16.500L12 16.300 6.500 20.500z", jobs: "M4 8h16v11H4zM9 8V5h6v3", proof: "M4 5h16v11h-9l-5 4v-4H4z", tick: "M4.500 12.500l5 5L19.500 7", box: "M5 5h14v14H5z", dash: "M6 12h12",
+  keep: "M6.500 4h11v16.500L12 16.300 6.500 20.500z", jobs: "M4 8h16v11H4zM9 8V5h6v3", proof: "M4 5h16v11h-9l-5 4v-4H4z", tick: "M4.500 12.500l5 5L19.500 7", box: "M5 5h14v14H5z", stop: "M7 7h10v10H7z", dash: "M6 12h12",
   person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500", next: "M9 5l7 7-7 7",
   voice: "M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12", sent: "M4 12l16-8-5 16-3.500-6.500z",
   mute: "M4 4l16 16M9 9v2a3 3 0 0 0 5 2.200M15 10V6a3 3 0 0 0-5.800-1M5 11a7 7 0 0 0 11 5.700M19 11a7 7 0 0 1-.6 2.800M12 18v3", keys: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
@@ -75,8 +75,10 @@ let view = "list", current = null, listAt = 0;
 const wide = matchMedia("(min-width:900px)");
 function show(next, { step = true, focus = true } = {}) {
   const last = view;
+  if (last === "ready" && next !== "ready") resetScript();
   if (last === "list" && next !== "list") listAt = scrollY;
   view = next;
+  if (wide.matches && (last === "ready") !== (next === "ready")) drawSteps();
   // The phone's own back button always goes back one screen. Talking isn't a place to go back to.
   if (step && !live(next) && next !== history.state?.view) next === "list" ? history.replaceState({ view: "list" }, "") : history.pushState({ view: next, id: current?.id }, "");
   const paint = () => {
@@ -109,6 +111,7 @@ addEventListener("popstate", ({ state }) => {
 function render(next, step = true) {
   if (next === "job") drawJob();
   if (next === "ready" && !current?.ready) next = "job";
+  if (next === "ready") drawReady(current);
   if (next === "list") drawTab();
   show(next, { step });
 }
@@ -123,11 +126,12 @@ $("leave").append(icon("close"), "Close");
 const STEPS = ["Your work", "Your jobs", "Get ready"];
 function drawSteps() {
   for (const bar of document.querySelectorAll("[data-steps]")) {
-    const now = Number(bar.dataset.steps);
+    // Beside a job, the list's own strip is the only one, so it moves on with them.
+    const now = wide.matches && view === "ready" ? 3 : Number(bar.dataset.steps);
     bar.hidden = now > 1 && !me.said;
     bar.replaceChildren(el("ol", {}, ...STEPS.map((text, i) => {
       const n = i + 1, inside = [el("b", {}, n < now ? icon("tick") : String(n)), text];
-      const go = n < now && [tellAgain, () => { document.body.dataset.tab = "for"; render("list"); }][i];
+      const go = n < now && [tellAgain, () => { document.body.dataset.tab = "for"; wide.matches && current ? render("job") : render("list"); }][i];
       const item = el("li", {}, go ? el("button", { type: "button", onclick: () => { hush(); go(); } }, ...inside) : el("span", {}, ...inside));
       if (n === now) item.setAttribute("aria-current", "step");
       return item;
@@ -294,7 +298,7 @@ function drawFit() {
   }
   const sure = jobs.filter((j) => j.needs && count(j) / j.needs.length >= 0.4).length, checking = jobs.some((j) => !j.needs && !j.failed && !j.trouble);
   $("fitTitle").textContent = !jobs.length ? "No match yet" : checking ? `Checking ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} for you` : sure ? `${sure} ${sure === 1 ? "job fits" : "jobs fit"} you` : me.weak ? "No close match yet" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} close to your work`;
-  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? !me.weak && !me.role ? "Tell Hireloud more about your work to see how well you fit." : me.role ? "You haven't told us what these jobs want yet. Open one, and tell us what you've done." : me.roles.length ? "Nothing is close enough at the employers we read. Try one of these roles, or talk to Hireloud again." : "Nothing is close enough at the employers we read. Tell us more about your work, or open the nearest ones below." : wide.matches ? "Your best match is open. Pick another to compare." : "Open a job to see why it fits.";
+  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? !me.weak && !me.role ? "Tell Hireloud more about your work to see how well you fit." : me.role ? "You haven't told us what these jobs want yet. Open one, and tell us what you've done." : me.roles.length ? "Nothing is close enough at the employers we read. Try one of these roles, or talk to Hireloud again." : "Nothing is close enough at the employers we read. Tell us more about your work, or open the nearest ones below." : wide.matches ? (fits().length > 1 ? "Your best match is open. Pick another to compare." : "It's open beside this list.") : "Open a job to see why it fits.";
   // The list holds the jobs that fit. The ones they've shown little for wait behind one button.
   const rest = sure && !checking && !showAll ? jobs.length - sure : 0;
   $("fitList").replaceChildren(...jobs.slice(0, jobs.length - rest).map((job) => row(job, true)));
@@ -874,7 +878,7 @@ async function askNeed(job, need, { status, pressed } = {}) {
   if (status) status.textContent = "";
   try {
     const { question, audio } = await post("ask", { need: need.need, ad: need.ad, title: job.title, facts: facts(), language: me.language });
-    if (view === "job" && job !== current) return; // they've moved on
+    if ((view === "job" || view === "ready") && job !== current) return; // they've moved on
     const heard = { asked: question, all: [], follow: false };
     heard.run = (q, sound, credit) => {
       talkAbout({ question: q, audio: sound, job, onDone: (text) => judge(job, need, heard, text), cannot: () => { endTalk(); settle(job, need, { result: "no" }); } });
@@ -925,7 +929,7 @@ function settle(job, need, { result, quote = "", helps = [] }) {
   $("helps").replaceChildren(...(helped.size ? [el("p", { textContent: `This answer also counts for ${helped.size} more ${helped.size === 1 ? "job" : "jobs"}` }), el("div", { className: "logos" }, ...[...new Set([...helped].map((j) => j.company))].map(logo))] : []));
   const next = nextNeed(job), done = () => render(talk.from, false);
   $("acts").replaceChildren(...(next ? [button("Next question", (e) => askNeed(job, next, { status: $("talkStatus"), pressed: e.currentTarget }))] : [button("Get ready for the interview", () => { current = job; render("job"); getReady(job); })]),
-    el("div", { className: "two" }, button(talk.from === "job" ? "Back to the job" : "Back to my jobs", done, "")));
+    el("div", { className: "two" }, button({ job: "Back to the job", ready: "Back to the interview" }[talk.from] || "Back to my jobs", done, "")));
   setMode("won");
   $("acts").firstElementChild.focus({ preventScroll: true });
 }
@@ -941,36 +945,144 @@ async function getReady(job) {
     me.saved[job.id] ??= { at: Date.now() };
     keep();
     drawTab();
-    if (current === job && view === "job") { drawReady(job); show("ready"); }
+    if (current === job && view === "job") render("ready");
   } catch (error) { $("jobStatus").textContent = problem(error); }
   $("ready1").disabled = false;
   $("ready1").textContent = "Get ready";
 }
 function drawReady(job) {
-  const { pitch, english, questions, check, unsure } = job.ready;
+  const { pitch, english, questions, answers = {}, unsure } = job.ready;
+  resetScript();
   $("readyLogo").replaceChildren(logo(job.company));
   $("readyFor").textContent = `${job.title}, ${job.company}`;
-  $("pitch").value = pitch;
+  $("pitch").replaceChildren(...lines(pitch).flatMap((line) => [el("span", { textContent: line }), " "]));
   $("englishBox").hidden = !english;
-  $("english").value = english;
-  $("flag").hidden = !(check?.length || unsure);
-  $("flag").textContent = check?.length ? `Check ${check.join(" and ")}. You didn't say that number.` : "Read this once before you use it. Some of it may go further than what you said.";
-  $("asks").replaceChildren(...job.needs.map((n) => el("li", { className: `need ${n.state === "did" ? "" : "open"}` }, el("p", { className: "ask", textContent: questions[n.id] || n.need }),
-    el("p", { className: "proof" }, n.state === "did" ? el("mark", { textContent: n.proof }) : "You haven't shown this. Say so, then say how you'd learn it."))));
+  $("english").textContent = english;
+  $("flag").hidden = !unsure;
+  $("flag").textContent = "Read this once before you use it. Some of it may go further than what you said.";
+  const ask = (n) => el("p", { className: "ask", textContent: questions[n.id] || n.need });
+  const can = job.needs.filter((n) => n.state === "did"), gaps = job.needs.filter((n) => n.state !== "did");
+  $("canBox").hidden = !can.length;
+  $("gapBox").hidden = !gaps.length;
+  $("can").replaceChildren(...can.map((n) => {
+    const say = answers[n.id], text = el("p", { className: "say", textContent: say || "" });
+    // Where a clean answer couldn't be made, their own words are shown to work from.
+    return el("li", {}, ask(n), say ? text : el("p", {}, el("mark", { textContent: brief(tidy(n.proof), 140) })), say && hearButton(() => [text], "second small"));
+  }));
+  $("gaps").replaceChildren(...gaps.map((n) => {
+    const done = button("I've done this", () => askNeed(job, n, { status: $("readyStatus"), pressed: done }), "link", "mic");
+    return el("li", {}, ask(n), done);
+  }));
 }
-$("hear").append(icon("voice"), "Hear it");
-$("hear").onclick = async () => {
-  $("hear").disabled = true;
-  try { const { audio } = await post("say", { text: $("pitch").value, language: me.language }); play(audio); }
-  catch (error) { $("readyStatus").textContent = problem(error); }
-  $("hear").disabled = false;
-};
-for (const id of ["pitch", "english"]) $(id).oninput = () => { current.ready[id] = $(id).value; keep(); };
-for (const copy of document.querySelectorAll("[data-copy]"))
-  copy.onclick = async () => {
-    try { await navigator.clipboard.writeText($(copy.dataset.copy).value); copy.textContent = "Copied"; setTimeout(() => (copy.textContent = "Copy"), 1800); }
-    catch { $(copy.dataset.copy).select(); }
+
+// The script: read it, hear it, or say it yourself. Editing is its own mode, so it's always clear which one you're in.
+const lines = (text) => text.split(/(?<=[.!?।])\s+/).map((line) => line.trim()).filter(Boolean);
+const spans = () => [...$("pitch").children];
+let aloud = null, trying = null;
+const label = (node, name, text) => node.replaceChildren(icon(name), text);
+function stopReading() { aloud?.stop(); }
+// Reads parts aloud one after another, marking the one being said. The next is fetched while this one plays.
+async function readOut(parts, node, words) {
+  const mine = { on: true, stop() { this.on = false; hush(); for (const p of parts) p.removeAttribute("data-now"); label(node, "voice", words); if (aloud === this) aloud = null; } };
+  stopReading();
+  aloud = mine;
+  $("readyStatus").textContent = "";
+  label(node, "stop", "Stop");
+  const get = (part) => part && post("say", { text: part.textContent, language: me.language }).catch((error) => ({ error }));
+  let next = get(parts[0]), ok = true;
+  for (let i = 0; i < parts.length && mine.on; i++) {
+    const { audio, error } = await next;
+    if (!mine.on) return;
+    next = get(parts[i + 1]);
+    if (error || !audio) { $("readyStatus").textContent = error ? problem(error) : "The voice didn't come through. Try again, or read it out yourself."; ok = false; break; }
+    parts[i].setAttribute("data-now", "");
+    if ((await play(audio)) === false && mine.on) { $("readyStatus").textContent = "Your browser blocked the sound. Tap again to hear it, or read it out yourself."; ok = false; break; }
+    parts[i].removeAttribute("data-now");
+  }
+  if (mine.on) { mine.stop(); if (ok) label(node, "voice", "Hear it again"); }
+}
+function hearButton(parts, className) {
+  const node = button("Hear it", () => (aloud?.node === node ? stopReading() : (stopTrying(), readOut(parts(), node, "Hear it"), aloud && (aloud.node = node))), className, "voice");
+  return node;
+}
+const hearAll = hearButton(spans, "second");
+hearAll.id = "hear";
+$("hear").replaceWith(hearAll);
+
+// Practice: their own voice, written down. Each part they get across turns yellow, because now it's their words.
+function drawTry(state) {
+  const box = $("pitchBox");
+  box.dataset.mode = state;
+  label($("practise"), state === "trying" ? "stop" : "mic", { trying: "I'm done", checking: "Checking", tried: "Try again" }[state] || "Say it yourself");
+  $("practise").disabled = state === "checking";
+  for (const id of ["hear", "edit", "copy"]) $(id).hidden = state === "trying" || state === "checking" || (state === "editing" && id !== "edit");
+  $("practise").hidden = state === "editing";
+  $("edit").textContent = state === "editing" ? "Save" : "Edit";
+  $("edit").className = state === "editing" ? "main" : "link";
+}
+function stopTrying() { if (trying) { trying = null; ear.close(); drawTry("reading"); $("pitchNote").textContent = ""; } }
+function resetScript() {
+  stopReading();
+  stopTrying();
+  $("pitchEdit").hidden = true;
+  $("pitch").hidden = false;
+  $("pitchNote").textContent = $("readyStatus").textContent = "";
+  label($("hear"), "voice", "Hear it");
+  drawTry("reading");
+}
+$("practise").onclick = async () => {
+  if (trying) return void trying.finish();
+  stopReading();
+  for (const s of spans()) s.removeAttribute("data-said");
+  $("readyStatus").textContent = "";
+  const mine = trying = { said: [], waits: [] };
+  const caption = (piece) => {
+    mine.waits.push(post("hear", { ...piece, language: me.language }).then(({ text }) => {
+      mine.said.push(text);
+      if (trying === mine) markSaid(mine);
+    }).catch((error) => { mine.error = error; }));
   };
+  mine.finish = async () => {
+    drawTry("checking");
+    await ear.flush();
+    ear.close();
+    await Promise.all(mine.waits);
+    if (trying !== mine) return;
+    trying = null;
+    drawTry("tried");
+    const n = markSaid(mine), all = spans().length;
+    $("pitchNote").textContent = !mine.said.join("").trim() ? "" : n === all ? "You said every part of it." : n ? `You said ${n} of the ${all} parts. The ones in yellow are yours.` : "That was different from the script. Read it once, then try again.";
+    if (!mine.said.join("").trim()) $("readyStatus").textContent = problem(mine.error || new Error("not_heard"));
+  };
+  drawTry("trying");
+  $("pitchNote").textContent = "Your turn. Say it in your own way, it doesn't have to match.";
+  try { await ear.open(caption); } catch (error) { trying = null; drawTry("reading"); $("pitchNote").textContent = ""; return void ($("readyStatus").textContent = problem(error)); }
+  if (trying !== mine) return void ear.close();
+  ear.listen();
+};
+function markSaid({ said }) {
+  const text = said.join(" ");
+  return spans().filter((s) => { const yes = saidIt(s.textContent, text); s.toggleAttribute("data-said", yes); return yes; }).length;
+}
+$("edit").onclick = () => {
+  const open = $("pitchEdit").hidden;
+  stopReading();
+  if (open) { $("pitchEdit").value = current.ready.pitch; $("pitchNote").textContent = ""; }
+  else {
+    current.ready.pitch = $("pitchEdit").value.trim() || current.ready.pitch;
+    keep();
+    $("pitch").replaceChildren(...lines(current.ready.pitch).flatMap((line) => [el("span", { textContent: line }), " "]));
+    label($("hear"), "voice", "Hear it");
+  }
+  $("pitchEdit").hidden = !open;
+  $("pitch").hidden = open;
+  drawTry(open ? "editing" : "reading");
+  (open ? $("pitchEdit") : $("edit")).focus();
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(current.ready.pitch); $("copy").textContent = "Copied"; setTimeout(() => ($("copy").textContent = "Copy"), 1800); }
+  catch { getSelection().selectAllChildren($("pitch")); }
+};
 
 /* ---------- My work, and Saved ---------- */
 

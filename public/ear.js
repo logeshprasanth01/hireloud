@@ -9,9 +9,10 @@ document.addEventListener("pointerdown", () => {
 export const play = (audio) => new Promise((done) => {
   if (!audio) return done();
   stopNow = () => { player.pause(); done(); };
-  player.onended = player.onerror = done;
+  player.onended = done;
+  player.onerror = () => done(false);
   player.src = `data:audio/mpeg;base64,${audio}`;
-  player.play().catch(done);
+  player.play().catch(() => done(false)); // blocked, or no sound here
 });
 export const hush = () => stopNow();
 

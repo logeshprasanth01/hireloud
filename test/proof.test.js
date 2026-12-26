@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { keepTrue, tidy, brief, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
+import { keepTrue, saidIt, speakable, tidy, brief, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
 import { cityOf, plain, shortlist, feed, levelOf, titled } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
 const real = globalThis.fetch;
@@ -135,4 +135,17 @@ test("a quote is mended without changing its words", () => {
   assert.equal(tidy("um, i actually work on social media posters. And social media ad campaigns. And brochures."), "I actually work on social media posters, and social media ad campaigns, and brochures.");
   assert.equal(tidy("மின் வேலை. I design. Then I test."), "மின் வேலை. I design, then I test.");
   assert.equal(brief("I design posters and brochures", 20), "I design posters…");
+});
+
+test("broken English is never put in someone's mouth", () => {
+  const lines = [{ english: "I design posters." }, { english: "a video SaaS type of videos for their even purpose." }];
+  assert.deepEqual(speakable(lines, lines, { c0: { noul: 0.95 }, c1: { noul: 0.1 } }), [lines[0]]);
+  assert.equal(speakable(lines, lines, null).length, 2);
+});
+
+test("practice marks the parts they got across, in their own words", () => {
+  const heard = "so basically I design social media posters and some brochures";
+  assert.equal(saidIt("I design posters for social media.", heard), true);
+  assert.equal(saidIt("I have edited videos for five years.", heard), false);
+  assert.equal(saidIt("நான் posters design பண்றேன்.", "நான் posters design பண்றேன்"), true);
 });

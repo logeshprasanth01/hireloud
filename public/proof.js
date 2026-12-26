@@ -79,3 +79,12 @@ export function tidy(text) {
 }
 // Cut between words, never inside one.
 export const brief = (text, max) => (text.length <= max ? text : `${text.slice(0, max).replace(/[\s,.;:]+\S*$/, "")}…`);
+
+// Practice: did they get this part across? Most of its own words are enough, in any order.
+const SMALL = new Set("the and for with that this have has been was were are would like also from there their they them you your our its into about work working job".split(" "));
+export function saidIt(line, heard) {
+  const words = (text) => flat(text).split(" ").filter((w) => [...w].length > 2 && !SMALL.has(w)), has = [...new Set(words(heard))];
+  const want = [...new Set(words(line))], stem = (w) => [...w].slice(0, 5).join("");
+  if (!want.length) return ` ${flat(heard)} `.includes(` ${flat(line)} `);
+  return want.filter((w) => has.some((h) => stem(h) === stem(w))).length / want.length >= 0.4;
+}

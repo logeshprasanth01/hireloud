@@ -79,6 +79,7 @@ function show(next, { step = true, focus = true } = {}) {
   if (last === "list" && next !== "list") listAt = scrollY;
   view = next;
   if (wide.matches && (last === "ready") !== (next === "ready")) drawSteps();
+  if (wide.matches && last !== next && me.said && document.body.dataset.tab === "for") drawAsk(); // never the same question twice on one screen
   // The phone's own back button always goes back one screen. Talking isn't a place to go back to.
   if (step && !live(next) && next !== history.state?.view) next === "list" ? history.replaceState({ view: "list" }, "") : history.pushState({ view: next, id: current?.id }, "");
   const paint = () => {

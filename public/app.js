@@ -252,8 +252,8 @@ function drawFit() {
     return void $("fitList").replaceChildren(...waiting(3));
   }
   const sure = jobs.filter((j) => j.needs && count(j) / j.needs.length >= 0.4).length, checking = jobs.some((j) => !j.needs && !j.failed && !j.trouble);
-  $("fitTitle").textContent = !jobs.length ? "No match yet" : checking ? `Checking ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} for you` : sure ? `${sure} ${sure === 1 ? "job fits" : "jobs fit"} you` : "No close match yet";
-  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? me.role ? "You haven't told us what these jobs want yet. Open one, and tell us what you've done." : me.roles.length ? "Nothing is close enough at the employers we read. Try one of these roles, or talk to Hireloud again." : "Nothing is close enough at the employers we read. Tell us more about your work, or open the nearest ones below." : "Next: open a job to see how you fit.";
+  $("fitTitle").textContent = !jobs.length ? "No match yet" : checking ? `Checking ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} for you` : sure ? `${sure} ${sure === 1 ? "job fits" : "jobs fit"} you` : me.weak ? "No close match yet" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} close to your work`;
+  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? !me.weak && !me.role ? "Tell Hireloud more about your work to see how well you fit." : me.role ? "You haven't told us what these jobs want yet. Open one, and tell us what you've done." : me.roles.length ? "Nothing is close enough at the employers we read. Try one of these roles, or talk to Hireloud again." : "Nothing is close enough at the employers we read. Tell us more about your work, or open the nearest ones below." : "Next: open a job to see how you fit.";
   const items = jobs.map((job) => row(job, true));
   if (sure && !checking && sure < jobs.length) items.splice(sure, 0, el("li", { className: "divide" }, el("h3", { textContent: "Less sure about these" }), el("p", { className: "note", textContent: "You've shown little of what these want so far." })));
   const asking = jobs.flatMap((job) => (job.needs || []).filter((n) => n.state === "open" && !skipped.has(`${job.id}|${n.id}`)).map((need) => ({ job, need })))[0];
@@ -541,6 +541,7 @@ async function sayResult() {
   tellResult = false;
   const jobs = fits(), best = jobs[0], sure = jobs.filter((j) => j.needs && count(j) / j.needs.length >= 0.4).length;
   const text = sure ? `I found ${sure} ${sure === 1 ? "job that fits" : "jobs that fit"} you. The closest is ${best.title} at ${best.company}, ${best.remote ? "from home" : `in ${best.city}`}. You've already done ${count(best)} of the ${best.needs.length} things they want.`
+    : jobs.length && !me.weak ? `I found ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} close to your work. The nearest is ${best.title} at ${best.company}, ${best.remote ? "from home" : `in ${best.city}`}. Tell me more about your work, and I can show how well you fit.`
     : "I looked, but nothing is a close match yet. Tell me a little more about your work, or try one of the nearest jobs.";
   const mine = round;
   const out = await post("say", { text, english: true, language: me.language }).catch(() => null);

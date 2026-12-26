@@ -84,7 +84,7 @@ export default handler(async (body) => {
   const found = tryouts.map((r, i) => ({ name: r.name, jobs: [...home.values()].filter((h) => h.i === i).sort((a, b) => b.work - a.work).map((h) => out(h.job)) })).filter((r) => r.jobs.length).slice(0, 5);
   const roles = found.length > 1 || found.some((r) => r.jobs.some((job) => !chosen.some((c) => c.id === job.id))) ? found : [];
   return {
-    said, looked: jobs.length, employers, city, roles, weak: good.length < 3,
+    said, looked: jobs.length, employers, city, roles, weak: !good.length,
     jobs: chosen.map(out),
   };
 });

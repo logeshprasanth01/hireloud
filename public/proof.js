@@ -41,6 +41,8 @@ export function readAnswer(main, shared) {
   return "vague";
 }
 
+// Interview answer: a sentence stays only if it says nothing the person didn't.
+export const keepTrue = (lines, answers, said) => lines.filter((l, i) => !inventedNumbers(`${l.say} ${l.english}`, said).length && !(Number(answers?.[`s${i}`]?.noul) >= 0.5));
 export const count = (job) => job.needs.filter((n) => n.state === "did").length;
 export const nextNeed = (job) => job.needs.find((n) => n.state === "open") || null;
 

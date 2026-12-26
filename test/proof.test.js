@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
+import { keepTrue, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
 import { cityOf, plain, shortlist, feed, levelOf } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
 const real = globalThis.fetch;
@@ -117,4 +117,9 @@ test("a requirement keeps the advert's real sentence, and invented ones are drop
   const ad = "Paytm is hiring.\nHandle calls, emails and chats with customers every day. Must know basic Excel for reports.";
   assert.equal(fromAdvert("Handle calls, emails, and chats with the customers", ad), "Handle calls, emails and chats with customers every day.");
   assert.equal(fromAdvert("Lead a team of twenty engineers abroad", ad), "");
+});
+
+test("a sentence that goes further than the person did is taken out", () => {
+  const lines = [{ say: "I answered calls.", english: "I answered calls." }, { say: "I can handle emails.", english: "I can handle emails." }, { say: "I did it for 9 years.", english: "I did it for 9 years." }];
+  assert.deepEqual(keepTrue(lines, { s0: { noul: 0.1 }, s1: { noul: 0.9 }, s2: { noul: 0.1 } }, "I answered calls for two years").map((l) => l.say), ["I answered calls."]);
 });

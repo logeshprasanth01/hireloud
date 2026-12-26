@@ -13,7 +13,7 @@ Job sites make people search, filter and fill in forms, again on every site. Hir
 1. **Your work.** Tap one button and a voice agent talks with you, in any of 11 languages. It asks about your work, what you want next and where, notes the details as you speak, and answers what you ask. About three minutes. No form, no sign-up.
 2. **Your jobs.** It stays on the call: tells you what it found, answers questions from the adverts, and looks again if you ask for another place or another kind of work. Hang up to see the jobs that fit, each showing what the advert asks for next to what you've already done.
    One question appears below the jobs. Answer it out loud, and it counts for every other job on your list too.
-3. **Get ready.** Get your "tell me about yourself" and the questions they'll probably ask, built only from your own words. Then apply on the employer's own page.
+3. **Get ready.** Get your "tell me about yourself" and an answer for each question you're ready for, built only from what you said. Hear them, or say them yourself and see which parts you got across. Then apply on the employer's own page.
 
 Built for the Sarvam Year-End Hackathon, December 2026. Open Initiative track.
 

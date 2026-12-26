@@ -12,6 +12,7 @@ export default handler(async (body) => {
     .map((n) => ({ id: String(n?.id || "").slice(0, 8), need: String(n?.need || "").slice(0, 120), state: n?.state === "did" ? "shown" : "not shown" }));
   if (said.length < 12 || !needs.length) throw new SarvamError("too_little", 422);
 
+  const inEnglish = language === "en-IN", text = { type: "string" };
   // The writer only sees the needs this person has shown, so it has nothing to be tempted by.
   const pitching = think({
     system:
@@ -19,11 +20,11 @@ export default handler(async (body) => {
       "Use only what the person said. Never add a skill, duty, number, result, tool, employer or feeling they did not mention, and never borrow one from the job. " +
       "If they said little, write little: 2 to 6 short sentences. Say 'I' for what they did. Plain words people say out loud. " +
       "The last sentence can say they would like to do this job. " +
-      `sentences: in order. say: the sentence in everyday ${NAMES[language]}. english: the same sentence in simple English.`,
+      (inEnglish ? "sentences: in order, each in simple English." : `sentences: in order. say: the sentence in everyday ${NAMES[language]}. english: the same sentence in simple English.`),
     user: JSON.stringify({ job: String(body.title || "").slice(0, 120), company: String(body.company || "").slice(0, 60), matters_here: needs.filter((n) => n.state === "shown").map((n) => n.need), person_said: facts }),
     schema: {
       type: "object",
-      properties: { sentences: { type: "array", items: { type: "object", properties: { say: { type: "string" }, english: { type: "string" } }, required: ["say", "english"], additionalProperties: false } } },
+      properties: { sentences: { type: "array", items: { type: "object", properties: inEnglish ? { english: text } : { say: text, english: text }, required: inEnglish ? ["english"] : ["say", "english"], additionalProperties: false } } },
       required: ["sentences"],
       additionalProperties: false,
     },
@@ -42,7 +43,7 @@ export default handler(async (body) => {
   const [written, asked] = await Promise.all([pitching, asking]);
 
   // Every sentence is checked against their words. One that goes further is taken out.
-  const lines = written.sentences.slice(0, 8);
+  const lines = written.sentences.slice(0, 8).map((l) => (inEnglish ? { say: l.english, english: l.english } : l));
   const allowed = `${said} ${body.title}`;
   const answers = await decide({
     state: { what_the_person_said: said, sentences: Object.fromEntries(lines.map((l, i) => [`s${i}`, l.english])) },

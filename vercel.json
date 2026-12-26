@@ -3,5 +3,6 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
+  "regions": ["bom1"],
   "functions": { "api/*.js": { "maxDuration": 60 } }
 }

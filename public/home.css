@@ -47,6 +47,14 @@ blockquote mark{font-size:1em;line-height:inherit;padding:0 .08em}
 
 .how{padding-block:40px 96px}
 .how h2{margin-bottom:40px}
+.film{position:relative;margin-bottom:60px}
+.film video{display:block;width:100%;height:auto;border-radius:4px;background:var(--wine)}
+.film .wide{display:none}
+.film .tall{max-height:78svh;object-fit:cover;object-position:50% 0}
+.film .tall.on{object-fit:contain}
+.film button{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-height:58px;padding:0 26px;white-space:nowrap;border-radius:12px;background:var(--white);color:var(--wine)}
+.film button svg{fill:currentColor}
+.film figcaption{color:var(--soft);font-size:.875rem;margin-top:12px}
 .how ol{display:grid;gap:52px}
 .shot{background:var(--wash);border-radius:4px;overflow:hidden;padding:36px 36px 0;height:460px;margin-bottom:22px}
 .shot.dark{background:url(/img/wall.webp) center/cover var(--wine)}
@@ -96,6 +104,10 @@ footer a:not(.logo){display:inline-flex;align-items:center;min-height:44px;text-
   .case>img{aspect-ratio:4/5;height:100%;max-height:820px}
   .how{padding-block:56px 144px}
   .how h2{margin-bottom:64px}
+  .film{margin-bottom:96px}
+  .film .wide{display:block;background:var(--white);box-shadow:0 0 0 1px var(--rule)}
+  .film .tall{display:none}
+  .film button{left:6.8%;top:auto;bottom:12%;transform:none;background:var(--wine);color:var(--white)}
   .how ol{grid-template-columns:repeat(3,1fr);gap:28px}
   .shot{height:540px;padding:48px 44px 0}
   .open{padding-block:128px}

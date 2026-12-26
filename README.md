@@ -4,6 +4,10 @@
 
 A job app you talk to. Live at https://hireloud.vercel.app
 
+[![Hireloud demo: the main page next to the eight steps of the journey](public/img/demo.webp)](https://hireloud.vercel.app/#how)
+
+[Watch the demo](https://hireloud.vercel.app/#how) (1 minute 44 seconds). It shows the real app with real Sarvam replies, edited for length. The caller is a Sarvam voice.
+
 Job sites make people search, filter and fill in forms, again on every site. Hireloud asks instead: a short talk about your work, then the open jobs that fit it, with the reason next to each one.
 
 1. **Your work.** Tap one button and a voice agent talks with you, in any of 11 languages. It asks about your work, what you want next and where, notes the details as you speak, and answers what you ask. About three minutes. No form, no sign-up.

@@ -18,6 +18,12 @@ tabs.forEach((tab, i) => {
   tab.onkeydown = ({ key }) => { const step = { ArrowRight: 1, ArrowLeft: -1 }[key]; if (step) { const next = tabs[(i + step + tabs.length) % tabs.length]; pick(next); next.focus(); } };
 });
 
+// One clear button starts the demo; the browser's own controls take over from there.
+const films = [...document.querySelectorAll(".film video")];
+films.forEach((film) => { film.controls = false; film.onplay = () => { $("play").hidden = true; film.controls = true; film.classList.add("on"); }; });
+$("play").hidden = false;
+$("play").onclick = () => { const film = films.find((f) => f.offsetParent); film.play(); film.focus(); };
+
 // The newest real jobs, one from each employer.
 try {
   const page = await (await fetch("/api/browse?from=0")).json(), seen = new Set();

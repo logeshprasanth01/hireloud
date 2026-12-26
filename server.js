@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const types = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css",
-  ".woff2": "font/woff2", ".svg": "image/svg+xml", ".webp": "image/webp", ".webmanifest": "application/manifest+json",
+  ".woff2": "font/woff2", ".svg": "image/svg+xml", ".webp": "image/webp", ".mp4": "video/mp4", ".vtt": "text/vtt", ".webmanifest": "application/manifest+json",
 };
 const routes = {};
 for (const name of ["talk", "browse", "logo", "match", "job", "ask", "answer", "ready", "hear", "say"]) routes[`/api/${name}`] = (await import(`./api/${name}.js`)).default;

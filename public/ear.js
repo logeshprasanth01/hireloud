@@ -15,6 +15,52 @@ export const play = (audio) => new Promise((done) => {
 });
 export const hush = () => stopNow();
 
+// The voice of the call. Sound arrives in small parts and each is placed right after the last, so it starts at once.
+const RATE = 24000;
+let mouth = null, meter = null;
+function openMouth() {
+  if (!mouth) {
+    mouth = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: RATE });
+    meter = mouth.createAnalyser();
+    meter.fftSize = 512;
+    meter.connect(mouth.destination);
+  }
+  if (mouth.state !== "running") mouth.resume().catch(() => {});
+  return mouth;
+}
+for (const kind of ["pointerdown", "keydown"]) document.addEventListener(kind, () => { try { openMouth(); } catch { /* no sound here, the words still show */ } }, { capture: true });
+const wave = new Float32Array(512);
+export function loudness() {
+  if (mouth?.state !== "running") return 0;
+  meter.getFloatTimeDomainData(wave);
+  return Math.min(1, Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length) * 5);
+}
+// Plays one sentence. `parts` hands over its sound as it comes. False means there was no sound to play.
+export async function playParts(parts) {
+  const playing = new Set();
+  let at = 0, cut = false, heard = false, wake = () => {};
+  stopNow = () => { cut = true; for (const s of playing) { try { s.stop(); } catch { /* already over */ } } wake(); };
+  for await (const part of parts) {
+    if (cut) return true;
+    const out = openMouth(), bytes = Uint8Array.from(atob(part), (c) => c.charCodeAt(0)), sound = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+    const buffer = out.createBuffer(1, sound.length, RATE), data = buffer.getChannelData(0);
+    for (let i = 0; i < sound.length; i++) data[i] = sound[i] / 32768;
+    const source = out.createBufferSource();
+    source.buffer = buffer;
+    source.connect(meter);
+    if (at < out.currentTime + 0.02) at = out.currentTime + (heard ? 0.12 : 0.05); // a slow connection gets a moment to catch up
+    source.start(at);
+    at += buffer.duration;
+    heard = true;
+    playing.add(source);
+    source.onended = () => playing.delete(source);
+  }
+  if (!heard || mouth.state !== "running") return false;
+  const left = (at - mouth.currentTime) * 1000;
+  if (!cut && left > 0) await new Promise((done) => { wake = done; setTimeout(done, left); });
+  return true;
+}
+
 export const ear = {
   stream: null, context: null, recorder: null, timer: 0, gap: 800, muted: true, level: 0, quiet: 0, spoken: false,
   async open(onSpeech) {

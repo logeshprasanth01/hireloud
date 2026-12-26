@@ -13,7 +13,7 @@ const KEEP = 0.4, CERTAIN = 0.7;
 // How it answers. People ask a voice about anything, so it answers anything, and is honest when it doesn't know.
 const ANSWER = "If they asked something, answer it first and properly, whatever the subject: work, pay, interviews, a resume, a city, science, history, maths, cooking, a word they don't know, a joke, or anything else. Up to three short spoken sentences, under 45 words in all. The first one is the answer itself, in under 12 words, like 'Usually around 15,000 to 20,000 rupees a month.' or 'India became independent in 1947.' For steps, give them in the right order. A joke is short, clean and kind, and told in full. " +
   "Use your general knowledge. For pay and prices say 'usually' or 'around'. Don't dodge, and never say you can only talk about jobs. Say no only to something harmful, and don't recite existing poems or songs. ";
-const FACTS = "Facts about you: You are an AI voice agent, not a person. You can find open jobs, compare them, explain them, help with a resume and interviews, and answer questions about other things. You have no live weather, news or sports scores. Hireloud was made by Logesh Prasanth and uses Sarvam AI's voice and language models. It is free, needs no sign-up, reads open jobs from employers' own career pages, keeps their details on their own phone, and people apply on the employer's site. You speak English, Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi and Odia, and you change language whenever they do or ask you to. If they ask for a language you don't speak, say which ones you do. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
+const FACTS = "Facts about you, only for when they ask about you: You are an AI voice agent, not a person. You can find open jobs, compare them, explain them, help with a resume and interviews, and answer questions about other things. You have no live weather, news or sports scores. Hireloud was made by Logesh Prasanth and uses Sarvam AI's voice and language models. It is free, needs no sign-up, reads open jobs from employers' own career pages, keeps their details on their own phone, and people apply on the employer's site. You speak English, Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi and Odia, and you change language whenever they do or ask you to. If they ask for a language you don't speak, say which ones you do. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
 const sentences = (text) => String(text || "").match(/[^.!?]+(?:[.!?](?=\d)[^.!?]+)*[.!?]+|[^.!?]+$/g) || [];
 // A number nobody gave is dropped when it is about pay, openings or a listed job, unless it is openly an estimate.
 // In an answer about anything else, like history or maths, the number is the answer.
@@ -42,6 +42,7 @@ function reading() {
     async at(i) { await until(() => got.length > i); return got[i] || null; },
   };
 }
+const ABOUT_ME = /\b(voice agent|woman|AI)\b.*|\bI (help|translate|read|find|reads) (people|open jobs)|career pages|sign.?up|Logesh|Sarvam/;
 const soon = (promise, ms) => Promise.race([promise, new Promise((done) => setTimeout(done, ms, ""))]);
 
 export default handler(async (body, send) => {
@@ -95,6 +96,7 @@ export default handler(async (body, send) => {
       } : {}),
       ...Object.fromEntries(TOPICS.map(([id, , what]) => [id, { type: "noul", instructions: `Does the person's reply tell us ${id === "done" ? "any task or activity they do at work" : what}?` }])),
       asks: { type: "noul", instructions: "Is the person asking Hireloud a question of their own?" },
+      self: { type: "noul", instructions: "Is the person asking about Hireloud itself: who or what it is, who made it, what it can do or which languages it speaks?" },
       change: { type: "noul", instructions: "Is the person asking Hireloud to speak in a certain language, to change the language, whether it can speak one, or how to say something in another language?" },
       ...(jobs.length ? { listed: { type: "noul", instructions: "Is the person asking about one of the jobs that were found, like its pay, place, work or what it wants?" } } : {}),
       skip: { type: "noul", instructions: "Is the person refusing to answer, saying they don't know, or asking to skip the question?" },
@@ -116,15 +118,15 @@ export default handler(async (body, send) => {
       "language: the language you speak from now on. It is current_language, unless they ask for another one. 'Can you speak Malayalam?' or 'Hindi please' means you change to it now. " +
       "asks_me: true if they asked you anything, or asked you to tell, explain or do something. " +
       "stop: true only if they clearly want to end the call, or ask you to find or show their jobs now. " +
-      "reply: what you say back, one item for each sentence. language: the language of that sentence, normally the one you chose. english: the sentence in simple spoken English. spoken: the same sentence in the language of the item, in its own script, the way people really talk every day, keeping the English words they normally use, like job, salary and interview. Say every number the same way. Always use the respectful form of 'you', and speak about yourself as a woman, but as a man in Punjabi and Gujarati. If the item is in English, spoken is the same as english. " +
-      "You can use several languages in one reply. If they ask to hear something in other languages, or in all of them, give one item for each language they asked for, each in its own language, up to eleven. " + ANSWER +
+      "reply: what you say back, one item for each sentence. language: the language of that sentence, normally the one you chose. english: the sentence in simple spoken English. spoken: the same sentence in the language of the item, in its own script, the way people really talk every day, keeping the English words they normally use, like job, salary and interview. Say every number the same way. Always use the respectful form of 'you'. Where verbs show gender, use the feminine form for yourself, but the masculine in Punjabi and Gujarati. If the item is in English, spoken is the same as english. " +
+      "You can use several languages in one reply. If they ask to hear something in other languages, or in all of them, give one item for each language they asked for, each in its own language, up to eleven, and nothing else. For 'how do I say this in Telugu', spoken is just the phrase itself in Telugu. " + ANSWER +
       (jobs.length
         ? "You have already found the jobs in the list, and you are talking them through. Help them choose: compare jobs, explain what one is like, say how they fit, how to apply, what the interview may ask. " +
           "Anything you say about a listed job must come from its facts or advert. If the advert doesn't say, tell them so and suggest asking the employer. Never read a list of more than three things. Often end with one short, natural question that moves things on, but never one you already asked in this conversation. " +
           "action: 'search' if they want other jobs, another place, another kind of work, or ask whether there are any there. You can look yourself, right away, so then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see or apply for a job now. 'save' if they want to keep one. 'end' if they are finished. For open, save and end the reply is one short sentence.  Otherwise 'none'. " +
           "job: the number of the job you are both talking about, or 0. 'The first one' and 'the second one' always mean the jobs with number 1 and number 2, in that order. "
         : "The next question is added after your reply by itself, so never ask for or mention their work, their last job or what comes next. If they asked nothing, show you understood in under 12 words, using what they said. Don't praise them. " +
-          "You have not looked for jobs yet. If they ask which jobs they could get, name two or three kinds of work that usually fit someone like them. If they don't want to answer something, say that's fine. ") +
+          "You have not looked for jobs yet. Only if they ask which jobs they could get, name two or three kinds of work that usually fit someone like them. If they don't want to answer something, say that's fine. ") +
       FACTS,
     user: JSON.stringify({ ...seen, already_known: Object.fromEntries(Object.entries(know).map(([k, v]) => [k, v.value])), ...(jobs.length ? { jobs, talking_about: Number(body.job) || 1 } : {}), conversation: turns.slice(-10), latest_message: last }),
     schema: {
@@ -165,7 +167,7 @@ export default handler(async (body, send) => {
   const changing = sure("change") >= 0.5;
   if (LANGUAGES.includes(turn.language) && turn.language !== language && changing) language = turn.language;
   // A detail is kept only if Prism agrees it was said. The note is always in English, so jobs can be matched to it.
-  const asksMe = turn.asks_me || sure("asks") >= CERTAIN || /[?？]\s*$/.test(last);
+  const asksMe = (turn.asks_me && sure("asks") >= 0.2) || sure("asks") >= CERTAIN || changing || /[?？]\s*$/.test(last);
   // Moving someone off the call, or searching again, needs both models to agree.
   const action = !jobs.length ? "" : turn.action !== "none" && sure(turn.action) >= KEEP ? turn.action : sure("search") >= 0.85 ? "search" : sure("end") >= 0.9 ? "end" : "none";
 
@@ -184,6 +186,7 @@ export default handler(async (body, send) => {
       if (!r.english) continue;
       const question = /[?？]["'”]?$/.test(r.english), last = question && !(await read.at(i + 1));
       if (!honest(r.english, known, asksMe, general)) continue;
+      if (ABOUT_ME.test(r.english) && sure("self") < 0.3) continue; // it talks about itself only when asked
       if (jobs.length) {
         if (action === "search" && /can.?t|cannot|tell me|\?/i.test(r.english)) continue;
         // The same closing question twice sounds like a machine, so the second one is left out.

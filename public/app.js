@@ -1,5 +1,5 @@
 import { ago, count, isOld, nextNeed, proofs } from "/proof.js";
-import { ear, hush, play, player } from "/ear.js";
+import { ear, hush, loudness, play, playParts, player } from "/ear.js";
 import { startOrb } from "/orb.js";
 import { TOPICS } from "/topics.js";
 
@@ -453,7 +453,7 @@ function tick(mine) {
   setTimeout(() => tick(mine), 1000);
 }
 // How loud the agent is right now, read from the sound that is playing.
-const spoken = () => voice?.[Math.floor(player.currentTime * 20)] || 0;
+const spoken = () => loudness() || voice?.[Math.floor(player.currentTime * 20)] || 0;
 let voice = null;
 async function readVoice(audio) {
   voice = null;
@@ -468,13 +468,19 @@ async function readVoice(audio) {
 // Sends the conversation, and takes in the answer line by line: what was heard, sentences to say, and what was noted.
 // It starts before anyone knows if they've finished talking, so it can be dropped.
 function follow(path, body) {
-  const stop = new AbortController(), got = [], waiting = [];
+  const stop = new AbortController(), got = [], waiting = [], says = [];
   const run = { ready: false, stop: () => stop.abort(), error: null };
   let ended = false;
   const until = async (ready) => { while (!ready() && !ended) await new Promise((go) => waiting.push(go)); };
+  const take = (line) => {
+    if (line.say) says.push({ say: line.say, parts: [], over: false });
+    else if (line.pcm) { says.at(-1).parts.push(line.pcm); run.ready = true; }
+    else if (line.said) says.at(-1).over = true;
+    else got.push(line);
+  };
   const find = (key) => got.find((l) => l[key] !== undefined) || null;
   (async () => {
-    try { for await (const line of stream(path, body, stop.signal)) { if (line.error) throw new Error(line.error); got.push(line); if (line.say || line.know) run.ready = true; for (const go of waiting.splice(0)) go(); } }
+    try { for await (const line of stream(path, body, stop.signal)) { if (line.error) throw new Error(line.error); take(line); for (const go of waiting.splice(0)) go(); } }
     catch (error) { run.error = error; }
     ended = true;
     for (const go of waiting.splice(0)) go();
@@ -482,7 +488,8 @@ function follow(path, body) {
   const one = (key) => async () => { await until(() => find(key)); if (!find(key) && run.error) throw run.error; return find(key); };
   run.heard = one("heard");
   run.notes = one("know");
-  run.sentence = async (i) => { const all = () => got.filter((l) => l.say); await until(() => all().length > i); return all()[i] || null; };
+  run.sentence = async (i) => { await until(() => says.length > i); return says[i] || null; };
+  run.sound = async function* (line) { for (let i = 0; ; i++) { await until(() => line.parts.length > i || line.over); if (i >= line.parts.length) return; yield line.parts[i]; } };
   return run;
 }
 const sendTurn = (now, turns, more = {}) => follow("talk", { language: me.language, turns, know: now.know, asked: now.asked, asks: now.asks, ...more,
@@ -535,7 +542,8 @@ async function agentSays(run) {
     $("callSay").textContent = turn.text;
     $("callSay").classList.toggle("long", turn.text.length > 120);
     if (!i) setCall("talking");
-    if (line.audio) { readVoice(line.audio); await play(line.audio); } else await wait(Math.min(4000, 500 + line.say.length * 40)); // time to read it
+    voice = null;
+    if (!(await playParts(run.sound(line)))) await wait(Math.min(4000, 500 + line.say.length * 40)); // no sound, so time to read it
   }
   return turn.text;
 }

@@ -107,6 +107,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .strokes i{width:20px;height:9px;border-radius:2px 4px 2px 5px;background:#ddd0d7;transform:rotate(-3deg)}
 .strokes i.on{background:var(--marker);box-shadow:inset 0 0 0 1px #c79f00}
 .strokes span{margin-left:6px}
+.rows>li.divide{padding:28px 0 12px}
 .row .open{display:inline-flex;align-items:center;gap:4px;font-family:Funnel,Anek,sans-serif;font-weight:600;margin-top:9px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
 .row .open svg{width:17px;height:17px;stroke-width:2.6}
 .keep{position:absolute;right:-10px;top:10px;width:48px;padding:0}

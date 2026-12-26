@@ -1,37 +1,49 @@
-# You Did That
+# Hireloud
 
-People leave out the good things they did, or give the credit away: "We managed it somehow."
+**Say what you've done. See who's hiring for it.**
 
-You Did That is a voice interviewer. You talk about something at work, and it notices what is missing. When you say "we", it asks which part was you. When there is no result, it asks what changed. After a few questions you have a story in your own words, ready to tell in an interview.
+A job app you talk to. Live at https://you-did-that.vercel.app
 
-It works for any job, and for people who haven't had one yet.
+Career apps ask for a lot before they give anything: a long form, or a 30-minute call with an AI, and only then a job. Many people leave before that. Hireloud turns it around.
+
+1. Open the app and real jobs are already there. Say one or two sentences about your work, in any of 11 languages.
+2. Your best matches move to the top, each showing what the advert asks for next to what you've already done.
+3. One question appears between the jobs. Answer it out loud, and it counts for every other job on your list too.
+4. Get your "tell me about yourself" and the questions they'll probably ask, built only from your own words. Then apply on the employer's own page.
 
 Built for the Sarvam Year-End Hackathon, December 2026. Open Initiative track.
 
-## How it works
+## The problem
 
-1. Pick a starting point and the language you think in.
-2. It asks out loud. You answer, and your words appear as you talk.
-3. It fills in four parts: what was happening, what you did, what changed, and how we know.
-4. You get a story to tell, the same story in English, and one line for a resume.
+- Reviews of AI career agents describe long first calls that lead to no offers, matches in the wrong field or country, and old listings.
+- Reviews of large job sites describe irrelevant jobs and silence after applying.
+
+So here: jobs come first, every job is read from the employer's own page, its age is shown, and each match shows its proof.
 
 ## What each Sarvam model does
 
 | Model | Job |
 | --- | --- |
-| Saaras v4 | Writes down each stretch of speech while you are still talking |
-| Sarvam Prism | Decides which parts of the story are there, and whether "we" is hiding what you did. Checks the finished story for anything you didn't say |
-| Sarvam 105B | Asks the next question about something you mentioned, and writes the story |
-| Bulbul v4 Flash | The interviewer's voice |
-| Mayura | Puts the opening question into your language |
+| Saaras v4 | Writes down what people say while they are still talking |
+| Sarvam 105B | Works out which jobs to look for, puts adverts into plain words, asks the next question, writes the introduction |
+| Sarvam Prism | Ranks the shortlist, decides what each answer proves, checks one answer against every other job, and checks the introduction for anything that wasn't said |
+| Bulbul v4 Flash | Asks the question out loud |
+| Mayura | Backup wording in the person's language |
 
 ## Keeping it honest
 
-- The four parts only show words you really said.
-- Numbers in the finished story are checked against your answers. A story with a number you never said is written again, and flagged if it is still there.
-- Nothing is asked more than twice, and an interview never goes past eight answers.
-- A short pause never ends your answer. A long one does, or you can press the button.
-- The app keeps no recordings. Finished stories are saved only in your browser.
+- Yellow only ever covers words the person really said. No matching words means no tick.
+- When someone says "we did it", it asks which part was theirs before counting it.
+- Requirements that can't be found word for word in the advert are dropped.
+- Adverts are read again when a job is opened. If the employer has taken it down, the app says so.
+- "I haven't done this" is always an answer.
+- No sign-up. The app stores no recordings. Answers stay in the browser.
+
+## Where the jobs come from
+
+The public job boards of 54 employers hiring in India (Greenhouse, Lever, Ashby, SmartRecruiters and Workable). Nothing is scraped, and applying always happens on the employer's page.
+
+**Limits:** these are mostly technology companies, including their sales, support, finance and operations teams. Small shops and government jobs aren't covered yet. A job being open doesn't promise a reply.
 
 ## Run it
 
@@ -45,6 +57,10 @@ On Vercel, set `SARVAM_API_KEY` in the project settings. There is nothing to bui
 
 ## What existed before the hackathon
 
-The builder also makes Rolewise, an interview preparation app. This is a separate product with new code, written during the hackathon.
+The builder also makes Rolewise, an interview preparation app. The list of employer job boards comes from there. The code, design and idea here were made during the hackathon.
 
-Fonts: Baloo 2 family and Anek, both by Ek Type, under the SIL Open Font License.
+Its screens were planned after studying job apps on Mobbin and the App Store: logo-first rows from LinkedIn and Glassdoor, a question inside the feed from Glassdoor, saved and applied tracking from Jobright, and proof for each requirement from Juicebox, a tool for recruiters.
+
+Employer names and icons belong to those employers and only show whose job it is. Hireloud isn't connected to them.
+
+Fonts: Funnel Display and Anek, both under the SIL Open Font License.

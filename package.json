@@ -1,9 +1,9 @@
 {
-  "name": "you-did-that",
+  "name": "hireloud",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A voice interviewer that finds the good things you did and forgot to say.",
+  "description": "Say what you do, see real jobs you fit, and walk in ready.",
   "engines": { "node": ">=20" },
   "scripts": {
     "dev": "node --env-file-if-exists=.env server.js",

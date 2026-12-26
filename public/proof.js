@@ -35,10 +35,21 @@ export const nextNeed = (job) => job.needs.find((n) => n.state === "open") || nu
 export function ago(iso, now = Date.now()) {
   if (!iso) return "";
   const days = Math.max(0, Math.floor((now - Date.parse(iso)) / 864e5));
-  if (days < 1) return "Posted today";
-  if (days < 2) return "Posted yesterday";
-  if (days < 14) return `Posted ${days} days ago`;
-  if (days < 61) return `Posted ${Math.round(days / 7)} weeks ago`;
-  return `Posted ${Math.round(days / 30)} months ago`;
+  if (days < 1) return "Today";
+  if (days < 2) return "Yesterday";
+  if (days < 14) return `${days} days ago`;
+  if (days < 61) return `${Math.round(days / 7)} weeks ago`;
+  return `${Math.round(days / 30)} months ago`;
 }
 export const isOld = (iso, now = Date.now()) => Boolean(iso) && now - Date.parse(iso) > 90 * 864e5;
+
+// Everything a person has shown, and which jobs each thing counts for.
+export function proofs(jobs) {
+  const found = new Map();
+  for (const job of jobs) for (const n of job.needs || []) if (n.state === "did" && n.proof) {
+    const one = found.get(n.proof) || found.set(n.proof, { quote: n.proof, shows: [], jobs: [] }).get(n.proof);
+    if (!one.shows.includes(n.need)) one.shows.push(n.need);
+    if (!one.jobs.includes(job)) one.jobs.push(job);
+  }
+  return [...found.values()].sort((a, b) => b.jobs.length - a.jobs.length);
+}

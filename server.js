@@ -7,13 +7,14 @@ import { fileURLToPath } from "node:url";
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const types = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css",
-  ".woff2": "font/woff2", ".svg": "image/svg+xml",
+  ".woff2": "font/woff2", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json",
 };
 const routes = {};
-for (const name of ["warm", "match", "job", "ask", "answer", "ready", "hear", "say"]) routes[`/api/${name}`] = (await import(`./api/${name}.js`)).default;
+for (const name of ["browse", "logo", "match", "job", "ask", "answer", "ready", "hear", "say"]) routes[`/api/${name}`] = (await import(`./api/${name}.js`)).default;
 
 const server = http.createServer(async (req, res) => {
-  const { pathname } = new URL(req.url, "http://localhost");
+  const { pathname, searchParams } = new URL(req.url, "http://localhost");
+  req.query = Object.fromEntries(searchParams);
   res.status = (code) => ((res.statusCode = code), res);
   res.json = (data) => {
     res.setHeader("Content-Type", "application/json");
@@ -45,4 +46,4 @@ const server = http.createServer(async (req, res) => {
 });
 
 const port = Number(process.env.PORT) || 3000;
-server.listen(port, () => console.log(`You Did That is running at http://localhost:${port}`));
+server.listen(port, () => console.log(`Hireloud is running at http://localhost:${port}`));

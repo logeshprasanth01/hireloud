@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ago, grounded, inventedNumbers, isOld, readAnswer } from "../public/proof.js";
-import { cityOf, plain, shortlist } from "../lib/jobs.js";
+import { ago, grounded, inventedNumbers, isOld, readAnswer, proofs } from "../public/proof.js";
+import { cityOf, plain, shortlist, feed } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
 const real = globalThis.fetch;
 test.after(() => (globalThis.fetch = real));
@@ -47,7 +47,7 @@ test("reads adverts and places cleanly", () => {
 });
 test("says how old a job is", () => {
   const now = Date.parse("2026-12-26T00:00:00Z");
-  assert.equal(ago("2026-12-20T00:00:00Z", now), "Posted 6 days ago");
+  assert.equal(ago("2026-12-20T00:00:00Z", now), "6 days ago");
   assert.equal(isOld("2026-07-01T00:00:00Z", now), true);
 });
 test("a closed job is reported, not shown", async () => {
@@ -84,4 +84,21 @@ test("asks once more when the credit goes to 'we'", async () => {
   });
   const { data } = await run("answer", { need: "Work under pressure", text: "It was a rush but we managed it." });
   assert.deepEqual([data.result, data.credit], ["shared", "we"]);
+});
+
+test("one answer is listed once, with every job it counts for", () => {
+  const did = (need) => ({ need, state: "did", proof: "wrote the bills by hand" });
+  const a = { needs: [did("Stay calm"), { need: "Know Excel", state: "open", proof: "" }] }, b = { needs: [did("Work under pressure")] };
+  const [one, ...rest] = proofs([a, b, { needs: null }]);
+  assert.equal(rest.length, 0);
+  assert.deepEqual(one.shows, ["Stay calm", "Work under pressure"]);
+  assert.equal(one.jobs.length, 2);
+});
+
+test("the feed is newest first without one employer filling it", () => {
+  const job = (company, days, title = "Sales Associate") => ({ id: company + days, title, company, department: "", city: "Chennai", posted: new Date(Date.now() - days * 864e5).toISOString() });
+  const jobs = [job("A", 0), job("A", 0.1), job("A", 0.2), job("B", 1), job("C", 2, "UX Designer")];
+  assert.deepEqual(feed(jobs).jobs.map((j) => j.company).slice(0, 3), ["A", "B", "C"]);
+  assert.equal(feed(jobs, { field: "Design" }).total, 1);
+  assert.equal(feed(jobs, { city: "Pune" }).total, 0);
 });

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { keepTrue, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
+import { keepTrue, tidy, brief, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
 import { cityOf, plain, shortlist, feed, levelOf, titled } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
 const real = globalThis.fetch;
@@ -129,4 +129,10 @@ test("a role only counts jobs whose title really says it", () => {
   assert.deepEqual(titled(jobs, ["ux designer", "ui designer"], 2).map((j) => j.title), ["UX Designer", "UX/UI Designers"]);
   assert.equal(titled(jobs, ["ui"], 2).length, 1);
   assert.equal(titled([{ title: "Sales Associate" }], ["associate", "warehouse associate"]).length, 0);
+});
+
+test("a quote is mended without changing its words", () => {
+  assert.equal(tidy("um, i actually work on social media posters. And social media ad campaigns. And brochures."), "I actually work on social media posters, and social media ad campaigns, and brochures.");
+  assert.equal(tidy("மின் வேலை. I design. Then I test."), "மின் வேலை. I design, then I test.");
+  assert.equal(brief("I design posters and brochures", 20), "I design posters…");
 });

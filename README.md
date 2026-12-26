@@ -12,7 +12,7 @@ Job sites make people search, filter and fill in forms, again on every site. Hir
 
 1. **Your work.** Tap one button and a voice agent talks with you, in any of 11 languages. It asks about your work, what you want next and where, notes the details as you speak, and answers what you ask. About three minutes. No form, no sign-up.
 2. **Your jobs.** It stays on the call: tells you what it found, answers questions from the adverts, and looks again if you ask for another place or another kind of work. Hang up to see the jobs that fit, each showing what the advert asks for next to what you've already done.
-   One question appears between the jobs. Answer it out loud, and it counts for every other job on your list too.
+   One question appears below the jobs. Answer it out loud, and it counts for every other job on your list too.
 3. **Get ready.** Get your "tell me about yourself" and the questions they'll probably ask, built only from your own words. Then apply on the employer's own page.
 
 Built for the Sarvam Year-End Hackathon, December 2026. Open Initiative track.
@@ -52,7 +52,7 @@ One reply can hold several languages. Ask for "good morning in all your language
 - The agent keeps a detail only when two models agree it was said. A question isn't an answer: "Do you have jobs from home?" doesn't set where you want to work.
 - It answers any question, but anything about a listed job comes from its advert. If the advert doesn't say, it tells you. General answers, such as usual pay, are given as estimates. Like any AI, it can still get a general fact wrong.
 - "Roles you could go for" suggests job titles from nearby fields. A role shows only if Sarvam Prism agrees, job by job, that the person could move into it and that it really is that kind of work. If nothing passes, nothing is suggested.
-- Yellow only ever covers words the person really said. No matching words means no tick.
+- Yellow only ever covers words the person really said. Sounds like "um" are left out and full stops are mended, but no word is added or changed. No matching words means no tick.
 - When someone says "we did it", it asks which part was theirs before counting it.
 - Requirements that can't be found word for word in the advert are dropped.
 - Adverts are read again when a job is opened. If the employer has taken it down, the app says so.

@@ -1,7 +1,7 @@
 /* Two voices. Sans is Hireloud talking. Serif, on yellow, is always the person's own words.
    60 white, 30 wine (the wall in the photographs), 10 yellow. */
 :root{
-  --ink:#23121a;--wine:#3b1b27;--wine2:#54303b;--soft:#6d5b62;--edge:#a8979d;--rule:#e8e1e3;--wash:#f7f4f4;--white:#fff;--marker:#fadf8a;--gold:#f4c84a;--pale:#dccdd1;--bad:#a81440;
+  --ink:#23121a;--wine:#3b1b27;--wine2:#54303b;--soft:#5a4950;--edge:#8f7d84;--rule:#e8e1e3;--wash:#f7f4f4;--white:#fff;--marker:#fadf8a;--gold:#f4c84a;--pale:#dccdd1;--bad:#a81440;
   --sans:Hanken,Anek,system-ui,sans-serif;--serif:Newsreader,Anek,Georgia,serif;
   --out:cubic-bezier(.23,1,.32,1);--pad:20px;
 }

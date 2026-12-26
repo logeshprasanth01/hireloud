@@ -1,4 +1,4 @@
-import { ago, count, isOld, nextNeed, proofs } from "/proof.js";
+import { ago, brief, count, isOld, nextNeed, proofs, tidy } from "/proof.js";
 import { ear, hush, loudness, play, playParts, player } from "/ear.js";
 import { startOrb } from "/orb.js";
 import { TOPICS } from "/topics.js";
@@ -52,7 +52,7 @@ async function* stream(path, body, signal) {
   }
 }
 
-/* ---------- What we know, kept on this phone ---------- */
+/* ---------- What we know, kept on this device ---------- */
 
 const KEY = "hireloud-1";
 const NEW = { language: "en-IN", said: "", answers: [], jobs: {}, fit: [], weak: false, saved: {}, roles: [], role: "", lists: {}, know: {} };
@@ -65,6 +65,7 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catc
 const facts = () => [me.said, ...me.answers].filter(Boolean);
 const known = (job) => (me.jobs[job.id] ??= { ...job });
 const fits = () => me.fit.map((id) => me.jobs[id]).filter((j) => j && !j.closed);
+const matched = (job) => `${count(job)} of ${job.needs.length} skills matched`; // said the same way everywhere
 const owns = (name) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
 const place = (job) => [job.remote ? `${job.city}, remote` : job.city, ago(job.posted).toLowerCase()].filter(Boolean).join(", ");
 
@@ -72,7 +73,7 @@ const place = (job) => [job.remote ? `${job.city}, remote` : job.city, ago(job.p
 
 let view = "list", current = null, listAt = 0;
 const wide = matchMedia("(min-width:900px)");
-function show(next, { step = true, name } = {}) {
+function show(next, { step = true, focus = true } = {}) {
   const last = view;
   if (last === "list" && next !== "list") listAt = scrollY;
   view = next;
@@ -89,7 +90,7 @@ function show(next, { step = true, name } = {}) {
   const move = document.startViewTransition && !wide.matches && !matchMedia("(prefers-reduced-motion:reduce)").matches && (live(next) || live(last)) && last !== next;
   if (move) document.startViewTransition(paint).ready.catch(() => {});
   else paint();
-  if (next === "job" || next === "ready") $(next).querySelector("h2").focus({ preventScroll: true });
+  if (focus && (next === "job" || next === "ready")) $(next).querySelector("h2").focus({ preventScroll: true });
 }
 history.replaceState({ view: "list" }, "");
 addEventListener("popstate", ({ state }) => {
@@ -103,6 +104,7 @@ addEventListener("popstate", ({ state }) => {
   const job = me.jobs[state?.id];
   if (job) current = job;
   render(job ? state.view : "list", false);
+  if (!job) openTop();
 });
 function render(next, step = true) {
   if (next === "job") drawJob();
@@ -155,6 +157,13 @@ function openTab(tab) {
   render("list");
   scrollTo(0, 0);
   $("side").scrollTop = 0;
+  openTop();
+}
+// Beside a list there is always a job: the first one, until they pick another.
+function openTop() {
+  if (!wide.matches || view !== "list" || document.body.hasAttribute("data-start")) return;
+  const id = document.querySelector(`#side>section:not([hidden]) .rows>li[data-id]`)?.dataset.id, job = me.jobs[id] ?? listed.get(id);
+  if (job && !searching) openJob(job, { step: false, focus: false });
 }
 for (const button of $("tabs").children) button.onclick = () => openTab(button.dataset.tab);
 $("look").onclick = $("look2").onclick = () => openTab("jobs");
@@ -187,13 +196,15 @@ function keepButton(job, button = el("button", { type: "button", className: "kee
 function strokes(job) {
   if (job.failed || job.trouble) return null;
   if (!job.needs) return el("span", { className: "strokes" }, el("span", { textContent: "Checking how you fit" }));
-  return el("span", { className: "strokes" }, ...job.needs.map((n) => el("i", { className: n.state === "did" ? "on" : "" })), el("span", { textContent: `${count(job)} of ${job.needs.length} things they want` }));
+  return el("span", { className: "strokes" }, ...job.needs.map((n) => el("i", { className: n.state === "did" ? "on" : "" })), el("span", { textContent: matched(job) }));
 }
-function row(job, matched, extra) {
-  const best = matched && job.needs?.filter((n) => n.state === "did").sort((a, b) => b.proof.length - a.proof.length)[0];
+const listed = new Map(); // the jobs shown on the page, by id
+function row(job, fitted, extra) {
+  listed.set(job.id, job);
+  const best = fitted && job.needs?.filter((n) => n.state === "did").sort((a, b) => b.proof.length - a.proof.length)[0];
   const item = el("li", {}, el("button", { type: "button", className: "row", onclick: () => openJob(job) },
     logo(job.company), el("span", { className: "title", textContent: job.title }), el("span", { textContent: job.company }), el("span", { className: "place", textContent: place(job) }),
-    best && el("span", { className: "why" }, el("mark", { textContent: best.proof })), matched && strokes(job), matched && el("span", { className: "open" }, job.ready ? "See your interview prep" : "See how you fit", icon("next")), extra), keepButton(job));
+    best && el("span", { className: "why" }, el("mark", { textContent: brief(tidy(best.proof), 84) })), fitted && strokes(job), extra), keepButton(job));
   item.toggleAttribute("data-on", view !== "list" && current?.id === job.id);
   item.dataset.id = job.id;
   return item;
@@ -218,13 +229,19 @@ async function browse(reset = true) {
     fill("city", page.cities); fill("field", page.fields); fill("level", page.levels);
     if (reset) $("allList").replaceChildren();
     $("allTitle").textContent = `${page.total.toLocaleString("en-IN")} open ${page.total === 1 ? "job" : "jobs"}`;
-    if (!city && !field && !level) $("look").textContent = `Just looking? See all ${page.all.toLocaleString("en-IN")} jobs`;
+    if (!city && !field && !level) {
+      $("look").textContent = `Browse all ${page.all.toLocaleString("en-IN")} jobs`;
+      const firsts = new Set(); // the newest one from each employer, for someone who hasn't talked yet
+      if (reset) $("nowList").replaceChildren(...page.jobs.filter((j) => !firsts.has(j.company) && firsts.add(j.company)).slice(0, wide.matches ? 5 : 4).map((job) => row(me.jobs[job.id] ?? job, false)));
+    }
     $("allList").append(...page.jobs.map((job) => row(me.jobs[job.id] ?? job, false)));
     from += page.jobs.length;
     $("more").hidden = from >= page.total;
+    if (document.body.dataset.tab === "jobs") openTop();
     $("allNote").textContent = page.total ? `Read from ${page.employers} employers' own career pages. You always apply with them directly.` : "Nothing open here today. Try another place or kind of work.";
   } catch (error) {
     if (reset) $("allList").replaceChildren();
+    if (!$("nowList").querySelector("[data-id]")) $("now").hidden = true;
     $("allNote").textContent = problem(error);
     $("more").hidden = false;
   }
@@ -241,7 +258,8 @@ function drawRoles() {
     return b;
   };
   $("roles").hidden = !me.roles.length;
-  $("roles").lastElementChild.replaceChildren(chip("", "Best for you"), ...me.roles.map((r) => chip(r.name, r.name, r.count)));
+  $("best").hidden = !me.role || searching;
+  $("roles").lastElementChild.replaceChildren(...me.roles.map((r) => chip(r.name, r.name, r.count)));
 }
 function tryRole(name) {
   if (searching || name === me.role) return;
@@ -254,37 +272,45 @@ function tryRole(name) {
   readAdverts();
 }
 
+$("best").onclick = () => tryRole("");
 const skipped = new Set();
+let showAll = false;
+$("lessSure").onclick = () => { showAll = true; drawFit(); };
 function drawFit() {
   const jobs = fits();
   $("start").hidden = Boolean(me.said);
   $("fit").hidden = !me.said;
   if (!me.said) return;
-  $("saidText").textContent = me.said;
+  $("saidText").textContent = brief(tidy(me.said), 110);
   $("look2").hidden = searching;
   $("askJobs").hidden = searching || !jobs.length;
   drawRoles();
   if (searching) {
+    $("askBox").hidden = $("lessSure").hidden = true;
+    showAll = false;
     $("fitTitle").textContent = "Finding jobs that fit you";
     $("fitNote").textContent = "This takes a few seconds.";
     return void $("fitList").replaceChildren(...waiting(3));
   }
   const sure = jobs.filter((j) => j.needs && count(j) / j.needs.length >= 0.4).length, checking = jobs.some((j) => !j.needs && !j.failed && !j.trouble);
   $("fitTitle").textContent = !jobs.length ? "No match yet" : checking ? `Checking ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} for you` : sure ? `${sure} ${sure === 1 ? "job fits" : "jobs fit"} you` : me.weak ? "No close match yet" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} close to your work`;
-  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? !me.weak && !me.role ? "Tell Hireloud more about your work to see how well you fit." : me.role ? "You haven't told us what these jobs want yet. Open one, and tell us what you've done." : me.roles.length ? "Nothing is close enough at the employers we read. Try one of these roles, or talk to Hireloud again." : "Nothing is close enough at the employers we read. Tell us more about your work, or open the nearest ones below." : "Next: open a job to see how you fit.";
-  const items = jobs.map((job) => row(job, true));
-  if (sure && !checking && sure < jobs.length) items.splice(sure, 0, el("li", { className: "divide" }, el("h3", { textContent: "Less sure about these" }), el("p", { className: "note", textContent: "You've shown little of what these want so far." })));
+  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? !me.weak && !me.role ? "Tell Hireloud more about your work to see how well you fit." : me.role ? "You haven't told us what these jobs want yet. Open one, and tell us what you've done." : me.roles.length ? "Nothing is close enough at the employers we read. Try one of these roles, or talk to Hireloud again." : "Nothing is close enough at the employers we read. Tell us more about your work, or open the nearest ones below." : wide.matches ? "Your best match is open. Pick another to compare." : "Open a job to see why it fits.";
+  // The list holds the jobs that fit. The ones they've shown little for wait behind one button.
+  const rest = sure && !checking && !showAll ? jobs.length - sure : 0;
+  $("fitList").replaceChildren(...jobs.slice(0, jobs.length - rest).map((job) => row(job, true)));
+  $("lessSure").hidden = !rest;
+  $("lessSure").textContent = `Show ${rest} more, with fewer skills matched`;
   const asking = jobs.flatMap((job) => (job.needs || []).filter((n) => n.state === "open" && !skipped.has(`${job.id}|${n.id}`)).map((need) => ({ job, need })))[0];
-  if (asking && !reading) items.splice(Math.min(2, sure || 1, items.length), 0, askCard(asking));
-  $("fitList").replaceChildren(...items);
+  $("askBox").hidden = !asking || reading || checking;
+  $("askBox").replaceChildren(...(asking ? askCard(asking) : []));
 }
 const waiting = (n) => Array.from({ length: n }, () => el("li", { className: "wait" }, el("div", { className: "row" }, el("span", { className: "tile" }), el("span", { className: "title", textContent: "Finding open jobs" }), el("span", { className: "place", textContent: "One moment" }))));
 function askCard({ job, need }) {
   const status = el("p", { className: "status", role: "status" });
   const yes = button("Yes, I'll tell you about it", () => askNeed(job, need, { status, pressed: yes }), "yes", "mic");
-  return el("li", { className: "askcard" }, el("p", { className: "from" }, logo(job.company), `A quick question from the ${job.company} job`), el("h3", { textContent: "Have you done this?" }), el("p", { className: "what", textContent: need.need }),
-    el("p", { className: "from", textContent: "One answer can improve your fit for other jobs too." }),
-    el("div", { className: "do" }, yes, button("No", () => { settle(job, need, { result: "no" }); }, "no"), button("Skip", () => { skipped.add(`${job.id}|${need.id}`); drawFit(); }, "no")), status);
+  return [el("h3", { textContent: "Have you done this?" }), el("p", { className: "what", textContent: need.need }),
+    el("p", { className: "from" }, logo(job.company), `${job.company} asks for it. Your answer can count for other jobs too.`),
+    el("div", { className: "do" }, yes, button("No, I haven't", () => { settle(job, need, { result: "no" }); }, "no"), button("Ask me later", () => { skipped.add(`${job.id}|${need.id}`); drawFit(); }, "no")), status];
 }
 
 // Two adverts at a time, top of the list first.
@@ -302,7 +328,7 @@ async function readAdverts() {
   keep();
   drawTab();
   if (tellResult) sayResult();
-  if (wide.matches && view === "list" && document.body.dataset.tab === "for" && fits().length) openJob(fits()[0]); // the space beside the list shows the best one
+  if (document.body.dataset.tab === "for") openTop();
 }
 async function readAdvert(job) {
   job.busy = true;
@@ -328,13 +354,12 @@ const speakIn = (language) => { if (!LANGUAGES[language] || language === me.lang
 $("language").onchange = () => speakIn($("language").value);
 const tellMe = ({ type = false, text = "" } = {}) => talkAbout({ question: "What work have you done?", hint: "Say where you worked, for how long, and what you did each day.", button: "Find my jobs", first: true, type, text, onDone: (words) => search(words) });
 const tellAgain = () => tellMe({ type: true, text: me.said });
-$("speak").append(icon("mic"), "Talk to Hireloud");
+$("speak").append(icon("mic"), "Start talking");
 $("speak").onclick = () => startCall();
 $("askJobs").append(icon("mic"), "Ask about these jobs, or change something");
 $("askJobs").onclick = () => startCall(true);
 $("type").onclick = () => tellMe({ type: true });
 $("change").onclick = tellAgain;
-$("egLogo").replaceChildren(logo("Paytm"));
 
 const wants = () => Object.fromEntries(["want", "place", "years"].map((id) => [id, me.know[id]?.value || ""]));
 let searching = false, tellResult = false;
@@ -682,7 +707,7 @@ function finishCall() {
 // When the jobs are ready, the agent says what it found. Every word here comes from the results.
 function resultLine() {
   const jobs = fits(), best = jobs[0], sure = jobs.filter((j) => j.needs && count(j) / j.needs.length >= 0.4).length;
-  return sure ? `I found ${sure} ${sure === 1 ? "job that fits" : "jobs that fit"} you. The closest is ${best.title} at ${best.company}, ${best.remote ? "from home" : `in ${best.city}`}. You've already done ${count(best)} of the ${best.needs.length} things they want.`
+  return sure ? `I found ${sure} ${sure === 1 ? "job that fits" : "jobs that fit"} you. The closest is ${best.title} at ${best.company}, ${best.remote ? "from home" : `in ${best.city}`}. You match ${count(best)} of the ${best.needs.length} skills they want.`
     : jobs.length && !me.weak ? `I found ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} close to your work. The nearest is ${best.title} at ${best.company}, ${best.remote ? "from home" : `in ${best.city}`}. Tell me more about your work, and I can show how well you fit.`
     : "I looked, but nothing is a close match yet. Tell me a little more about your work, or try one of the nearest jobs.";
 }
@@ -695,25 +720,30 @@ async function sayResult() {
 
 /* ---------- One job ---------- */
 
-function openJob(job) {
+function openJob(job, how) {
   current = known(job);
   $("jobStatus").textContent = "";
   drawJob();
-  show("job");
+  show("job", how);
   for (const item of document.querySelectorAll(".rows>li")) item.toggleAttribute("data-on", item.dataset.id === job.id);
   if (!current.needs && !current.busy) readAdvert(current).catch(() => {});
 }
+const checkedAt = (iso) => {
+  const at = new Date(iso), today = at.toDateString() === new Date().toDateString();
+  return `${today ? "today" : at.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} at ${at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+};
 function drawJob() {
   const job = current, told = facts().length > 0;
   $("jobLogo").replaceChildren(logo(job.company));
   $("title").textContent = job.title;
   $("company").textContent = job.company;
   $("facts").textContent = [`${job.city}${job.remote ? ", remote" : ""}.`, job.posted && `Posted ${ago(job.posted).toLowerCase()}.`,
-    job.closed ? "" : job.checked && `Still open at ${new Date(job.checked).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}.`, isOld(job.posted) && "It has been up a long time, so replies may be slow."].filter(Boolean).join(" ");
+    job.closed ? "" : job.checked && `Still open when we checked, ${checkedAt(job.checked)}.`, isOld(job.posted) && "It has been up a long time, so replies may be slow."].filter(Boolean).join(" ");
   $("about").textContent = job.about || "";
   $("apply").href = $("apply2").href = job.url;
   $("apply").hidden = Boolean(job.closed);
-  $("apply").className = job.needs?.length ? "second" : "main"; // getting ready is the next step, applying is always there
+  $("apply").className = told || !job.needs?.length ? "main" : "second"; // before we know their work, seeing if they fit comes first
+  $("ready1").className = told ? "second" : "main";
   $("apply2").textContent = `Apply on ${owns(job.company)} site`;
   $("apply").textContent = me.saved[job.id]?.applied ? "Applied" : "Apply now";
   drawSteps();
@@ -722,8 +752,8 @@ function drawJob() {
   $("ready1").disabled = false;
   $("ready1").textContent = told ? "Get ready" : "See if I fit";
   $("ready1").onclick = () => (told ? getReady(job) : startCall());
-  $("needsTitle").textContent = job.closed ? "This job has closed" : !job.needs ? "About this job" : told ? `You've done ${count(job)} of the ${job.needs.length} things they want` : "What they want";
-  $("needsNote").textContent = job.closed || !job.needs ? "" : !told ? "Tell us about your work to see what you've already done." : nextNeed(job) ? "Done something that isn't ticked? Tap it and tell us." : "You've answered everything here.";
+  $("needsTitle").textContent = job.closed ? "This job has closed" : !job.needs ? "About this job" : told ? matched(job) : "What they want";
+  $("needsNote").textContent = job.closed || !job.needs ? "" : !told ? "Tell us about your work to see what you've already done." : nextNeed(job) ? "Tap anything else you've done, and tell us about it." : "You've answered everything here.";
   $("needs").replaceChildren(...(job.closed ? [el("p", { textContent: `${job.company} has taken it down since we last looked.` })]
     : job.text ? [job.trouble !== "no_key" && el("p", { className: "status", textContent: problem(new Error(job.trouble)) }), el("p", { className: "advert", textContent: job.text })].filter(Boolean)
     : job.failed ? [el("p", { textContent: problem(new Error(job.failed)) })]
@@ -732,11 +762,12 @@ function drawJob() {
 }
 function needRow(job, n) {
   const status = el("p", { className: "status", role: "status" });
-  const say = n.state !== "did" && button(n.state === "no" ? "I have done this" : "Yes, I've done this", () => askNeed(job, n, { status, pressed: say }), "say", "mic");
-  return el("div", { className: `need ${n.state === "did" ? "" : n.state === "no" ? "no" : "open"}` },
-    el("p", { className: "ask" }, icon(n.state === "did" ? "tick" : n.state === "no" ? "dash" : "box"), n.need),
-    n.state === "did" ? el("p", { className: "proof" }, el("mark", { textContent: n.proof })) : n.state !== "open" ? el("p", { className: "proof", textContent: n.state === "no" ? "You haven't done this. That's fine to say." : "Your last answer didn't quite show it." }) : null,
-    say, status, el("details", {}, el("summary", { textContent: "The advert's words" }), el("p", { textContent: n.ad })));
+  // The box is the control. Ticking it means telling us about it.
+  const inside = [icon(n.state === "did" ? "tick" : n.state === "no" ? "dash" : "box"), el("span", { textContent: n.need })];
+  const line = n.state === "did" ? el("p", { className: "ask" }, ...inside) : el("button", { type: "button", className: "ask", ariaLabel: `I've done this: ${n.need}`, onclick: () => askNeed(job, n, { status, pressed: line }) }, ...inside, icon("mic"));
+  return el("div", { className: `need ${n.state === "did" ? "" : n.state === "no" ? "no" : "open"}` }, line,
+    n.state === "did" ? el("p", { className: "proof" }, el("mark", { textContent: tidy(n.proof) })) : n.state !== "open" ? el("p", { className: "proof", textContent: n.state === "no" ? "You said you haven't done this. Tap it if that changes." : "Your last answer didn't quite show it. Tap to try again." }) : null,
+    status, el("details", {}, el("summary", { textContent: "The advert's words" }), el("p", { textContent: n.ad })));
 }
 
 // People come back from the employer's page, so that's when to ask.
@@ -889,8 +920,8 @@ function settle(job, need, { result, quote = "", helps = [] }) {
   $("question").textContent = need.need;
   $("credit").hidden = $("answer").hidden = $("typed").hidden = true;
   $("won").hidden = false;
-  $("quote").textContent = `“${quote}”`;
-  $("score").textContent = `You've now done ${count(job)} of the ${job.needs.length} things ${job.company} wants.`;
+  $("quote").textContent = `“${tidy(quote)}”`;
+  $("score").textContent = `${job.company}: ${matched(job)}`;
   $("helps").replaceChildren(...(helped.size ? [el("p", { textContent: `This answer also counts for ${helped.size} more ${helped.size === 1 ? "job" : "jobs"}` }), el("div", { className: "logos" }, ...[...new Set([...helped].map((j) => j.company))].map(logo))] : []));
   const next = nextNeed(job), done = () => render(talk.from, false);
   $("acts").replaceChildren(...(next ? [button("Next question", (e) => askNeed(job, next, { status: $("talkStatus"), pressed: e.currentTarget }))] : [button("Get ready for the interview", () => { current = job; render("job"); getReady(job); })]),
@@ -947,15 +978,15 @@ function drawProof() {
   const all = proofs(Object.values(me.jobs));
   const told = facts().length > 0;
   $("proofTab").replaceChildren(...[el("h2", { textContent: told ? "What you've told us" : "Nothing here yet" }),
-    !told && el("div", { className: "empty" }, el("p", { textContent: "Tell us what work you've done. We'll keep it here and use it to find your jobs." }), button("Talk to Hireloud", () => startCall(), "main", "mic")),
-    me.said && el("div", { className: "said" }, el("p", {}, el("q", { textContent: me.said })), button("Change", tellAgain, "link")),
+    !told && el("div", { className: "empty" }, el("p", { textContent: "Tell us what work you've done. We'll keep it here and use it to find your jobs." }), button("Start talking", () => startCall(), "main", "mic")),
+    me.said && el("div", { className: "said" }, el("p", {}, el("q", { textContent: tidy(me.said) })), button("Change", tellAgain, "link")),
     Object.keys(me.know).length && el("h3", { textContent: "What Hireloud knows about you" }),
-    Object.keys(me.know).length && el("dl", { className: "known" }, ...TOPICS.filter(([id]) => me.know[id]).map(([id, label]) => el("div", {}, el("dt", { textContent: label }), el("dd", {}, me.know[id].value, el("q", { textContent: me.know[id].words })),
+    Object.keys(me.know).length && el("dl", { className: "known" }, ...TOPICS.filter(([id]) => me.know[id]).map(([id, label]) => el("div", {}, el("dt", { textContent: label }), el("dd", {}, me.know[id].value, el("q", { textContent: tidy(me.know[id].words) })),
       button("Remove", () => { delete me.know[id]; keep(); drawProof(); $("again").hidden = false; }, "link")))),
     Object.keys(me.know).length && el("div", { className: "pair" }, button("Talk to Hireloud again", () => startCall(), "second", "mic"), Object.assign(button("Find jobs again", () => search(me.said)), { id: "again", hidden: true })),
     all.length && el("h3", { textContent: "What it shows you can do" }),
-    ...all.map((p) => el("div", { className: "shown" }, el("ul", {}, ...p.shows.slice(0, 4).map((x) => el("li", {}, icon("tick"), x))), el("p", { className: "from" }, "You said ", el("mark", { textContent: p.quote })), el("p", { className: "note", textContent: `Counts for ${p.jobs.length} ${p.jobs.length === 1 ? "job" : "jobs"}` }))),
-    told && button("Delete everything on this phone", (e) => {
+    ...all.map((p) => el("div", { className: "shown" }, el("ul", {}, ...p.shows.slice(0, 4).map((x) => el("li", {}, icon("tick"), x))), el("p", { className: "from" }, "You said ", el("mark", { textContent: tidy(p.quote) })), el("p", { className: "note", textContent: `Counts for ${p.jobs.length} ${p.jobs.length === 1 ? "job" : "jobs"}` }))),
+    told && button("Delete everything on this device", (e) => {
       if (e.currentTarget.dataset.sure) { me = structuredClone(NEW); keep(); location.reload(); }
       else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Tap again to delete it all"; }
     }, "link")].filter(Boolean));
@@ -973,6 +1004,7 @@ const ask = new URLSearchParams(location.search);
 if (LANGUAGES[ask.get("lang")]) { me.language = $("language").value = ask.get("lang"); keep(); }
 if (ask.get("tab") === "jobs") document.body.dataset.tab = "jobs";
 if (ask.size) history.replaceState({ view: "list" }, "", location.pathname); // a refresh shouldn't start over
+$("nowList").replaceChildren(...waiting(wide.matches ? 5 : 4));
 drawTab();
 browse();
 readAdverts();

@@ -67,3 +67,13 @@ export function proofs(jobs) {
   }
   return [...found.values()].sort((a, b) => b.jobs.length - a.jobs.length);
 }
+
+// How a quote is shown. Speech is written down in short bursts, like "I design posters. And reels. Um, and logos."
+// Only sounds like "um" go, and the joins are mended. No word is added or changed.
+export function tidy(text) {
+  const t = String(text || "").replace(/\b(?:u+m+|u+h+|e+r+m+|h+m+)\b[,.]?\s*/gi, "").replace(/\b(I|the|a|to|and|in|is|my|we)(?:\s+\1\b)+/gi, "$1").replace(/\s+/g, " ").replace(/\s+([,.!?])/g, "$1")
+    .replace(/[.!?]\s+(and|but|or|so|because|then)\b/gi, (_, word) => `, ${word.toLowerCase()}`).trim();
+  return t && t[0].toUpperCase() + t.slice(1);
+}
+// Cut between words, never inside one.
+export const brief = (text, max) => (text.length <= max ? text : `${text.slice(0, max).replace(/[\s,.;:]+\S*$/, "")}…`);

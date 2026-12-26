@@ -31,27 +31,25 @@
         <p class="lead">Hireloud asks about your work, what you want next and where. Then it finds open jobs that fit, and talks them through with you. Ask it anything, in any of 11 languages.</p>
         <button type="button" id="speak"></button>
         <button type="button" class="link" id="type">Type instead</button>
+        <p class="free">Free, with no sign-up. Your answers stay on this device.</p>
         <p class="status" id="startStatus" role="status"></p>
       </div>
-      <div class="how">
-        <h2>How it works</h2>
-        <ol>
-          <li><b>1</b><div><h3>Talk to Hireloud</h3><p>It asks, you answer, in your own language. Your details fill in as you speak.</p><p class="bubble"><mark>“I answer customer calls at a bank.”</mark></p></div></li>
-          <li><b>2</b><div><h3>See jobs that fit you</h3><p>Real open jobs. Yellow shows what you've already done.</p><div class="eg"><span id="egLogo"></span><p><strong>Customer Support Associate</strong><mark>answer customer calls</mark></p></div></div></li>
-          <li><b>3</b><div><h3>Get ready, then apply</h3><p>Hear a good answer to “Tell me about yourself”, made from your own words. Then apply on the company's site.</p></div></li>
-        </ol>
-        <p class="note">Free, with no sign-up. Your answers stay on this phone.</p>
-        <button type="button" class="second wide" id="look">Just looking? See all jobs</button>
-      </div>
+      <section id="now" aria-labelledby="nowTitle">
+        <div class="nowhead"><h2 id="nowTitle">Open right now</h2><button type="button" class="link" id="look">Browse all jobs</button></div>
+        <ol class="rows" id="nowList"></ol>
+      </section>
     </div>
     <div id="fit" hidden>
       <div class="steps" data-steps="2"></div>
       <div class="said"><p><span>You said</span><q id="saidText"></q></p><button type="button" class="link" id="change">Change</button></div>
       <h2 id="fitTitle"></h2>
       <p id="fitNote"></p>
-      <div id="roles" hidden><h3 id="rolesTitle">Roles you could go for</h3><div class="chips" role="group" aria-labelledby="rolesTitle"></div></div>
+      <button type="button" class="link" id="best" hidden>Back to your best matches</button>
       <p class="status" id="fitStatus" role="status"></p>
       <ol class="rows" id="fitList"></ol>
+      <button type="button" class="second wide" id="lessSure" hidden></button>
+      <section id="askBox" aria-label="A quick question" hidden></section>
+      <div id="roles" hidden><h3 id="rolesTitle">Other roles you could go for</h3><div class="chips" role="group" aria-labelledby="rolesTitle"></div></div>
       <button type="button" class="second wide" id="askJobs"></button>
       <button type="button" class="second wide" id="look2">See all other jobs</button>
     </div>
@@ -72,7 +70,7 @@
 </main>
 
 <div id="pane">
-  <section id="blank"><h2>Pick a job to read about it</h2><p>You'll see what they want, and what you've already done.</p></section>
+  <section id="blank"><h2>No job open</h2><p>Jobs you pick from the list are shown here.</p></section>
 
   <article id="job" hidden>
     <div class="bar"><button type="button" class="back" id="jobBack"></button><button type="button" class="round" id="save"></button></div>
@@ -81,7 +79,7 @@
     <p id="about"></p>
     <div id="needsBox"><h3 id="needsTitle"></h3><p id="needsNote"></p><div id="needs"></div></div>
     <p class="status" id="jobStatus" role="status"></p>
-    <div class="dock"><a class="main" id="apply" target="_blank" rel="noopener">Apply now</a><button type="button" class="main" id="ready1"></button></div>
+    <div class="dock"><button type="button" class="second" id="ready1"></button><a class="main" id="apply" target="_blank" rel="noopener">Apply now</a></div>
   </article>
 
   <article id="ready" hidden>

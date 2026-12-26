@@ -2,7 +2,13 @@ import { ago } from "/proof.js";
 const $ = (id) => document.getElementById(id);
 
 // Someone who has already told us about their work goes straight back to it.
-try { if (JSON.parse(localStorage.getItem("hireloud-1"))?.said) { $("cta").href = "/app"; $("cta").querySelector("span").textContent = "Back to your jobs"; $("cta").querySelector("svg").remove(); } } catch { /* a new visitor */ }
+try {
+  if (JSON.parse(localStorage.getItem("hireloud-1"))?.said) {
+    $("cta").querySelector("svg").remove();
+    for (const id of ["go", "cta"]) $(id).href = "/app";
+    $("go").textContent = $("cta").querySelector("span").textContent = "Back to your jobs";
+  }
+} catch { /* a new visitor */ }
 
 const dress = (tile, company) => {
   const picture = Object.assign(new Image(), { src: `/api/logo?of=${encodeURIComponent(company)}`, alt: "" });
@@ -18,11 +24,11 @@ tabs.forEach((tab, i) => {
   tab.onkeydown = ({ key }) => { const step = { ArrowRight: 1, ArrowLeft: -1 }[key]; if (step) { const next = tabs[(i + step + tabs.length) % tabs.length]; pick(next); next.focus(); } };
 });
 
-// One clear button starts the demo; the browser's own controls take over from there.
-const films = [...document.querySelectorAll(".film video")];
-films.forEach((film) => { film.controls = false; film.onplay = () => { $("play").hidden = true; film.controls = true; film.classList.add("on"); }; });
-$("play").hidden = false;
-$("play").onclick = () => { const film = films.find((f) => f.offsetParent); film.play(); film.focus(); };
+// The demo opens over the page, so the three steps can tell the story on their own.
+const film = $("film");
+$("play").onclick = () => { film.showModal(); const video = [...film.querySelectorAll("video")].find((v) => v.offsetParent); video?.play().catch(() => {}); video?.focus(); };
+film.onclose = () => { for (const video of film.querySelectorAll("video")) video.pause(); };
+film.onclick = (event) => { if (event.target === film) film.close(); };
 
 // The newest real jobs, one from each employer.
 try {

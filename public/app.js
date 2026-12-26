@@ -27,7 +27,7 @@ const ERRORS = {
   no_key: "The voice and matching aren't switched on yet. You can still browse and open every job.", bad_key: "Sarvam didn't accept the key on the server.", no_credits: "The Sarvam credits have run out. You can still browse the jobs.",
   busy: "Too many requests just now. Wait a minute and try again.", not_heard: "Nothing was heard. Try again, or type it.",
   mic: "The microphone is blocked. Allow it in your browser settings, or type it.", no_jobs: "The employers' pages didn't answer. Try again in a minute.",
-  no_advert: "This advert couldn't be read here. Open it on the employer's page.", too_little: "Answer one question first, so there is something to work with.",
+  no_advert: "This advert couldn't be read here. Open it on the employer's page.", unclear: "Some of your words didn't come through clearly. Answer one more question about your work, then try again.", too_little: "Answer one question first, so there is something to work with.",
 };
 const problem = (error) => ERRORS[error.message] || "That didn't go through. Check your connection and try again.";
 async function post(path, body) {

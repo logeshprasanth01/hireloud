@@ -65,11 +65,16 @@ export default handler(async (body) => {
         },
         maxTokens: 300,
       }).catch(() => ({}));
-      for (const n of shown) {
-        const quote = grounded(quotes.find((q) => q.id === n.id)?.quote, said);
-        if (quote) Object.assign(n, { state: "did", proof: quote }); // no words, no tick
-      }
+      const picked = shown.map((n) => ({ n, quote: grounded(quotes.find((q) => q.id === n.id)?.quote, said) })).filter((x) => x.quote); // no words, no tick
+      // The words shown in yellow have to stand on their own, so each pair is checked once more.
+      const fits = picked.length ? await decide({
+        state: { note: "Each question names a skill and the person's own words." },
+        questions: Object.fromEntries(picked.map(({ n, quote }) => [n.id, { type: "noul", instructions: `Someone says: "${quote}". Do these words by themselves show they have done or can do this: "${n.need}"?` }])),
+      }).catch(() => null) : null;
+      if (body.debug) console.log(JSON.stringify(picked.map(({ n, quote }) => [n.need, quote, fits?.[n.id]?.noul])));
+      for (const { n, quote } of picked) if (!fits || (Number(fits[n.id]?.noul) || 0) >= 0.5) Object.assign(n, { state: "did", proof: quote });
+      if (body.debug) read.tested = picked.map(({ n, quote }) => `${(Number(fits?.[n.id]?.noul) || 0).toFixed(2)} ${n.need} <- ${quote}`);
     }
   }
-  return { closed: false, about: read.about.trim().slice(0, 200), needs, checked: new Date().toISOString(), language: NAMES[language] };
+  return { ...(read.tested ? { tested: read.tested } : {}), closed: false, about: read.about.trim().slice(0, 200), needs, checked: new Date().toISOString(), language: NAMES[language] };
 });

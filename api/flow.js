@@ -22,7 +22,7 @@ export default async (req, res) => {
     }
     const said = work.join(" "), know = o.know, wants = Object.fromEntries(["want", "place", "years"].map((k) => [k, know[k]?.value || ""]));
     const m = await run(match, { text: said, language, city: "", wants, skip: [] });
-    const reads = Object.fromEntries(await Promise.all(m.jobs.map(async (j) => [j.id, await run(job, { id: j.id, facts: [said], language })])));
+    const reads = Object.fromEntries(await Promise.all(m.jobs.map(async (j) => [j.id, await run(job, { id: j.id, facts: [said], language, debug: true })])));
     const jobs = m.jobs.map((j, i) => ({ ...j, ...reads[j.id], i })).filter((j) => !j.closed).sort((a, b) => (b.needs ? count(b) / Math.max(4, b.needs.length) : 0) - (a.needs ? count(a) / Math.max(4, a.needs.length) : 0) || a.i - b.i);
     const best = jobs[0], sure = jobs.filter((j) => j.needs && count(j) / j.needs.length >= 0.4).length;
     const line = "I found " + sure + " " + (sure === 1 ? "job that fits" : "jobs that fit") + " you. The closest is " + best.title + " at " + best.company + ", " + (best.remote ? "from home" : "in " + best.city) + ". You've already done " + count(best) + " of the " + best.needs.length + " things they want. Want to hear more about it, or about the others?";

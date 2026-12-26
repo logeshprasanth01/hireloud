@@ -175,3 +175,13 @@ test("a question becomes what they haven't told us", () => {
   assert.equal(wants("Tell me about a very busy day."), "about a very busy day");
   assert.equal(wants("Can you use Excel?"), "enough to answer this");
 });
+
+test("a tool that doesn't fit the question is left out of the answer", async () => {
+  const reply = (english, names) => chat({ answers: [{ id: "n1", named: names.map((name) => ({ name, what_it_is: "", asked_for: true })), english }] });
+  fake({
+    "chat/completions": [chat({ sentences: [{ english: "I edit videos." }, { english: "I make reels." }] }), reply("I use Photoshop and Premiere Pro.", ["Premiere Pro", "Photoshop"]), reply("I use Premiere Pro.", ["Premiere Pro"])],
+    systemone: { answers: { a0: { noul: 0.9 }, t0_0: { noul: 0.9 }, t0_1: { noul: 0.1 } } },
+  });
+  const { data } = await run("ready", { title: "Editor", company: "A", facts: ["I edit videos and make reels with Photoshop and Premiere Pro"], needs: [{ id: "n1", need: "Use editing software", state: "did", proof: "I edit videos" }], asked: { n1: { ask: "Which video editing software do you use?" } } });
+  assert.deepEqual(data.answers, { n1: "I use Premiere Pro." });
+});

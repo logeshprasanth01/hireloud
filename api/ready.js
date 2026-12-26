@@ -51,12 +51,13 @@ export default handler(async (body) => {
     },
   });
   let asks = new Map();
+  const misfits = new Map(), namedIn = (l) => (l.named || []).map((n) => n.name).filter((name) => name && l.english.includes(name)).slice(0, 8);
   // Only what they have shown gets an answer. The rest stays an honest gap.
   const answer = (topics, again) => !topics.length ? { answers: [] } : think({
     system: `A person is asked questions in a job interview. answers: for each question, what they would say, in 1 or 2 short sentences. ${spoken}` +
-      "The first sentence must answer the question itself. If it asks which tools, platforms, languages or places, name the ones they said anywhere in person_said. First list them in named, with what each one is and whether it is exactly the kind of thing the question asks for (Photoshop edits photos, so it is not video editing software), then use only those that are. named is empty for other questions. their_reply, when it is there, is what they said to that question. " +
+      "The first sentence must answer the question itself. If it asks which tools, platforms, languages or places, name the ones they said anywhere in person_said. First list them in named, with what each one is and whether it is exactly the kind of thing the question asks for (Photoshop edits photos, so it is not video editing software), then use only those that are. named is empty for other questions. Never name anything in leave_out. their_reply, when it is there, is what they said to that question. " +
       `If they never said what the question asks for, english is an empty string: talking about something near it is not an answer.${again ? " Your last try was broken, missed the question or went further than what they said. Use one short, plain sentence, or an empty string." : ""}`,
-    user: JSON.stringify({ questions: topics.map(({ id, quote, told }) => ({ id, question: asks.get(id), they_said_about_it: quote, ...(told ? { their_reply: told } : {}) })), person_said: facts }),
+    user: JSON.stringify({ questions: topics.map(({ id, quote, told }) => ({ id, question: asks.get(id), they_said_about_it: quote, ...(told ? { their_reply: told } : {}), ...(misfits.has(id) ? { leave_out: misfits.get(id) } : {}) })), person_said: facts }),
     schema: {
       type: "object",
       properties: { answers: { type: "array", items: { type: "object", properties: {
@@ -79,11 +80,14 @@ export default handler(async (body) => {
         [`s${i}`, { type: "noul", instructions: `Does sentence s${i} claim a skill, duty, result or fact about the person that is not in what_the_person_said, even a small one, like the kind or size of the work? Fixing grammar or an obviously misheard word is not a claim. Saying they want or would like this job is not a claim.` }],
         [`w${i}`, { type: "noul", instructions: `Does sentence s${i} tell an interviewer something specific about the work this person does or has done?` }],
         ...(lines[i].id ? [[`a${i}`, { type: "noul", instructions: `An interviewer asks: "${asks.get(lines[i].id)}" Does sentence s${i} answer that question? If the question asks which tools, platforms, languages, people or numbers, it must name at least one. Being about related work is not an answer.` }]] : []),
+        ...namedIn(lines[i]).map((name, j) => [`t${i}_${j}`, { type: "noul", instructions: `An interviewer asks: "${asks.get(lines[i].id)}" Is ${name} exactly the kind of thing this question asks for? Photo or drawing software is not video editing software.` }]),
         [`c${i}`, { type: "noul", instructions: `Is sentence s${i} complete, correct English that makes sense and sounds natural when said out loud in a job interview, with no repeated, misplaced or meaningless words, and nothing asked of a job-finding app?` }],
       ])),
     }).catch(() => null);
+    // One wrong name in a list makes the person look like they don't know the work.
+    const fits = (l, i) => { const wrong = namedIn(l).filter((_, j) => Number(answers?.[`t${i}_${j}`]?.noul) < 0.5); if (wrong.length) misfits.set(l.id, wrong); return !wrong.length; };
     // A question here was meant for Hireloud, not for the interviewer.
-    const kept = speakable(keepTrue(lines, answers, allowed), lines, answers).filter((l) => !/\?\s*$/.test(l.english) && !(l.id && Number(answers?.[`a${lines.indexOf(l)}`]?.noul) < 0.6));
+    const kept = speakable(keepTrue(lines, answers, allowed), lines, answers).filter((l) => fits(l, lines.indexOf(l)) && !/\?\s*$/.test(l.english) && !(l.id && Number(answers?.[`a${lines.indexOf(l)}`]?.noul) < 0.6));
     return { kept, work: kept.filter((l) => !(Number(answers?.[`w${lines.indexOf(l)}`]?.noul) < 0.5)).length, unsure: !answers };
   };
   const pitching = async () => {
@@ -95,7 +99,7 @@ export default handler(async (body) => {
   const replying = async () => {
     if (last) return [];
     asks = new Map((await asking).questions.map((q) => [q.id, q.ask]));
-    const mine = (out) => out.answers.filter((l, i, all) => l.english.trim().length > 3 && !l.named?.some((n) => !n.asked_for && l.english.includes(n.name)) && shown.some((n) => n.id === l.id) && all.findIndex((x) => x.id === l.id) === i);
+    const mine = (out) => out.answers.filter((l, i, all) => l.english.trim().length > 3 && shown.some((n) => n.id === l.id) && all.findIndex((x) => x.id === l.id) === i);
     const { kept } = await check(mine(await answer(shown.filter((n) => asks.has(n.id)))));
     const left = shown.filter((n) => asks.has(n.id) && !kept.some((l) => l.id === n.id));
     return left.length ? [...kept, ...(await check(mine(await answer(left, true)))).kept] : kept;

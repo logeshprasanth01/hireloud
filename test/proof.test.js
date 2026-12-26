@@ -120,6 +120,6 @@ test("a requirement keeps the advert's real sentence, and invented ones are drop
 });
 
 test("a sentence that goes further than the person did is taken out", () => {
-  const lines = [{ say: "I answered calls.", english: "I answered calls." }, { say: "I can handle emails.", english: "I can handle emails." }, { say: "I did it for 9 years.", english: "I did it for 9 years." }];
-  assert.deepEqual(keepTrue(lines, { s0: { noul: 0.1 }, s1: { noul: 0.9 }, s2: { noul: 0.1 } }, "I answered calls for two years").map((l) => l.say), ["I answered calls."]);
+  const lines = [{ english: "I answered calls." }, { english: "I can handle emails." }, { english: "I did it for 9 years." }];
+  assert.deepEqual(keepTrue(lines, { s0: { noul: 0.1 }, s1: { noul: 0.9 }, s2: { noul: 0.1 } }, "I answered calls for two years").map((l) => l.english), ["I answered calls."]);
 });

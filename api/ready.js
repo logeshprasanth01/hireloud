@@ -1,7 +1,7 @@
 // Gets the person ready for this one interview, using only what they said.
 import { keepTrue } from "../public/proof.js";
 import { readFacts } from "../lib/person.js";
-import { LANGUAGES, NAMES, SarvamError, decide, think } from "../lib/sarvam.js";
+import { LANGUAGES, SarvamError, decide, think, translate } from "../lib/sarvam.js";
 import { handler } from "../lib/http.js";
 
 export default handler(async (body) => {
@@ -12,7 +12,6 @@ export default handler(async (body) => {
     .map((n) => ({ id: String(n?.id || "").slice(0, 8), need: String(n?.need || "").slice(0, 120), state: n?.state === "did" ? "shown" : "not shown" }));
   if (said.length < 12 || !needs.length) throw new SarvamError("too_little", 422);
 
-  const inEnglish = language === "en-IN", text = { type: "string" };
   // The writer only sees the needs this person has shown, so it has nothing to be tempted by.
   const pitching = think({
     system:
@@ -20,11 +19,11 @@ export default handler(async (body) => {
       "Use only what the person said. Never add a skill, duty, number, result, tool, employer or feeling they did not mention, and never borrow one from the job. " +
       "If they said little, write little: 2 to 6 short sentences. Say 'I' for what they did. Plain words people say out loud. " +
       "The last sentence can say they would like to do this job. " +
-      (inEnglish ? "sentences: in order, each in simple English." : `sentences: in order. say: the sentence in everyday ${NAMES[language]}. english: the same sentence in simple English.`),
+      "sentences: in order, each in simple English.",
     user: JSON.stringify({ job: String(body.title || "").slice(0, 120), company: String(body.company || "").slice(0, 60), matters_here: needs.filter((n) => n.state === "shown").map((n) => n.need), person_said: facts }),
     schema: {
       type: "object",
-      properties: { sentences: { type: "array", items: { type: "object", properties: inEnglish ? { english: text } : { say: text, english: text }, required: inEnglish ? ["english"] : ["say", "english"], additionalProperties: false } } },
+      properties: { sentences: { type: "array", items: { type: "object", properties: { english: { type: "string" } }, required: ["english"], additionalProperties: false } } },
       required: ["sentences"],
       additionalProperties: false,
     },
@@ -43,17 +42,16 @@ export default handler(async (body) => {
   const [written, asked] = await Promise.all([pitching, asking]);
 
   // Every sentence is checked against their words. One that goes further is taken out.
-  const lines = written.sentences.slice(0, 8).map((l) => (inEnglish ? { say: l.english, english: l.english } : l));
+  const lines = written.sentences.slice(0, 8);
   const allowed = `${said} ${body.title}`;
   const answers = await decide({
     state: { what_the_person_said: said, sentences: Object.fromEntries(lines.map((l, i) => [`s${i}`, l.english])) },
     questions: Object.fromEntries(lines.map((_, i) => [`s${i}`, { type: "noul", instructions: `Does sentence s${i} claim a skill, duty, result or fact about the person that is not in what_the_person_said? Saying they want or would like this job is not a claim.` }])),
   }).catch(() => null);
   const kept = keepTrue(lines, answers, allowed);
-  const out = {
-    pitch: kept.length ? kept.map((l) => l.say.trim()).join(" ") : facts[0],
-    pitch_english: kept.map((l) => l.english.trim()).join(" "),
-  };
+  // Checked in English first, then put into their language, so nothing new can slip in on the way.
+  const english = kept.map((l) => l.english.trim()).join(" ") || facts[0];
+  const out = { pitch: await translate(english, language), pitch_english: english };
   return {
     pitch: out.pitch.trim(), english: language === "en-IN" ? "" : out.pitch_english.trim(),
     questions: Object.fromEntries(asked.questions.filter((q) => needs.some((n) => n.id === q.id)).map((q) => [q.id, q.ask.trim()])),

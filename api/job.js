@@ -20,7 +20,7 @@ export default handler(async (body) => {
       "needs: the 4 or 5 things that matter most in the person they want, most important first. Things a person does or has, not perks or company history. " +
       "For each: need is under 9 plain English words a 15 year old would understand, starting with a verb such as 'Handle', 'Know' or 'Have'. " +
       "from_ad is the exact words in the advert it comes from, under 25 words, copied letter for letter. " +
-      "about: one plain sentence under 20 words on what this person does all day.",
+      "about: one plain sentence under 20 words on the work itself, starting with 'In this job, you'.",
     user: ad.slice(0, 9000),
     schema: {
       type: "object",

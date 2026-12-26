@@ -151,9 +151,19 @@ test("practice marks the parts they got across, in their own words", () => {
 });
 
 test("the interview script leaves out what was said to the app, and gives no answer for a gap", async () => {
-  const chats = [{ questions: [{ id: "n1", ask: "How do you help customers?" }, { id: "n2", ask: "Can you use Excel?" }] }, { sentences: [{ english: "I sell clothes in a store in Pune." }, { english: "Can you find me store jobs in Mumbai instead?" }, { english: "I help customers find sizes." }] }, { answers: [{ id: "n1", english: "I help customers find sizes." }, { id: "n2", english: "I use Excel." }] }];
+  const chats = [{ questions: [{ id: "n1", ask: "How do you help customers?", tell: "how you help customers" }, { id: "n2", ask: "Can you use Excel?", tell: "how you use Excel" }] }, { sentences: [{ english: "I sell clothes in a store in Pune." }, { english: "Can you find me store jobs in Mumbai instead?" }, { english: "I help customers find sizes." }] }, { answers: [{ id: "n1", english: "I help customers find sizes." }, { id: "n2", english: "I use Excel." }] }];
   fake({ "chat/completions": chats.map(chat), systemone: { answers: {} } });
   const { data } = await run("ready", { title: "Sales Advisor", company: "H&M", language: "en-IN", facts: ["I sell clothes in a store in Pune and help customers find sizes. Can you find me store jobs in Mumbai instead"], needs: [{ id: "n1", need: "Help customers", state: "did", proof: "help customers find sizes" }, { id: "n2", need: "Know Excel", state: "open" }] });
   assert.equal(data.pitch, "I sell clothes in a store in Pune. I help customers find sizes.");
   assert.deepEqual(data.answers, { n1: "I help customers find sizes." });
+});
+
+test("an answer that misses its question is dropped, and says what's missing", async () => {
+  const needs = [{ id: "n1", need: "Use editing software", state: "did", proof: "I edit videos" }];
+  const asked = { n1: { ask: "Which editing software do you use?", tell: "which editing software you use" } };
+  const reply = (english) => chat({ answers: [{ id: "n1", english }] }), pitch = chat({ sentences: [{ english: "I edit videos." }, { english: "I make reels." }] });
+  const go = async (replies, sure) => { fake({ "chat/completions": [pitch, ...replies], systemone: { answers: { a0: { noul: sure } } } }); return (await run("ready", { title: "Editor", company: "A", facts: ["I edit videos and make reels"], needs, asked })).data; };
+  const missed = await go([reply("I edit videos."), reply("")], 0.1);
+  assert.deepEqual([missed.answers, missed.asked], [{}, asked]);
+  assert.deepEqual((await go([reply("I edit videos.")], 0.9)).answers, { n1: "I edit videos." });
 });

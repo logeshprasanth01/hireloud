@@ -304,8 +304,14 @@ function drawFit() {
   $("fitList").replaceChildren(...jobs.slice(0, jobs.length - rest).map((job) => row(job, true)));
   $("lessSure").hidden = !rest;
   $("lessSure").textContent = `Show ${rest} more, with fewer skills matched`;
-  const asking = jobs.flatMap((job) => (job.needs || []).filter((n) => n.state === "open" && !skipped.has(`${job.id}|${n.id}`)).map((need) => ({ job, need })))[0];
-  $("askBox").hidden = !asking || reading || checking;
+  drawAsk();
+}
+function drawAsk() {
+  const jobs = fits(), checking = jobs.some((j) => !j.needs && !j.failed && !j.trouble);
+  // What the open job wants is already there to tick, so the card asks about something else.
+  const shown = wide.matches && (view === "job" || view === "ready") ? new Set((current?.needs || []).map((n) => n.need)) : new Set();
+  const asking = jobs.flatMap((job) => (job.needs || []).filter((n) => n.state === "open" && !shown.has(n.need) && !skipped.has(`${job.id}|${n.id}`)).map((need) => ({ job, need })))[0];
+  $("askBox").hidden = !asking || searching || reading || checking;
   $("askBox").replaceChildren(...(asking ? askCard(asking) : []));
 }
 const waiting = (n) => Array.from({ length: n }, () => el("li", { className: "wait" }, el("div", { className: "row" }, el("span", { className: "tile" }), el("span", { className: "title", textContent: "Finding open jobs" }), el("span", { className: "place", textContent: "One moment" }))));
@@ -743,7 +749,7 @@ function drawJob() {
   $("company").textContent = job.company;
   $("facts").textContent = [`${job.city}${job.remote ? ", remote" : ""}.`, job.posted && `Posted ${ago(job.posted).toLowerCase()}.`,
     job.closed ? "" : job.checked && `Still open when we checked, ${checkedAt(job.checked)}.`, isOld(job.posted) && "It has been up a long time, so replies may be slow."].filter(Boolean).join(" ");
-  $("about").textContent = job.about || "";
+  $("about").textContent = (job.about || "").replace(/^This person\b/, "The person in this job");
   $("apply").href = $("apply2").href = job.url;
   $("apply").hidden = Boolean(job.closed);
   $("apply").className = told || !job.needs?.length ? "main" : "second"; // before we know their work, seeing if they fit comes first
@@ -763,15 +769,23 @@ function drawJob() {
     : job.failed ? [el("p", { textContent: problem(new Error(job.failed)) })]
     : !job.needs ? [el("p", { className: "note", textContent: `Reading it on ${owns(job.company)} own page.` })]
     : job.needs.map((n) => needRow(job, n))));
+  const quoted = !job.closed && !job.text && job.needs?.some((n) => n.ad);
+  $("adWords").hidden = !quoted;
+  if (drawn !== job.id) { drawn = job.id; $("needs").removeAttribute("data-ads"); }
+  $("adWords").textContent = $("needs").hasAttribute("data-ads") ? "Hide the advert's words" : "Compare with the advert's words";
+  $("adWords").setAttribute("aria-expanded", $("needs").hasAttribute("data-ads"));
+  if (wide.matches && me.said && document.body.dataset.tab === "for") drawAsk();
 }
+let drawn = "";
+$("adWords").onclick = () => { $("needs").toggleAttribute("data-ads"); drawJob(); };
 function needRow(job, n) {
   const status = el("p", { className: "status", role: "status" });
   // The box is the control. Ticking it means telling us about it.
   const inside = [icon(n.state === "did" ? "tick" : n.state === "no" ? "dash" : "box"), el("span", { textContent: n.need })];
-  const line = n.state === "did" ? el("p", { className: "ask" }, ...inside) : el("button", { type: "button", className: "ask", ariaLabel: `I've done this: ${n.need}`, onclick: () => askNeed(job, n, { status, pressed: line }) }, ...inside, icon("mic"));
+  const line = n.state === "did" ? el("p", { className: "ask" }, ...inside) : el("button", { type: "button", className: "ask", ariaLabel: `I've done this: ${n.need}`, onclick: () => askNeed(job, n, { status, pressed: line }) }, ...inside, el("span", { className: "tell" }, icon("mic"), "I've done this"));
   return el("div", { className: `need ${n.state === "did" ? "" : n.state === "no" ? "no" : "open"}` }, line,
-    n.state === "did" ? el("p", { className: "proof" }, el("mark", { textContent: tidy(n.proof) })) : n.state !== "open" ? el("p", { className: "proof", textContent: n.state === "no" ? "You said you haven't done this. Tap it if that changes." : "Your last answer didn't quite show it. Tap to try again." }) : null,
-    status, el("details", {}, el("summary", { textContent: "The advert's words" }), el("p", { textContent: n.ad })));
+    n.state === "did" ? el("p", { className: "proof" }, el("mark", { textContent: tidy(n.proof) })) : n.state !== "open" ? el("p", { className: "proof", textContent: n.state === "no" ? "You said you haven't done this." : "Your last answer didn't quite show it. You can try again." }) : null,
+    status, n.ad && el("p", { className: "adline", textContent: n.ad }));
 }
 
 // People come back from the employer's page, so that's when to ask.
@@ -941,7 +955,7 @@ async function getReady(job) {
   $("ready1").textContent = "Writing it";
   $("jobStatus").textContent = "";
   try {
-    job.ready = await post("ready", { title: job.title, company: job.company, needs: job.needs, facts: facts(), language: me.language });
+    await writeReady(job);
     me.saved[job.id] ??= { at: Date.now() };
     keep();
     drawTab();
@@ -950,27 +964,76 @@ async function getReady(job) {
   $("ready1").disabled = false;
   $("ready1").textContent = "Get ready";
 }
+// What the answers were made from. When that changes, they're made again.
+const madeFrom = (job) => [facts().join("|").length, count(job), Object.keys(job.told || {}).length, me.language].join(",");
+const readyAsk = (job) => ({ title: job.title, company: job.company, needs: job.needs.map((n) => ({ ...n, told: job.told?.[n.id] })), facts: facts(), language: me.language });
+async function writeReady(job) {
+  const of = madeFrom(job), old = job.ready, fresh = await post("ready", { ...readyAsk(job), asked: old?.asked });
+  // Wording they fixed themselves is theirs, so it stays.
+  job.ready = { ...fresh, of, ...(old?.edited && old.of?.endsWith(me.language) ? { pitch: old.pitch, english: old.english, edited: true } : {}) };
+  keep();
+}
+let updating = null;
+async function freshen(job) {
+  if (updating === job) return;
+  updating = job;
+  $("readyStatus").textContent = "";
+  $("askedNote").textContent = "Updating your answers.";
+  $("canBox").setAttribute("aria-busy", "true");
+  let trouble = "";
+  try { await writeReady(job); } catch (error) { trouble = problem(error); job.ready.of = madeFrom(job); }
+  updating = null;
+  $("canBox").removeAttribute("aria-busy");
+  if (view !== "ready" || current !== job) return;
+  const busyNow = trying || aloud || !$("pitchEdit").hidden;
+  busyNow ? drawAsked(job) : drawReady(job);
+  $("readyStatus").textContent = trouble;
+}
+// The question of this job they haven't answered yet, asked out loud. The answer is added to what they've told us.
+async function tellMore(job, need, pressed) {
+  pressed.disabled = true;
+  try {
+    const { text, audio } = await post("say", { text: job.ready.asked[need.id].ask, english: true, language: me.language });
+    if (view !== "ready" || job !== current) return;
+    const back = () => { endTalk(); render("ready", false); };
+    talkAbout({ question: text, audio, job, button: "I'm done", cannot: back, onDone: (said) => {
+      job.told = { ...job.told, [need.id]: said };
+      me.answers = [...me.answers, said].slice(-19);
+      keep();
+      back();
+    } });
+  } catch (error) { $("readyStatus").textContent = problem(error); }
+  pressed.disabled = false;
+}
 function drawReady(job) {
-  const { pitch, english, questions, answers = {}, unsure } = job.ready;
+  const { pitch, english, unsure } = job.ready;
   resetScript();
   $("readyLogo").replaceChildren(logo(job.company));
   $("readyFor").textContent = `${job.title}, ${job.company}`;
-  $("pitch").replaceChildren(...lines(pitch).flatMap((line) => [el("span", { textContent: line }), " "]));
+  drawPitch(pitch);
   $("englishBox").hidden = !english;
   $("english").textContent = english;
   $("flag").hidden = !unsure;
   $("flag").textContent = "Read this once before you use it. Some of it may go further than what you said.";
-  const ask = (n) => el("p", { className: "ask", textContent: questions[n.id] || n.need });
+  drawAsked(job);
+  if (job.ready.of !== madeFrom(job)) freshen(job);
+}
+function drawAsked(job) {
+  const { asked, questions = {}, answers = {} } = job.ready;
+  const ask = (n) => el("p", { className: "ask", textContent: asked?.[n.id]?.ask || questions[n.id] || n.need });
   const can = job.needs.filter((n) => n.state === "did"), gaps = job.needs.filter((n) => n.state !== "did");
   $("canBox").hidden = !can.length;
   $("gapBox").hidden = !gaps.length;
+  $("askedNote").textContent = "You've done these. Here is what you could say.";
   $("can").replaceChildren(...can.map((n) => {
     const say = answers[n.id], text = el("p", { className: "say", textContent: say || "" });
-    // Where a clean answer couldn't be made, their own words are shown to work from.
-    return el("li", {}, ask(n), say ? text : el("p", {}, el("mark", { textContent: brief(tidy(n.proof), 140) })), say && hearButton(() => [text], "second small"));
+    if (say) return el("li", {}, ask(n), text, hearButton(() => [text], "second small"));
+    // An answer that misses the question is worse than none, so it says what's missing.
+    const tell = asked?.[n.id]?.tell, more = button("Tell us now", () => tellMore(job, n, more), "second small", "mic");
+    return el("li", {}, ask(n), el("p", { textContent: `You haven't told us ${tell || "enough to answer this"}.` }), asked?.[n.id] && more);
   }));
   $("gaps").replaceChildren(...gaps.map((n) => {
-    const done = button("I've done this", () => askNeed(job, n, { status: $("readyStatus"), pressed: done }), "link", "mic");
+    const done = button("I've done this", () => askNeed(job, n, { status: $("readyStatus"), pressed: done }), "second small", "mic");
     return el("li", {}, ask(n), done);
   }));
 }
@@ -978,6 +1041,7 @@ function drawReady(job) {
 // The script: read it, hear it, or say it yourself. Editing is its own mode, so it's always clear which one you're in.
 const lines = (text) => text.split(/(?<=[.!?।])\s+/).map((line) => line.trim()).filter(Boolean);
 const spans = () => [...$("pitch").children];
+function drawPitch(text) { $("pitch").replaceChildren(...lines(text).flatMap((line) => [el("span", { textContent: line }), " "])); }
 let aloud = null, trying = null;
 const label = (node, name, text) => node.replaceChildren(icon(name), text);
 function stopReading() { aloud?.stop(); }
@@ -1015,10 +1079,10 @@ function drawTry(state) {
   box.dataset.mode = state;
   label($("practise"), state === "trying" ? "stop" : "mic", { trying: "I'm done", checking: "Checking", tried: "Try again" }[state] || "Say it yourself");
   $("practise").disabled = state === "checking";
-  for (const id of ["hear", "edit", "copy"]) $(id).hidden = state === "trying" || state === "checking" || (state === "editing" && id !== "edit");
+  for (const id of ["hear", "edit", "reword", "copy"]) $(id).hidden = state === "trying" || state === "checking" || (state === "editing" && id !== "edit");
   $("practise").hidden = state === "editing";
   $("edit").textContent = state === "editing" ? "Save" : "Edit";
-  $("edit").className = state === "editing" ? "main" : "link";
+  $("edit").className = state === "editing" ? "main" : "second";
 }
 function stopTrying() { if (trying) { trying = null; ear.close(); drawTry("reading"); $("pitchNote").textContent = ""; } }
 function resetScript() {
@@ -1069,15 +1133,30 @@ $("edit").onclick = () => {
   stopReading();
   if (open) { $("pitchEdit").value = current.ready.pitch; $("pitchNote").textContent = ""; }
   else {
-    current.ready.pitch = $("pitchEdit").value.trim() || current.ready.pitch;
-    keep();
-    $("pitch").replaceChildren(...lines(current.ready.pitch).flatMap((line) => [el("span", { textContent: line }), " "]));
+    const typed = $("pitchEdit").value.trim();
+    if (typed && typed !== current.ready.pitch) { Object.assign(current.ready, { pitch: typed, edited: true }); keep(); }
+    drawPitch(typed || current.ready.pitch);
     label($("hear"), "voice", "Hear it");
   }
   $("pitchEdit").hidden = !open;
   $("pitch").hidden = open;
   drawTry(open ? "editing" : "reading");
   (open ? $("pitchEdit") : $("edit")).focus();
+};
+// Another wording of the same facts. The one before it is a tap away, so nothing they typed is lost.
+$("reword").onclick = async () => {
+  const job = current, { pitch, english, edited } = job.ready;
+  stopReading();
+  $("readyStatus").textContent = "";
+  $("reword").disabled = true;
+  $("reword").textContent = "Writing";
+  const put = (next, note) => { Object.assign(job.ready, next); keep(); if (current !== job || view !== "ready") return; drawPitch(job.ready.pitch); $("english").textContent = job.ready.english; label($("hear"), "voice", "Hear it"); $("pitchNote").replaceChildren(...note); };
+  try {
+    const next = await post("ready", { ...readyAsk(job), reword: pitch });
+    put({ pitch: next.pitch, english: next.english, edited: false }, ["Here's another wording. ", button("Go back to the last one", () => { stopReading(); put({ pitch, english, edited }, []); }, "link")]);
+  } catch (error) { $("readyStatus").textContent = problem(error); }
+  $("reword").disabled = false;
+  $("reword").textContent = "Reword it";
 };
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(current.ready.pitch); $("copy").textContent = "Copied"; setTimeout(() => ($("copy").textContent = "Copy"), 1800); }

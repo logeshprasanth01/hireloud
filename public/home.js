@@ -1,14 +1,8 @@
 import { ago } from "/proof.js";
 const $ = (id) => document.getElementById(id);
 
-// Someone who has already told us about their work goes straight back to it.
-try {
-  if (JSON.parse(localStorage.getItem("hireloud-1"))?.said) {
-    $("cta").querySelector("svg").remove();
-    for (const id of ["go", "cta"]) $(id).href = "/app";
-    $("go").textContent = $("cta").querySelector("span").textContent = "Back to your jobs";
-  }
-} catch { /* a new visitor */ }
+// The big button always says what Hireloud does. Someone who has been here before also gets a way back to their jobs.
+try { $("go").hidden = !JSON.parse(localStorage.getItem("hireloud-1"))?.said; } catch { /* a new visitor */ }
 
 const dress = (tile, company) => {
   const picture = Object.assign(new Image(), { src: `/api/logo?of=${encodeURIComponent(company)}`, alt: "" });

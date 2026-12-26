@@ -77,7 +77,7 @@
     <div class="steps" data-steps="2"></div>
     <div class="jobhead"><span id="jobLogo"></span><h2 id="title" tabindex="-1"></h2><p id="company"></p><p id="facts"></p></div>
     <p id="about"></p>
-    <div id="needsBox"><h3 id="needsTitle"></h3><p id="needsNote"></p><div id="needs"></div></div>
+    <div id="needsBox"><h3 id="needsTitle"></h3><p id="needsNote"></p><div id="needs"></div><button type="button" class="link" id="adWords" aria-controls="needs" hidden></button></div>
     <p class="status" id="jobStatus" role="status"></p>
     <div class="dock"><button type="button" class="second" id="ready1"></button><a class="main" id="apply" target="_blank" rel="noopener">Apply now</a></div>
   </article>
@@ -92,11 +92,11 @@
       <p id="pitch" aria-labelledby="pitchTitle"></p>
       <textarea id="pitchEdit" rows="5" aria-labelledby="pitchTitle" hidden></textarea>
       <p class="note" id="pitchNote" role="status"></p>
-      <div class="do"><button type="button" class="main" id="practise"></button><button type="button" class="second" id="hear"></button><button type="button" class="link" id="edit">Edit</button><button type="button" class="link" id="copy">Copy</button></div>
+      <div class="do"><button type="button" class="main" id="practise"></button><button type="button" class="second" id="hear"></button><button type="button" class="second" id="edit">Edit</button><button type="button" class="second" id="reword">Reword it</button><button type="button" class="second" id="copy">Copy</button></div>
     </div>
     <details id="englishBox" hidden><summary>The same in English</summary><p id="english"></p></details>
     <p class="status" id="readyStatus" role="status"></p>
-    <section class="asked" id="canBox"><h3>They'll probably ask</h3><p class="note">You've done these. Here is what you could say.</p><ol id="can"></ol></section>
+    <section class="asked" id="canBox"><h3>They'll probably ask</h3><p class="note" id="askedNote" role="status"></p><ol id="can"></ol></section>
     <section class="asked" id="gapBox"><h3>Prepare for these too</h3><p class="note">You haven't shown these yet. If they ask, say so, then say how you'd learn it.</p><ol id="gaps"></ol></section>
     <div class="dock"><a class="main" id="apply2" target="_blank" rel="noopener">Apply</a></div>
   </article>

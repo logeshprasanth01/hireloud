@@ -87,6 +87,7 @@ li.wait .title,li.wait .place{background:var(--wash);color:transparent;border-ra
 #pane>*{padding:max(8px,env(safe-area-inset-top)) var(--pad) 28px}
 #job,#ready{display:grid;gap:22px;align-content:start}
 .bar{display:flex;justify-content:space-between;align-items:center;min-height:48px}
+@media (max-width:899px){.script .do{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.script .do>:nth-child(-n+2){grid-column:span 3}.script .do>:nth-child(n+3){grid-column:span 2}.script .do>*{padding-inline:6px}.script[data-mode=trying] .do>*,.script[data-mode=checking] .do>*,.script[data-mode=editing] .do>*{grid-column:1/-1}}
 @media (max-width:899px){#pane .bar{position:sticky;top:0;z-index:1;background:var(--white);margin:calc(max(8px,env(safe-area-inset-top))*-1) calc(var(--pad)*-1) 0;padding:max(4px,env(safe-area-inset-top)) var(--pad) 4px;border-bottom:1px solid var(--rule)}#readyBack{flex:1;justify-content:flex-start}#job>.steps,#ready>.steps{margin-top:-6px}}
 .jobhead{display:grid;gap:4px}
 .jobhead .tile{width:60px;height:60px;border-radius:13px;font-size:1.5rem;margin-bottom:12px}
@@ -100,10 +101,16 @@ li.wait .title,li.wait .place{background:var(--wash);color:transparent;border-ra
 .need{padding:14px 0;border-bottom:1px solid var(--rule);display:grid;gap:4px;justify-items:start}
 .ask{font-size:1.0625rem;font-weight:500;line-height:1.38;display:flex;gap:11px}
 .ask svg{margin-top:2px}
-button.ask{width:100%;padding:4px 0;min-height:44px;border-radius:6px;text-align:left;justify-content:flex-start;align-items:center}
+button.ask{width:100%;padding:4px 0 0;min-height:48px;border-radius:6px;text-align:left;justify-content:flex-start;align-items:center}
 button.ask svg{margin:0}
-button.ask>span{flex:1}
-button.ask>svg:last-child{color:var(--soft)}
+button.ask{flex-wrap:wrap;row-gap:0}
+button.ask>span:nth-child(2){flex:1 1 calc(100% - 31px)}
+button.ask>.tell{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-left:31px;font-size:.9375rem;font-weight:500;color:var(--wine);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.tell svg{width:18px;height:18px}
+.adline{display:none;margin-left:31px;color:var(--soft)}
+[data-ads] .adline{display:block}
+[data-ads] .adline::before{content:"In the advert: "}
+#adWords{min-height:48px;font-size:.9375rem;margin-top:6px}
 .need:not(.plainrow) .proof,.need details{margin-left:31px}
 .need.open .proof,.need.no .proof{color:var(--soft)}
 .need.open .ask,.need.no .ask{font-weight:400}
@@ -126,7 +133,9 @@ textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px
 #pitchNote:empty{display:none}
 .script .do{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:4px}
 .script .do>.main,.script .do>.second{flex:1 1 auto}
-.script .do>.link{padding:8px;min-height:44px}
+.script .do>*{padding-inline:16px}
+#pitchNote .link{font-size:inherit;padding:0 2px;min-height:44px;color:var(--ink)}
+[aria-busy] #can{opacity:.45}
 #english{font-family:var(--serif);font-size:1.1875rem;line-height:1.5;color:var(--ink);padding-top:4px}
 #ready details{font-size:1rem}
 .asked{display:grid;gap:4px;margin-top:10px}
@@ -138,9 +147,8 @@ textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px
 .say{font-family:var(--serif);font-size:1.25rem;line-height:1.45}
 .say[data-now]{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
 .small{min-height:44px;padding:9px 16px;font-size:.9375rem;margin-top:4px}
-#gaps li{gap:2px;padding:14px 0}
+#gaps li{gap:8px;padding:16px 0}
 #gaps .ask{font-weight:400}
-#gaps .link{font-size:.9375rem;color:var(--soft);text-decoration-color:var(--edge);min-height:44px}
 .flag{background:var(--wash);border-left:2px solid var(--wine);padding:14px 16px}
 
 /* The sky: where people talk. A phone call with one living gradient in it. */
@@ -207,7 +215,7 @@ textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px
 .ring.end{width:72px;min-height:72px;background:#e3203f}
 .ring.end svg{width:33px;height:33px}
 @media (hover:hover){.ring:hover{background:#ffffff4d}.ring.end:hover{background:#f23a56}.ring.on:hover{background:#ffeedd}}
-.fine{color:#ffffffa8;font-size:.8125rem;text-align:center;text-wrap:balance}
+.fine{color:#ffffffc4;font-size:.875rem;text-align:center;text-wrap:balance}
 @media (max-height:660px){#call.going .room{padding-top:44px}#topicLine{font-size:1rem}.room{gap:16px}.room .orb{width:min(70vw,32dvh)}.who #clock{margin-top:12px;font-size:2.25rem}.who h2{font-size:1.5rem}#call .foot{gap:14px}#call:has(#callTyped:not([hidden])) .orb{width:18dvh}#call:has(#callTyped:not([hidden])) #callSay{font-size:1.125rem}}
 @media (prefers-reduced-motion:reduce){.sky::before,.sky::after,#arcs path{animation:none}}
 
@@ -303,6 +311,9 @@ dialog form{display:grid;gap:10px;margin-top:20px}
   #ready>.steps{display:none}
   .script{padding:28px 28px 20px}
   .script .do>.main,.script .do>.second{flex:none}
+  button.ask{flex-wrap:nowrap}
+  button.ask>span:nth-child(2){flex:1}
+  button.ask>.tell{margin-left:12px}
   #gaps li{grid-template-columns:1fr auto;gap:20px;align-items:center}
   .jobhead h2{font-size:3rem}
   #blank{display:grid;gap:8px;align-content:center;justify-items:center;text-align:center}
@@ -325,6 +336,6 @@ dialog form{display:grid;gap:10px;margin-top:20px}
   .free{text-align:left}
   #now{padding:0;border:0}
 }
-@media (hover:hover){button.ask:hover>span{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}.row:hover .title{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}}
+@media (hover:hover){button.ask:hover{background:var(--wash);box-shadow:-10px 0 0 var(--wash),10px 0 0 var(--wash)}.row:hover .title{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}}
 ::view-transition-group(*){animation-duration:320ms;animation-timing-function:var(--out)}
 @media (prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){transition:none!important;animation:none!important}}

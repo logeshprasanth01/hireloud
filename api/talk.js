@@ -24,7 +24,7 @@ const HELLO_JOBS = "I'm back. Ask me anything about these jobs, or tell me what 
 // How it answers. People ask a voice about anything, so it answers anything, and is honest when it doesn't know.
 const ANSWER = "If they asked something, answer it first and properly, whatever the subject: work, pay, interviews, a resume, a city, a word they don't know, or anything else a helpful person could answer. Two or three short spoken sentences, under 55 words. " +
   "Use your general knowledge. Say 'usually' or 'around' when it varies, and say you're not sure when you aren't. Don't dodge, don't say you can only talk about jobs. Say no only to something harmful, and don't recite poems or songs. ";
-const FACTS = "Facts about you: Hireloud is free, needs no sign-up, reads open jobs from employers' own career pages, keeps their details on their own phone, and people apply on the employer's site. It works in English and ten Indian languages, chosen at the top of the screen before the call. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
+const FACTS = "Facts about you: Hireloud was made by Logesh Prasanth and uses Sarvam AI's voice and language models. It is free, needs no sign-up, reads open jobs from employers' own career pages, keeps their details on their own phone, and people apply on the employer's site. It works in English and ten Indian languages, chosen at the top of the screen before the call. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
 const sentences = (text) => String(text || "").match(/[^.!?]+(?:[.!?](?=\d)[^.!?]+)*[.!?]+|[^.!?]+$/g) || [];
 // A sentence with a number nobody gave is dropped, unless it is openly an estimate in answer to their question.
 const honest = (text, known, asked = true) => sentences(clean(text, 620)).filter((x) => !inventedNumbers(x, known).length || (asked && /\b(about|around|roughly|usually|often|typically|generally|most|many|can be|may|might|between|depends?)\b/i.test(x))).join("").trim();
@@ -92,7 +92,7 @@ export default handler(async (body) => {
         ? "You have already found the jobs in the list, and you are talking them through. Help them choose: compare jobs, explain what one is like, say how they fit, how to apply, what the interview may ask. " +
           "Anything you say about a listed job must come from its facts or advert. If the advert doesn't say, tell them so and suggest asking the employer. Never read a list of more than three things. Often end with one short, natural question that moves things on, but never one you already asked in this conversation. " +
           "action: 'search' if they want other jobs, another place, another kind of work, or ask you to look again; then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see or apply for a job now. 'save' if they want to keep one. 'end' if they are finished. Otherwise 'none'. " +
-          "job: the number of the job you are both talking about, or 0. "
+          "job: the number of the job you are both talking about, or 0. 'The first one' and 'the second one' always mean the jobs with number 1 and number 2, in that order. "
         : "If they asked nothing, show you understood in under 12 words, using what they said. Never end with a question of your own, because the next question is added after your reply. Don't praise them. " +
           "You have not looked for jobs yet. If they wonder which jobs there are, say you'll look as soon as you know a little more. If they don't want to answer something, say that's fine. ") +
       FACTS,
@@ -136,10 +136,18 @@ export default handler(async (body) => {
   if (justAsked && !know[justAsked]) {
     if (sure("skip") >= CERTAIN && !asksMe) asked[justAsked] = 9; // otherwise it is asked once more
   }
+  if (action === "search" && !heard.includes("want") && !heard.includes("place") && sure("want") >= 0.6) await note("want", last, last);
   if (jobs.length) {
     const known = `${turns.map((t) => t.text).join(" ")} ${JSON.stringify(jobs)} ${JSON.stringify(know)}`;
     const reply = honest(turn.reply, known) || (action === "search" ? "Okay, let me look." : asksMe ? "I'm not sure about that, so I won't guess. What else would you like to know?" : "Would you like to hear about another job, or should I look for something else?");
-    return out(reply, { know, asked, heard, asks: "", done: false, work: turn.work, action, job: turn.job >= 1 && turn.job <= jobs.length ? turn.job : 0 });
+    // The same closing question twice sounds like a machine, so the second one is left out.
+    const parts = sentences(reply), closing = (parts.at(-1) || "").trim(), start = closing.split(" ").slice(0, 4).join(" ");
+    const said = parts.length > 1 && closing.endsWith("?") && turns.filter((t) => t.who === "agent").slice(-3).some((t) => t.text.includes(start)) ? parts.slice(0, -1).join("").trim() : reply;
+    // The job on the screen, and the one that gets saved, is the one that was named out loud.
+    const says = said.toLowerCase(), alone = (j) => jobs.filter((x) => x.company === j.company).length === 1;
+    const named = jobs.filter((j) => says.includes(j.title.toLowerCase())), byName = named.length ? named.sort((a, b) => b.title.length - a.title.length) : jobs.filter((j) => alone(j) && says.includes(j.company.toLowerCase()));
+    const about = byName.length === 1 || named.length ? byName[0].number : turn.job >= 1 && turn.job <= jobs.length ? turn.job : 0;
+    return out(said, { know, asked, heard, asks: "", done: false, work: turn.work, action, job: about });
   }
   const people = turns.filter((t) => t.who === "person").length;
   const todo = left(know, asked);

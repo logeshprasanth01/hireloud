@@ -153,17 +153,17 @@ const button = (text, onclick, className = "main", name) => el("button", { type:
 let from = 0;
 async function browse(reset = true) {
   if (reset) { from = 0; $("allList").replaceChildren(...[1, 2, 3, 4, 5].map(() => el("li", { className: "wait" }, el("div", { className: "row" }, el("span", { className: "tile" }), el("span", { className: "title", textContent: "Finding open jobs" }), el("span", { className: "place", textContent: "One moment" }))))); }
-  const city = $("city").value, field = $("field").value;
-  for (const id of ["city", "field"]) $(id).classList.toggle("set", Boolean($(id).value));
+  const city = $("city").value, field = $("field").value, level = $("level").value;
+  for (const id of ["city", "field", "level"]) $(id).classList.toggle("set", Boolean($(id).value));
   $("more").hidden = true;
   $("allNote").textContent = "";
   try {
-    const response = await fetch(`/api/browse?${new URLSearchParams({ city, field, from })}`);
+    const response = await fetch(`/api/browse?${new URLSearchParams({ city, field, level, from })}`);
     if (!response.ok) throw new Error("no_jobs");
     const page = await response.json();
-    if (city !== $("city").value || field !== $("field").value) return;
+    if (city !== $("city").value || field !== $("field").value || level !== $("level").value) return;
     if (!page.all) throw new Error("no_jobs");
-    fill("city", page.cities); fill("field", page.fields);
+    fill("city", page.cities); fill("field", page.fields); fill("level", page.levels);
     if (reset) $("allList").replaceChildren();
     $("allTitle").textContent = `${page.total.toLocaleString("en-IN")} open ${page.total === 1 ? "job" : "jobs"}`;
     $("allList").append(...page.jobs.map((job) => row(me.jobs[job.id] ?? job, false)));
@@ -177,7 +177,7 @@ async function browse(reset = true) {
   }
 }
 const fill = (id, names) => { if ($(id).length === 1) $(id).append(...names.map((n) => el("option", { value: n, textContent: n }))); };
-$("city").onchange = $("field").onchange = () => browse();
+$("city").onchange = $("field").onchange = $("level").onchange = () => browse();
 $("more").onclick = () => browse(from === 0);
 
 const skipped = new Set();
@@ -229,7 +229,7 @@ async function readAdvert(job) {
 
 /* ---------- Saying what you've done ---------- */
 
-const EXAMPLE = "I've worked two years at a mobile shop in Chennai. I do the billing and talk to customers.";
+const EXAMPLE = "I've answered customer calls at a bank for two years. I calm people down and fix billing problems.";
 $("text").value = me.said;
 $("language").append(...Object.entries(LANGUAGES).map(([value, textContent]) => el("option", { value, textContent })));
 $("language").value = me.language;

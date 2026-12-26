@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ago, grounded, inventedNumbers, isOld, readAnswer, proofs } from "../public/proof.js";
-import { cityOf, plain, shortlist, feed } from "../lib/jobs.js";
+import { cityOf, plain, shortlist, feed, levelOf } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
 const real = globalThis.fetch;
 test.after(() => (globalThis.fetch = real));
@@ -101,4 +101,13 @@ test("the feed is newest first without one employer filling it", () => {
   assert.deepEqual(feed(jobs).jobs.map((j) => j.company).slice(0, 3), ["A", "B", "C"]);
   assert.equal(feed(jobs, { field: "Design" }).total, 1);
   assert.equal(feed(jobs, { city: "Pune" }).total, 0);
+});
+
+test("levels are read from the title", () => {
+  const level = (title) => levelOf({ title });
+  assert.equal(level("Customer Support Associate"), "Starting out");
+  assert.equal(level("Director of Growth"), "Senior");
+  assert.equal(level("Senior Account Manager"), "Senior");
+  assert.equal(level("Account Manager"), "Some experience");
+  assert.equal(level("Product Designer"), "Some experience");
 });

@@ -22,7 +22,7 @@
   <h1 id="hello">Say what you've done. See who's hiring for it.</h1>
   <form id="composer">
     <label class="hide" for="text">What work have you done, and what do you want next?</label>
-    <textarea id="text" rows="1" placeholder="I worked at a mobile shop…"></textarea>
+    <textarea id="text" rows="1" placeholder="I answer customer calls…"></textarea>
     <button id="send" aria-label="Say it out loud"></button>
   </form>
   <p class="status" id="composerStatus" role="status"></p>
@@ -41,8 +41,9 @@
     </div>
     <div class="head"><h2 id="allTitle">Open jobs</h2></div>
     <div class="chips" role="group" aria-label="Filter jobs">
-      <label class="chip"><span class="hide">Where</span><select id="city"><option value="">Anywhere in India</option></select></label>
+      <label class="chip"><span class="hide">Where</span><select id="city"><option value="">All of India</option></select></label>
       <label class="chip"><span class="hide">Kind of work</span><select id="field"><option value="">All kinds of work</option></select></label>
+      <label class="chip"><span class="hide">Level</span><select id="level"><option value="">Any level</option></select></label>
     </div>
     <ol class="rows" id="allList"></ol>
     <p class="note" id="allNote" role="status"></p>
@@ -55,7 +56,7 @@
 <div id="pane">
   <section id="blank">
     <h2>Every job shows what they want, next to what you've done.</h2>
-    <div class="need"><p class="ask">Stay calm when it gets busy</p><p class="proof"><mark>The machine stopped, so I wrote the bills by hand</mark></p></div>
+    <div class="need"><p class="ask">Stay calm with upset customers</p><p class="proof"><mark>He was shouting about a wrong charge. I listened, then I fixed it</mark></p></div>
     <div class="need open"><p class="ask">Know basic Excel</p><p class="proof">Not shown yet. One question will tell.</p></div>
     <p class="note">Pick a job, or say what you've done.</p>
   </section>

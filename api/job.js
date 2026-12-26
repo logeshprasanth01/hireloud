@@ -8,7 +8,7 @@ import { handler } from "../lib/http.js";
 export default handler(async (body) => {
   const facts = readFacts(body.facts);
   const language = LANGUAGES.includes(body.language) ? body.language : "en-IN";
-  const ad = await advert(body.id);
+  const ad = await advert(body.id).catch(() => { throw new SarvamError("no_advert", 502); });
   if (ad === null) return { closed: true, needs: [] };
   if (ad.length < 80) throw new SarvamError("no_advert", 502);
 

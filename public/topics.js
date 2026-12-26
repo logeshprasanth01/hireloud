@@ -2,10 +2,11 @@
 export const TOPICS = [
   ["now", "Your work now", "what work they do now, or did last, and where"],
   ["done", "What you do each day", "what they actually do or make in that work, with one real example"],
+  ["proud", "Something you did well", "one time they did something well at work, and what they did"],
   ["years", "Experience", "how long they have done this kind of work"],
   ["tools", "Skills and tools", "the skills, tools, machines, software or languages they use well"],
   ["want", "The role you want", "the kind of job they want next, or what they would like to do more of"],
-  ["place", "Where", "which city they want to work in, or whether they want to work from home"],
+  ["place", "Where", "where they want to work next: a city, or from home. Not where they work now"],
   ["pay", "Pay", "the pay they hope for, which they can skip"],
   ["start", "When you can start", "how soon they could start a new job"],
 ];

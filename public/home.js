@@ -25,7 +25,7 @@ try {
   if (!jobs.length) throw new Error("none");
   const count = page.all.toLocaleString("en-IN");
   $("openTitle").textContent = `${count} jobs open right now`;
-  $("openNote").textContent = `Read from ${page.employers} employers' own career pages, mostly in tech. You always apply with them directly.`;
+  $("openNote").textContent = `Read from ${page.employers} employers' own career pages: shops, hotels, support centres and tech. You always apply with them directly.`;
   $("all").textContent = `See all ${count} jobs`;
   $("jobs").replaceChildren(...jobs.map((job) => {
     const item = document.createElement("li"), link = document.createElement("a"), tile = Object.assign(document.createElement("span"), { className: "tile", textContent: job.company[0] });

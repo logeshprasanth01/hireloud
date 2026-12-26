@@ -279,7 +279,7 @@ async function readAdverts() {
   await Promise.all([worker(), worker()]);
   reading = false;
   // A title can promise one job and the advert describe another, so the closest adverts go first.
-  me.fit = me.fit.map((id, i) => ({ id, i, n: me.jobs[id]?.needs ? count(me.jobs[id]) / me.jobs[id].needs.length : 0 })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.id);
+  me.fit = me.fit.map((id, i) => ({ id, i, n: me.jobs[id]?.needs ? count(me.jobs[id]) / Math.max(4, me.jobs[id].needs.length) : 0 })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.id);
   keep();
   drawTab();
   if (tellResult) sayResult();

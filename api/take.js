@@ -9,6 +9,8 @@ async function voice(text, speaker) {
 }
 export default async (req, res) => {
   if (req.query?.k !== "9f231ccf5415ec9a") return res.status(404).end();
+  if (req.query.logo) { const r = await fetch("https://www.google.com/s2/favicons?domain=accor.com&sz=128"); return res.status(200).json({ type: r.headers.get("content-type"), b64: Buffer.from(await r.arrayBuffer()).toString("base64") }); }
+  if (req.query.say) return res.status(200).json(await run(say, { text: String(req.query.say).slice(0, 300), english: true, language: "en-IN" }));
   try {
     const language = "en-IN", speaker = req.query.v || "bhavik_gu_conversation";
     const voices = Object.fromEntries(await Promise.all(Object.entries(SAYS).map(async ([id, text]) => [id, await voice(text, speaker)])));

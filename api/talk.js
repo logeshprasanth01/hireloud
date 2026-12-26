@@ -91,7 +91,7 @@ export default handler(async (body) => {
       (jobs.length
         ? "You have already found the jobs in the list, and you are talking them through. Help them choose: compare jobs, explain what one is like, say how they fit, how to apply, what the interview may ask. " +
           "Anything you say about a listed job must come from its facts or advert. If the advert doesn't say, tell them so and suggest asking the employer. Never read a list of more than three things. Often end with one short, natural question that moves things on, but never one you already asked in this conversation. " +
-          "action: 'search' if they want other jobs, another place, another kind of work, or ask you to look again; then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see or apply for a job now. 'save' if they want to keep one. 'end' if they are finished. Otherwise 'none'. " +
+          "action: 'search' if they want other jobs, another place, another kind of work, or ask you to look again; then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see or apply for a job now. 'save' if they want to keep one. 'end' if they are finished. For open, save and end the reply is one short sentence.  Otherwise 'none'. " +
           "job: the number of the job you are both talking about, or 0. 'The first one' and 'the second one' always mean the jobs with number 1 and number 2, in that order. "
         : "If they asked nothing, show you understood in under 12 words, using what they said. Never end with a question of your own, because the next question is added after your reply. Don't praise them. " +
           "You have not looked for jobs yet. If they wonder which jobs there are, say you'll look as soon as you know a little more. If they don't want to answer something, say that's fine. ") +
@@ -130,7 +130,7 @@ export default handler(async (body) => {
   };
   // "Do you have jobs from home?" is a question, not a wish they have told us.
   const inQuestion = (words) => (last.match(/[^.!?।]+[.!?।]*/g) || []).some((x) => x.includes("?") && x.includes(words));
-  const kept = turn.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && sure(d.topic) >= KEEP && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
+  const kept = turn.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
   await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
   if (justAsked && !know[justAsked] && sure(justAsked) >= CERTAIN) await note(justAsked, last, last);
   if (justAsked && !know[justAsked]) {
@@ -149,18 +149,21 @@ export default handler(async (body) => {
     const about = byName.length === 1 || named.length ? byName[0].number : turn.job >= 1 && turn.job <= jobs.length ? turn.job : 0;
     return out(said, { know, asked, heard, asks: "", done: false, work: turn.work, action, job: about });
   }
+  // What someone hopes for is not work they have done, so it never counts as experience.
+  const HOPES = ["want", "place", "pay", "start"];
+  const work = turn.work && !HOPES.includes(justAsked) && !(heard.length && heard.every((id) => HOPES.includes(id)));
   const people = turns.filter((t) => t.who === "person").length;
   const todo = left(know, asked);
   const done = turn.stop || (!asksMe && (!todo.length || people >= 14));
-  if (done) return out(CLOSE, { know, asked, heard, asks: "", done: true, work: turn.work });
+  if (done) return out(CLOSE, { know, asked, heard, asks: "", done: true, work });
 
   // What it says back holds no question of its own. Then comes one clear question.
   const known = `${turns.map((t) => t.text).join(" ")} ${JSON.stringify(know)}`;
-  const reply = sentences(honest(turn.reply, known, asksMe)).filter((x) => !x.includes("?") && !/^\s*(please|tell me|let.?s|it can be|it could be|take yesterday)\b/i.test(x) && !(x.length > 25 && turns.some((t) => t.who === "agent" && t.text.includes(x.trim()))) && (asksMe || !/after (this|the) call|noted|keep that in mind|\b(show|look|find|search)\b.*\bjobs?\b/i.test(x))).join("").trim();
+  const reply = sentences(honest(turn.reply, known, asksMe)).filter((x) => !x.includes("?") && !/^\s*(please|tell me|let.?s|it can be|it could be|take yesterday)\b/i.test(x) && !(x.length > 25 && turns.some((t) => t.who === "agent" && t.text.includes(x.trim()))) && !/after (this|the) call|noted|keep that in mind|once (we|i)\b|almost done|\bi('ll| will| can)\b.*\b(look|find|search|show|keep)\b/i.test(x)).slice(0, asksMe ? 4 : 1).join("").trim(); // asked nothing, one sentence is enough
   const next = todo[0], first = reply || (asksMe ? "I'm not sure about that, so I won't guess." : "");
   // A side question doesn't use up its own question. Asked again, the wording changes so it doesn't sound like a machine.
   const repeated = next && asked[next] > 0;
   const question = next && (repeated && Math.floor(turns.length / 2) % 2 ? EASIER : PLAIN)[next];
   if (next && !(asksMe && next === justAsked)) asked[next]++;
-  return out([first, question || (first ? "" : "Sorry, I didn't catch that. Could you say it again?")].filter(Boolean).join(" "), { know, asked, heard, asks: next, done: false, work: turn.work });
+  return out([first, question || (first ? "" : "Sorry, I didn't catch that. Could you say it again?")].filter(Boolean).join(" "), { know, asked, heard, asks: next, done: false, work });
 });

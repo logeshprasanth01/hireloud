@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You Did That</title>
+<meta name="description" content="Talk about your work. It finds the good things you did, and gives you the words.">
+<meta name="theme-color" content="#2c0b1e">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/baloo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="home" class="page">
+  <div class="band">
+    <header class="logo" aria-label="You Did That"><span>You</span> Did That</header>
+    <p class="fix hero" role="img" aria-label="We managed it, corrected to I managed it"><span><s>We</s><b>I</b></span> managed it</p>
+    <h1>You did more than you're telling people</h1>
+  </div>
+  <p class="intro">Talk about your work for five minutes. It asks what you left out, then gives you a story to use in interviews.</p>
+  <fieldset id="openers"><legend>Where shall we start?</legend></fieldset>
+  <label class="field" for="language">Language you think in<select id="language"></select></label>
+  <div class="stack">
+    <p class="status" id="homeStatus" role="status"></p>
+    <button type="button" class="main" id="begin"></button>
+    <button type="button" class="plain" id="sample">See a sample interview</button>
+    <p class="small">Your voice goes to Sarvam to be written down. Recordings aren't kept. Finished stories are saved only on this phone. Leave out names and company secrets.</p>
+  </div>
+  <section id="saved" hidden><h2>Your stories</h2><ul id="savedList"></ul></section>
+</main>
+
+<main id="talk" class="page" data-mode="asking" hidden>
+  <div class="band" id="ask">
+    <div class="bar"><button type="button" class="plain" id="leave">Stop</button><span id="mode" role="status">Asking</span></div>
+    <p id="credit" class="fix" hidden><span><s></s><b>I</b></span></p>
+    <h1 id="question" aria-live="polite"></h1>
+  </div>
+  <div id="answer">
+    <p id="words" aria-live="polite"></p>
+    <i id="swipe" aria-hidden="true"></i>
+  </div>
+  <ol id="pieces" aria-label="Your story so far"></ol>
+  <div class="dock">
+    <p class="status" id="talkStatus" role="status"></p>
+    <form id="typed" hidden><label for="typedText">Type your answer</label><textarea id="typedText" rows="3"></textarea></form>
+    <button type="button" class="main" id="done">That's my answer</button>
+    <div class="pair"><button type="button" class="plain" id="skip">Skip this question</button>
+    <button type="button" class="plain" id="type">Type instead</button></div>
+  </div>
+</main>
+
+<main id="story" class="page" hidden>
+  <div class="band"><div class="bar"><button type="button" class="plain" id="home2">Back to start</button></div>
+  <h1 id="title"></h1></div>
+  <p class="flag" id="flag" hidden></p>
+  <section><h2 id="tellTitle">Tell it like this</h2>
+    <textarea id="tell" rows="8" aria-labelledby="tellTitle"></textarea>
+    <div class="pair"><button type="button" class="second" id="hear"></button><button type="button" class="second" data-copy="tell">Copy</button></div>
+  </section>
+  <section id="englishBox" hidden><h2 id="englishTitle">In English</h2>
+    <textarea id="english" rows="8" aria-labelledby="englishTitle"></textarea>
+    <button type="button" class="second" data-copy="english">Copy</button>
+  </section>
+  <section><h2 id="lineTitle">One line for your resume</h2>
+    <textarea id="line" rows="3" aria-labelledby="lineTitle"></textarea>
+    <button type="button" class="second" data-copy="line">Copy</button>
+  </section>
+  <section><h2>It's all from your own words</h2><ol id="proof"></ol></section>
+  <p class="status" id="storyStatus" role="status"></p>
+  <button type="button" class="main" id="another">Find another one</button>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

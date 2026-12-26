@@ -224,8 +224,8 @@ function drawFit() {
     return void $("fitList").replaceChildren(...waiting(3));
   }
   const sure = jobs.filter((j) => j.needs && count(j)).length, checking = jobs.some((j) => !j.needs && !j.failed && !j.trouble);
-  $("fitTitle").textContent = !jobs.length ? "No match yet" : checking ? `Checking ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} for you` : sure ? `${sure} ${sure === 1 ? "job fits" : "jobs fit"} you` : "Some jobs to try";
-  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? "None of these is a clear fit yet. Open one and tell us more." : "Next: open a job to see how you fit.";
+  $("fitTitle").textContent = !jobs.length ? "No match yet" : checking ? `Checking ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} for you` : sure ? `${sure} ${sure === 1 ? "job fits" : "jobs fit"} you` : "No close match yet";
+  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? "Our jobs are mostly at tech companies. Tap Change to tell us more about your work, or open the nearest ones below." : "Next: open a job to see how you fit.";
   const items = jobs.map((job) => row(job, true));
   if (sure && !checking && sure < jobs.length) items.splice(sure, 0, el("li", { className: "divide" }, el("h3", { textContent: "Less sure about these" }), el("p", { className: "note", textContent: "You haven't told us anything that matches yet." })));
   const asking = jobs.flatMap((job) => (job.needs || []).filter((n) => n.state === "open" && !skipped.has(`${job.id}|${n.id}`)).map((need) => ({ job, need })))[0];

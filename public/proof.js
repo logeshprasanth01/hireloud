@@ -88,3 +88,12 @@ export function saidIt(line, heard) {
   if (!want.length) return ` ${flat(heard)} `.includes(` ${flat(line)} `);
   return want.filter((w) => has.some((h) => stem(h) === stem(w))).length / want.length >= 0.4;
 }
+
+// Turns an interviewer's question into the end of "You haven't told us ...".
+export function wants(question) {
+  const q = String(question || "").trim().replace(/[.?!\s]+$/, ""), low = (text) => text[0].toLowerCase() + text.slice(1);
+  const asks = q.match(/^((?:which|what|how|where|when|why)\b.*?)\s+(do|have|are|would|can|did) you\s+(.+)$/i);
+  if (asks) return `${low(asks[1])} you ${/^(do|did)$/i.test(asks[2]) ? "" : `${asks[2].toLowerCase()} `}${asks[3]}`;
+  const about = q.match(/^(?:can you |could you )?(?:tell me|describe|talk) about (.+)$/i);
+  return about ? `about ${about[1]}` : "enough to answer this";
+}

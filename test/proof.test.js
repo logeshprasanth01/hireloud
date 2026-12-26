@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { keepTrue, saidIt, speakable, tidy, brief, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
+import { keepTrue, wants, saidIt, speakable, tidy, brief, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
 import { cityOf, plain, shortlist, feed, levelOf, titled } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
 const real = globalThis.fetch;
@@ -166,4 +166,12 @@ test("an answer that misses its question is dropped, and says what's missing", a
   const missed = await go([reply("I edit videos."), reply("")], 0.1);
   assert.deepEqual([missed.answers, missed.asked], [{}, asked]);
   assert.deepEqual((await go([reply("I edit videos.")], 0.9)).answers, { n1: "I edit videos." });
+});
+
+test("a question becomes what they haven't told us", () => {
+  assert.equal(wants("Which video editing software do you use?"), "which video editing software you use");
+  assert.equal(wants("How would you handle raw footage?"), "how you would handle raw footage");
+  assert.equal(wants("What platforms have you worked on?"), "what platforms you have worked on");
+  assert.equal(wants("Tell me about a very busy day."), "about a very busy day");
+  assert.equal(wants("Can you use Excel?"), "enough to answer this");
 });

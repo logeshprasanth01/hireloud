@@ -65,19 +65,22 @@ export default handler(async (body) => {
       ])),
     ].map(([id, instructions]) => [id, { type: "noul", instructions }])),
   });
-  const ranked = close
-    .map((job, i) => ({ ...job, fit: Number(answers?.[`j${i}`]?.noul) || 0, near: near(job, places) }))
-    .sort((a, b) => b.fit + b.near * 0.15 - (a.fit + a.near * 0.15)); // a good job nearby beats a slightly better one far away
-  const good = ranked.filter((j) => j.fit >= 0.45);
-  const chosen = (good.length >= 3 ? good : ranked.slice(0, 3)).slice(0, 6);
   const out = ({ text, department, fit, ...job }) => job;
   const score = (id) => Number(answers?.[id]?.noul) || 0;
   // Each job goes to the role that describes it best, so no two roles show the same list.
   const home = new Map();
   tryouts.forEach((r, i) => r.jobs.forEach((job, k) => {
     const work = score(`w${i}_${k}`);
-    if (score(`m${i}_${k}`) >= MOVE && work >= WORK && work > (home.get(job.id)?.work ?? 0)) home.set(job.id, { work, i, job });
+    if (score(`m${i}_${k}`) >= MOVE && work >= WORK && work > (home.get(job.id)?.work ?? 0)) home.set(job.id, { work, i, job, fit: Math.min(score(`m${i}_${k}`), work) });
   }));
+  // Jobs from the suggested roles passed both checks, so they compete for the top of the list too.
+  const fits = new Map([...home.values()].map((h) => [h.job.id, { job: h.job, fit: h.fit }]));
+  close.forEach((job, i) => fits.set(job.id, { job, fit: Math.max(score(`j${i}`), fits.get(job.id)?.fit ?? 0) }));
+  const ranked = [...fits.values()]
+    .map(({ job, fit }) => ({ ...job, fit, near: near(job, places) }))
+    .sort((a, b) => b.fit + b.near * 0.15 - (a.fit + a.near * 0.15)); // a good job nearby beats a slightly better one far away
+  const good = ranked.filter((j) => j.fit >= 0.45);
+  const chosen = (good.length >= 3 ? good : ranked.slice(0, 3)).slice(0, 6);
   const found = tryouts.map((r, i) => ({ name: r.name, jobs: [...home.values()].filter((h) => h.i === i).sort((a, b) => b.work - a.work).map((h) => out(h.job)) })).filter((r) => r.jobs.length).slice(0, 5);
   const roles = found.length > 1 || found.some((r) => r.jobs.some((job) => !chosen.some((c) => c.id === job.id))) ? found : [];
   return {

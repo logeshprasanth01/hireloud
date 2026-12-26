@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hireloud: say what you've done, see who's hiring</title>
+<title>Hireloud: find a job by talking about your work</title>
 <meta name="description" content="Real open jobs in India, matched to what you've really done. Say it out loud, in your own language.">
 <meta name="theme-color" content="#2c0b1e">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -12,34 +12,49 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-view="list" data-tab="jobs">
+<body data-view="list" data-tab="for">
 
-<header id="voice">
-  <div class="top">
-    <a class="logo" href="/" aria-label="Hireloud home"><svg viewBox="8 8 48 54" aria-hidden="true"><path d="M20 9h24a11 11 0 0 1 11 11v20a11 11 0 0 1-11 11H27L12.200 60.200C10.800 61.100 9 60.200 9 58.500V20A11 11 0 0 1 20 9z" fill="#ffd94a"/><path d="M24.500 18.500v23M24.500 34c0-5 3-7.500 7.300-7.500s7.200 2.500 7.200 7.500v7.500" fill="none" stroke="#2c0b1e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>hireloud</a>
-    <label class="lang"><span class="hide">Language</span><select id="language"></select></label>
-  </div>
-  <h1 id="hello">Say what you've done. See who's hiring for it.</h1>
-  <form id="composer">
-    <label class="hide" for="text">What work have you done, and what do you want next?</label>
-    <textarea id="text" rows="1" placeholder="I answer customer calls…"></textarea>
-    <button id="send" aria-label="Say it out loud"></button>
-  </form>
-  <p class="status" id="composerStatus" role="status"></p>
+<header id="top">
+  <a class="logo" href="/" aria-label="Hireloud home"><svg viewBox="8 8 48 54" aria-hidden="true"><path d="M20 9h24a11 11 0 0 1 11 11v20a11 11 0 0 1-11 11H27L12.200 60.200C10.800 61.100 9 60.200 9 58.500V20A11 11 0 0 1 20 9z" fill="#ffd94a"/><path d="M24.500 18.500v23M24.500 34c0-5 3-7.500 7.300-7.500s7.200 2.500 7.200 7.500v7.500" fill="none" stroke="#2c0b1e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>hireloud</a>
+  <nav id="tabs" aria-label="Main">
+    <button type="button" data-tab="for"></button><button type="button" data-tab="jobs"></button><button type="button" data-tab="proof"></button><button type="button" data-tab="saved"></button>
+  </nav>
+  <label class="lang"><span class="hide">Language</span><select id="language"></select></label>
 </header>
 
-<nav id="tabs" aria-label="Main">
-  <button type="button" data-tab="jobs"></button><button type="button" data-tab="proof"></button><button type="button" data-tab="saved"></button>
-</nav>
-
 <main id="side">
-  <section id="jobsTab">
-    <div id="fit" hidden>
-      <div class="head"><h2 id="fitTitle"></h2><button type="button" class="link" id="clear">Clear</button></div>
-      <p class="note" id="fitNote"></p>
-      <ol class="rows" id="fitList"></ol>
+  <section id="forTab">
+    <div id="start">
+      <div class="hero">
+        <h1>Find a job by talking about your work</h1>
+        <p class="lead">Tell us what you've done. We'll show you open jobs that fit, and get you ready for the interview.</p>
+        <button type="button" id="speak"></button>
+        <button type="button" class="link" id="type">Type instead</button>
+        <p class="status" id="startStatus" role="status"></p>
+      </div>
+      <div class="how">
+        <h2>How it works</h2>
+        <ol>
+          <li><b>1</b><div><h3>Say what you've done</h3><p>One or two sentences, in your own language.</p><p class="bubble">“I answer customer calls at a bank.”</p></div></li>
+          <li><b>2</b><div><h3>See jobs that fit you</h3><p>Real open jobs. Yellow shows what you've already done.</p><div class="eg"><span id="egLogo"></span><p><strong>Customer Support Associate</strong><mark>answer customer calls</mark></p></div></div></li>
+          <li><b>3</b><div><h3>Get ready, then apply</h3><p>Hear a good answer to “Tell me about yourself”, made from your own words. Then apply on the company's site.</p></div></li>
+        </ol>
+        <p class="note">Free, with no sign-up. Your answers stay on this phone.</p>
+        <button type="button" class="second wide" id="look">Just looking? See all jobs</button>
+      </div>
     </div>
-    <div class="head"><h2 id="allTitle">Open jobs</h2></div>
+    <div id="fit" hidden>
+      <div class="steps" data-steps="2"></div>
+      <div class="said"><p><span>You said</span><q id="saidText"></q></p><button type="button" class="link" id="change">Change</button></div>
+      <h2 id="fitTitle"></h2>
+      <p id="fitNote"></p>
+      <p class="status" id="fitStatus" role="status"></p>
+      <ol class="rows" id="fitList"></ol>
+      <button type="button" class="second wide" id="look2">See all other jobs</button>
+    </div>
+  </section>
+  <section id="jobsTab" hidden>
+    <h2 id="allTitle">All jobs</h2>
     <div class="chips" role="group" aria-label="Filter jobs">
       <label class="chip"><span class="hide">Where</span><select id="city"><option value="">All of India</option></select></label>
       <label class="chip"><span class="hide">Kind of work</span><select id="field"><option value="">All kinds of work</option></select></label>
@@ -54,25 +69,22 @@
 </main>
 
 <div id="pane">
-  <section id="blank">
-    <h2>Every job shows what they want, next to what you've done.</h2>
-    <div class="need"><p class="ask">Stay calm with upset customers</p><p class="proof"><mark>He was shouting. I listened, then fixed his bill</mark></p></div>
-    <div class="need open"><p class="ask">Know basic Excel</p><p class="proof">Not shown yet. One question will tell.</p></div>
-    <p class="note">Pick a job, or say what you've done.</p>
-  </section>
+  <section id="blank"><h2>Pick a job to read about it</h2><p>You'll see what they want, and what you've already done.</p></section>
 
   <article id="job" hidden>
-    <div class="bar"><button type="button" class="round" id="jobBack" aria-label="Back to jobs"></button><button type="button" class="round" id="save"></button></div>
+    <div class="bar"><button type="button" class="back" id="jobBack"></button><button type="button" class="round" id="save"></button></div>
+    <div class="steps" data-steps="2"></div>
     <div class="jobhead"><span id="jobLogo"></span><h2 id="title" tabindex="-1"></h2><p id="company"></p><p id="facts"></p></div>
     <p id="about"></p>
-    <div id="needsBox"><h3 id="needsTitle"></h3><div id="needs"></div></div>
+    <div id="needsBox"><h3 id="needsTitle"></h3><p id="needsNote"></p><div id="needs"></div></div>
     <p class="status" id="jobStatus" role="status"></p>
-    <div class="dock"><button type="button" class="second" id="ready1"></button><a class="main" id="apply" target="_blank" rel="noopener">Apply</a></div>
+    <div class="dock"><a class="main" id="apply" target="_blank" rel="noopener">Apply now</a><button type="button" class="main" id="ready1"></button></div>
   </article>
 
   <article id="ready" hidden>
-    <div class="bar"><button type="button" class="round" id="readyBack" aria-label="Back to the job"></button></div>
-    <div class="jobhead"><span id="readyLogo"></span><h2 tabindex="-1">Walk in ready</h2><p id="readyFor"></p></div>
+    <div class="bar"><button type="button" class="back" id="readyBack"></button></div>
+    <div class="steps" data-steps="3"></div>
+    <div class="jobhead"><span id="readyLogo"></span><h2 tabindex="-1">Get ready for the interview</h2><p id="readyFor"></p></div>
     <p class="flag" id="flag" hidden></p>
     <h3 id="pitchTitle">When they say “Tell me about yourself”</h3>
     <textarea id="pitch" rows="7" aria-labelledby="pitchTitle"></textarea>
@@ -85,14 +97,15 @@
   </article>
 
   <section id="talk" data-mode="listening" hidden>
-    <div class="bar"><button type="button" class="round" id="leave" aria-label="Close"></button><span id="mode" role="status"></span></div>
+    <div class="bar"><button type="button" class="back" id="leave"></button></div>
+    <div class="steps" id="talkSteps" data-steps="1"></div>
     <div class="q">
       <div id="asker"></div>
       <p id="credit" class="fix" hidden><span><s></s><b>I</b></span></p>
       <h2 id="question" aria-live="polite"></h2>
     </div>
-    <div id="answer"><p id="words" aria-live="polite"></p><i id="swipe" aria-hidden="true"></i></div>
-    <div id="won" hidden><p class="big"><mark>That counts</mark></p><p id="quote"></p><div id="helps"></div></div>
+    <div id="answer"><p id="mode" role="status"></p><p id="words" aria-live="polite"></p><i id="swipe" aria-hidden="true"></i></div>
+    <div id="won" hidden><p class="big"><mark>That counts</mark></p><p id="quote"></p><p id="score"></p><div id="helps"></div></div>
     <div class="foot">
       <p class="status" id="talkStatus" role="status"></p>
       <div id="typed" hidden><label for="typedText">Type your answer</label><textarea id="typedText" rows="3"></textarea></div>

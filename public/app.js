@@ -12,6 +12,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const PATHS = {
   mic: "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3", go: "M12 20V5M5.500 11.500 12 5l6.500 6.500", back: "M15 5l-7 7 7 7", close: "M6 6l12 12M18 6L6 18",
   keep: "M6.500 4h11v16.500L12 16.300 6.500 20.500z", jobs: "M4 8h16v11H4zM9 8V5h6v3", proof: "M4 5h16v11h-9l-5 4v-4H4z", tick: "M4.500 12.500l5 5L19.500 7", box: "M5 5h14v14H5z", dash: "M6 12h12",
+  person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500", next: "M9 5l7 7-7 7",
   voice: "M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12", sent: "M4 12l16-8-5 16-3.500-6.500z",
 };
 const icon = (name) => { const t = document.createElement("template"); t.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`; return t.content.firstChild; };
@@ -89,23 +90,51 @@ function render(next, step = true) {
 }
 const goBack = () => (history.state?.view === "list" ? render("list") : history.back());
 
-for (const [id, name] of [["jobBack", "back"], ["readyBack", "back"], ["leave", "close"]]) $(id).append(icon(name));
+$("jobBack").append(icon("back"), "Back");
+$("readyBack").append(icon("back"), "Back to the job");
+$("leave").append(icon("close"), "Close");
+
+// Where you are, what's done and what's next, on every screen of the main path.
+const STEPS = ["Your work", "Your jobs", "Get ready"];
+function drawSteps() {
+  for (const bar of document.querySelectorAll("[data-steps]")) {
+    const now = Number(bar.dataset.steps);
+    bar.hidden = now > 1 && !me.said;
+    bar.replaceChildren(el("ol", {}, ...STEPS.map((text, i) => {
+      const n = i + 1, inside = [el("b", {}, n < now ? icon("tick") : String(n)), text];
+      const go = n < now && [tellAgain, () => { document.body.dataset.tab = "for"; render("list"); }][i];
+      const item = el("li", {}, go ? el("button", { type: "button", onclick: () => { hush(); go(); } }, ...inside) : el("span", {}, ...inside));
+      if (n === now) item.setAttribute("aria-current", "step");
+      return item;
+    })));
+  }
+}
 $("jobBack").onclick = $("readyBack").onclick = () => { hush(); goBack(); };
 
-const TABS = { jobs: ["Jobs", "jobs"], proof: ["My proof", "proof"], saved: ["Saved", "keep"] };
+const TABS = { for: ["For you", "person"], jobs: ["All jobs", "jobs"], proof: ["My work", "proof"], saved: ["Saved", "keep"] };
 function drawTab() {
   const tab = document.body.dataset.tab;
   for (const button of $("tabs").children) {
     const [text, name] = TABS[button.dataset.tab];
-    const many = button.dataset.tab === "proof" ? proofs(Object.values(me.jobs)).length : button.dataset.tab === "saved" ? Object.keys(me.saved).length : 0;
+    const many = button.dataset.tab === "saved" ? Object.keys(me.saved).length : 0;
     button.replaceChildren(icon(name), text, ...(many ? [el("span", { className: "n", textContent: many })] : []));
     button.toggleAttribute("aria-current", button.dataset.tab === tab);
     if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
   }
-  for (const id of ["jobs", "proof", "saved"]) $(`${id}Tab`).hidden = id !== tab;
-  ({ jobs: drawFit, proof: drawProof, saved: drawSaved })[tab]();
+  drawSteps();
+  document.body.toggleAttribute("data-start", tab === "for" && !me.said);
+  for (const id of ["for", "jobs", "proof", "saved"]) $(`${id}Tab`).hidden = id !== tab;
+  ({ for: drawFit, jobs: () => {}, proof: drawProof, saved: drawSaved })[tab]();
 }
-for (const button of $("tabs").children) button.onclick = () => { document.body.dataset.tab = button.dataset.tab; listAt = 0; drawTab(); scrollTo(0, 0); $("side").scrollTop = 0; };
+function openTab(tab) {
+  document.body.dataset.tab = tab;
+  listAt = 0;
+  render("list");
+  scrollTo(0, 0);
+  $("side").scrollTop = 0;
+}
+for (const button of $("tabs").children) button.onclick = () => openTab(button.dataset.tab);
+$("look").onclick = $("look2").onclick = () => openTab("jobs");
 
 /* ---------- Pieces used everywhere ---------- */
 
@@ -134,14 +163,14 @@ function keepButton(job, button = el("button", { type: "button", className: "kee
 }
 function strokes(job) {
   if (job.failed || job.trouble) return null;
-  if (!job.needs) return el("span", { className: "strokes" }, ...[0, 1, 2, 3, 4].map(() => el("i")), el("span", { textContent: "Reading the advert" }));
-  return el("span", { className: "strokes" }, ...job.needs.map((n) => el("i", { className: n.state === "did" ? "on" : "" })), el("span", { textContent: `You've done ${count(job)} of ${job.needs.length}` }));
+  if (!job.needs) return el("span", { className: "strokes" }, el("span", { textContent: "Checking how you fit" }));
+  return el("span", { className: "strokes" }, ...job.needs.map((n) => el("i", { className: n.state === "did" ? "on" : "" })), el("span", { textContent: `${count(job)} of ${job.needs.length} things they want` }));
 }
 function row(job, matched, extra) {
   const best = matched && job.needs?.filter((n) => n.state === "did").sort((a, b) => b.proof.length - a.proof.length)[0];
   const item = el("li", {}, el("button", { type: "button", className: "row", onclick: () => openJob(job) },
     logo(job.company), el("span", { className: "title", textContent: job.title }), el("span", { textContent: job.company }), el("span", { className: "place", textContent: place(job) }),
-    best && el("span", { className: "why" }, el("mark", { textContent: best.proof })), matched && strokes(job), extra), keepButton(job));
+    best && el("span", { className: "why" }, el("mark", { textContent: best.proof })), matched && strokes(job), matched && el("span", { className: "open" }, job.ready ? "See your interview prep" : "See how you fit", icon("next")), extra), keepButton(job));
   item.toggleAttribute("data-on", view !== "list" && current?.id === job.id);
   item.dataset.id = job.id;
   return item;
@@ -152,7 +181,7 @@ const button = (text, onclick, className = "main", name) => el("button", { type:
 
 let from = 0;
 async function browse(reset = true) {
-  if (reset) { from = 0; $("allList").replaceChildren(...[1, 2, 3, 4, 5].map(() => el("li", { className: "wait" }, el("div", { className: "row" }, el("span", { className: "tile" }), el("span", { className: "title", textContent: "Finding open jobs" }), el("span", { className: "place", textContent: "One moment" }))))); }
+  if (reset) { from = 0; $("allList").replaceChildren(...waiting(5)); }
   const city = $("city").value, field = $("field").value, level = $("level").value;
   for (const id of ["city", "field", "level"]) $(id).classList.toggle("set", Boolean($(id).value));
   $("more").hidden = true;
@@ -166,6 +195,7 @@ async function browse(reset = true) {
     fill("city", page.cities); fill("field", page.fields); fill("level", page.levels);
     if (reset) $("allList").replaceChildren();
     $("allTitle").textContent = `${page.total.toLocaleString("en-IN")} open ${page.total === 1 ? "job" : "jobs"}`;
+    if (!city && !field && !level) $("look").textContent = `Just looking? See all ${page.all.toLocaleString("en-IN")} jobs`;
     $("allList").append(...page.jobs.map((job) => row(me.jobs[job.id] ?? job, false)));
     from += page.jobs.length;
     $("more").hidden = from >= page.total;
@@ -183,26 +213,30 @@ $("more").onclick = () => browse(from === 0);
 const skipped = new Set();
 function drawFit() {
   const jobs = fits();
-  document.body.toggleAttribute("data-said", Boolean(me.said));
+  $("start").hidden = Boolean(me.said);
   $("fit").hidden = !me.said;
   if (!me.said) return;
+  $("saidText").textContent = me.said;
+  $("look2").hidden = searching;
   if (searching) {
-    $("fitTitle").textContent = "Finding your jobs";
-    $("fitNote").textContent = "Reading what employers are asking for.";
-    return void $("fitList").replaceChildren();
+    $("fitTitle").textContent = "Finding jobs that fit you";
+    $("fitNote").textContent = "This takes a few seconds.";
+    return void $("fitList").replaceChildren(...waiting(3));
   }
-  $("fitTitle").textContent = jobs.length ? `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} for you` : "No match yet";
-  $("fitNote").textContent = !jobs.length ? "Say a little more about the work you've done, or look through the open jobs below." : me.weak ? "The closest we found. They may be a stretch." : "Yellow is what you've already done, in your own words.";
+  $("fitTitle").textContent = jobs.length ? `${jobs.length} ${jobs.length === 1 ? "job fits" : "jobs fit"} you` : "No match yet";
+  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : me.weak ? "These are the closest we found. Open one to see how you fit." : "Next: open a job to see how you fit.";
   const items = jobs.map((job) => row(job, true));
   const asking = jobs.flatMap((job) => (job.needs || []).filter((n) => n.state === "open" && !skipped.has(`${job.id}|${n.id}`)).map((need) => ({ job, need })))[0];
-  if (asking) items.splice(1, 0, askCard(asking));
+  if (asking && !reading) items.splice(Math.min(2, items.length), 0, askCard(asking));
   $("fitList").replaceChildren(...items);
 }
+const waiting = (n) => Array.from({ length: n }, () => el("li", { className: "wait" }, el("div", { className: "row" }, el("span", { className: "tile" }), el("span", { className: "title", textContent: "Finding open jobs" }), el("span", { className: "place", textContent: "One moment" }))));
 function askCard({ job, need }) {
   const status = el("p", { className: "status", role: "status" });
-  const yes = button("I've done this", () => askNeed(job, need, { status, pressed: yes }), "yes", "mic");
-  return el("li", { className: "askcard" }, el("p", { className: "from" }, logo(job.company), `${job.company} wants someone who can`), el("h3", { textContent: need.need }),
-    el("div", { className: "do" }, yes, button("I haven't", () => { settle(job, need, { result: "no" }); }, "no"), button("Skip", () => { skipped.add(`${job.id}|${need.id}`); drawFit(); }, "no")), status);
+  const yes = button("Yes, I'll tell you about it", () => askNeed(job, need, { status, pressed: yes }), "yes", "mic");
+  return el("li", { className: "askcard" }, el("p", { className: "from" }, logo(job.company), `A quick question from the ${job.company} job`), el("h3", { textContent: "Have you done this?" }), el("p", { className: "what", textContent: need.need }),
+    el("p", { className: "from", textContent: "One answer can improve your fit for other jobs too." }),
+    el("div", { className: "do" }, yes, button("No", () => { settle(job, need, { result: "no" }); }, "no"), button("Skip", () => { skipped.add(`${job.id}|${need.id}`); drawFit(); }, "no")), status);
 }
 
 // Two adverts at a time, top of the list first.
@@ -210,14 +244,15 @@ let reading = false;
 async function readAdverts() {
   if (reading) return;
   reading = true;
-  const waiting = () => fits().find((j) => !j.needs && !j.failed && !j.trouble && !j.busy);
-  const worker = async () => { for (let job; (job = waiting()); ) await readAdvert(job); };
+  const unread = () => fits().find((j) => !j.needs && !j.failed && !j.trouble && !j.busy);
+  const worker = async () => { for (let job; (job = unread()); ) await readAdvert(job); };
   await Promise.all([worker(), worker()]);
   reading = false;
   // A title can promise one job and the advert describe another, so the closest adverts go first.
   me.fit = me.fit.map((id, i) => ({ id, i, n: me.jobs[id]?.needs ? count(me.jobs[id]) / me.jobs[id].needs.length : 0 })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.id);
   keep();
   drawTab();
+  if (wide.matches && view === "list" && document.body.dataset.tab === "for" && fits().length) openJob(fits()[0]); // the space beside the list shows the best one
 }
 async function readAdvert(job) {
   job.busy = true;
@@ -233,50 +268,46 @@ async function readAdvert(job) {
 
 /* ---------- Saying what you've done ---------- */
 
-const EXAMPLE = "I've answered customer calls at a bank for two years. I calm people down and fix billing problems.";
-$("text").value = me.said;
 $("language").append(...Object.entries(LANGUAGES).map(([value, textContent]) => el("option", { value, textContent })));
 $("language").value = me.language;
 $("language").onchange = () => { me.language = $("language").value; keep(); };
-function drawSend() {
-  const typed = $("text").value.trim() && $("text").value.trim() !== me.said;
-  $("send").replaceChildren(icon(typed ? "go" : "mic"));
-  $("send").setAttribute("aria-label", typed ? "Find jobs" : "Say it out loud");
-  return typed;
-}
-$("text").oninput = drawSend;
-$("text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); } };
-$("composer").onsubmit = (e) => { e.preventDefault(); $("text").blur(); drawSend() ? search($("text").value.trim()) : tellMe(); };
-$("clear").onclick = () => { me.said = ""; me.fit = []; $("text").value = ""; keep(); drawSend(); drawTab(); $("text").focus(); };
-const tellMe = () => talkAbout({ question: "What work have you done, and what do you want next?", hint: `Try: “${EXAMPLE}”`, button: "Find jobs", onDone: (text) => search(text) });
+const tellMe = ({ type = false, text = "" } = {}) => talkAbout({ question: "What work have you done?", hint: "Say where you worked, for how long, and what you did each day.", button: "Find my jobs", first: true, type, text, onDone: (words) => search(words) });
+const tellAgain = () => tellMe({ type: true, text: me.said });
+$("speak").append(icon("mic"), "Start talking");
+$("speak").onclick = () => tellMe();
+$("type").onclick = () => tellMe({ type: true });
+$("change").onclick = tellAgain;
+$("egLogo").replaceChildren(logo("Paytm"));
 
 let searching = false;
 async function search(text) {
   if (searching) return;
-  if (text.length < 6) return void ($("composerStatus").textContent = ERRORS.not_heard);
+  if (text.length < 6) { $("talkStatus").textContent = ERRORS.not_heard; return void drawActs(); }
   const before = { said: me.said, fit: me.fit }, stay = view === "talk" && talk.from === "job" ? current : null;
   if (view === "talk") endTalk();
   searching = true;
-  $("composerStatus").textContent = "";
-  me.said = $("text").value = text;
-  drawSend();
-  document.body.dataset.tab = "jobs";
+  $("fitStatus").textContent = "";
+  me.said = text;
+  document.body.dataset.tab = "for";
   listAt = 0;
+  if (!stay && wide.matches) current = null;
   render(stay ? "job" : "list");
   if (stay) readAdvert(stay);
   try {
-    const out = await post("match", { text, language: me.language, city: $("city").value });
+    const out = await post("match", { text, language: me.language, city: "" });
     for (const job of out.jobs) if (job.id !== stay?.id) me.jobs[job.id] = { ...job }; // read again, now that we know more
     Object.assign(me, { fit: out.jobs.map((j) => j.id), weak: out.weak });
+    searching = false;
+    keep();
+    drawTab();
+    readAdverts();
   } catch (error) {
-    Object.assign(me, before); // their words stay in the box, ready to send again
-    $("composerStatus").textContent = problem(error);
+    searching = false;
+    Object.assign(me, before);
+    drawTab();
+    tellMe({ type: true, text }); // their words are still there, ready to send again
+    $("talkStatus").textContent = problem(error);
   }
-  searching = false;
-  keep();
-  drawTab();
-  drawSend();
-  readAdverts();
 }
 
 /* ---------- One job ---------- */
@@ -299,13 +330,17 @@ function drawJob() {
   $("about").textContent = job.about || "";
   $("apply").href = $("apply2").href = job.url;
   $("apply").hidden = Boolean(job.closed);
-  $("apply").textContent = me.saved[job.id]?.applied ? "Applied. Open again" : "Apply";
+  $("apply").className = job.needs?.length ? "second" : "main"; // getting ready is the next step, applying is always there
+  $("apply2").textContent = `Apply on ${job.company}'s site`;
+  $("apply").textContent = me.saved[job.id]?.applied ? "Applied" : "Apply now";
+  drawSteps();
   keepButton(job, $("save"));
   $("ready1").hidden = job.closed || !job.needs?.length;
   $("ready1").disabled = false;
   $("ready1").textContent = told ? "Get ready" : "See if I fit";
   $("ready1").onclick = () => (told ? getReady(job) : tellMe());
-  $("needsTitle").textContent = job.closed ? "This job has closed" : !job.needs ? "The advert" : told ? "What they want, and what you've done" : "What they want";
+  $("needsTitle").textContent = job.closed ? "This job has closed" : !job.needs ? "About this job" : told ? `You've done ${count(job)} of the ${job.needs.length} things they want` : "What they want";
+  $("needsNote").textContent = job.closed || !job.needs ? "" : !told ? "Tell us about your work to see what you've already done." : nextNeed(job) ? "Done something that isn't ticked? Tap it and tell us." : "You've answered everything here.";
   $("needs").replaceChildren(...(job.closed ? [el("p", { textContent: `${job.company} has taken it down since we last looked.` })]
     : job.text ? [job.trouble !== "no_key" && el("p", { className: "status", textContent: problem(new Error(job.trouble)) }), el("p", { className: "advert", textContent: job.text })].filter(Boolean)
     : job.failed ? [el("p", { textContent: problem(new Error(job.failed)) })]
@@ -314,7 +349,7 @@ function drawJob() {
 }
 function needRow(job, n) {
   const status = el("p", { className: "status", role: "status" });
-  const say = n.state !== "did" && button(n.state === "no" ? "I have, actually" : "I've done this", () => askNeed(job, n, { status, pressed: say }), "say", "mic");
+  const say = n.state !== "did" && button(n.state === "no" ? "I have done this" : "Yes, I've done this", () => askNeed(job, n, { status, pressed: say }), "say", "mic");
   return el("div", { className: `need ${n.state === "did" ? "" : n.state === "no" ? "no" : "open"}` },
     el("p", { className: "ask" }, icon(n.state === "did" ? "tick" : n.state === "no" ? "dash" : "box"), n.need),
     n.state === "did" ? el("p", { className: "proof" }, el("mark", { textContent: n.proof })) : n.state !== "open" ? el("p", { className: "proof", textContent: n.state === "no" ? "You haven't done this. That's fine to say." : "Your last answer didn't quite show it." }) : null,
@@ -343,34 +378,38 @@ $("applied").onclose = () => {
 let round = 0, talk = null, busy = false;
 function setMode(mode) {
   $("talk").dataset.mode = mode;
-  $("mode").textContent = { asking: "Asking", listening: "Listening", thinking: "Thinking", won: "" }[mode];
+  $("mode").textContent = { waiting: "Tap Allow so we can hear you", asking: "Listen to the question", listening: "Speak now, we're listening", thinking: "One moment", typing: "", won: "" }[mode];
 }
-async function talkAbout({ question, hint, button: text, onDone, about, audio, job, cannot }) {
+async function talkAbout({ question, hint, button: text, onDone, audio, job, cannot, first = false, type = false, text: typed = "" }) {
   const mine = ++round, back = view === "talk" ? talk.from : view;
   talk = { said: [], writing: Promise.resolve(), onDone, text, language: me.language, from: back, cannot };
-  $("asker").replaceChildren(...(job ? [logo(job.company), el("span", { textContent: about })] : []));
+  $("asker").replaceChildren(...(job ? [logo(job.company), el("span", { textContent: `${job.company} wants to know` })] : []));
+  $("talkSteps").hidden = !first;
   $("question").textContent = question;
   $("credit").hidden = $("won").hidden = $("typed").hidden = true;
-  $("answer").hidden = false;
-  $("typedText").value = $("words").textContent = $("talkStatus").textContent = "";
-  $("words").dataset.hint = hint || "Take your time. Your words will show here.";
+  $("answer").hidden = $("words").hidden = false;
+  $("typedText").value = typed;
+  $("words").textContent = $("talkStatus").textContent = "";
+  $("words").dataset.hint = hint || "Answer out loud, in your own words. They will show here.";
   if (view !== "talk") show("talk");
   requestAnimationFrame(drawSwipe);
   drawActs();
-  setMode(audio ? "asking" : "listening");
-  try { await ear.open(caption); } catch (error) { if (mine === round) { typing(true); $("talkStatus").textContent = problem(error); } }
+  if (type) { setMode("typing"); return typing(true); }
+  setMode("waiting");
+  try { await ear.open(caption); if (mine === round && audio) setMode("asking"); } catch (error) { if (mine === round) { typing(true); $("talkStatus").textContent = problem(error); } }
   if (mine !== round) return;
   if (audio) await play(audio);
   if (mine === round) hearAnswer();
 }
 function drawActs() {
   const on = !$("typed").hidden;
-  $("acts").replaceChildren(button(talk.text || "That's my answer", finish), el("div", { className: "two" },
+  $("acts").replaceChildren(button(talk.text || "I'm done, check my answer", finish), el("div", { className: "two" },
     button(on ? "Talk instead" : "Type instead", () => { typing(!on); if (on) hearAnswer(); }, ""), talk.cannot && button("I haven't", talk.cannot, "")));
 }
 function typing(on) {
   $("typed").hidden = !on;
-  if (on) { ear.muted = true; $("typedText").focus(); }
+  $("words").hidden = on;
+  if (on) { ear.muted = true; setMode("typing"); $("typedText").focus(); }
   drawActs();
 }
 async function hearAnswer() {
@@ -410,6 +449,7 @@ async function finish() {
   const text = [...now.said, $("typed").hidden ? "" : $("typedText").value.trim()].filter(Boolean).join(" ");
   if (text.length < 2) { $("talkStatus").textContent ||= ERRORS.not_heard; drawActs(); return hearAnswer(); }
   $("words").textContent = text;
+  $("words").hidden = false;
   now.onDone(text);
 }
 function endTalk() { round++; busy = false; hush(); ear.close(); }
@@ -432,7 +472,7 @@ async function askNeed(job, need, { status, pressed } = {}) {
     if (view === "job" && job !== current) return; // they've moved on
     const heard = { asked: question, all: [], follow: false };
     heard.run = (q, sound, credit) => {
-      talkAbout({ question: q, audio: sound, job, about: need.need, onDone: (text) => judge(job, need, heard, text), cannot: () => { endTalk(); settle(job, need, { result: "no" }); } });
+      talkAbout({ question: q, audio: sound, job, onDone: (text) => judge(job, need, heard, text), cannot: () => { endTalk(); settle(job, need, { result: "no" }); } });
       if (credit) { $("credit").hidden = false; $("credit").querySelector("s").textContent = credit; }
     };
     heard.run(question, audio);
@@ -476,7 +516,8 @@ function settle(job, need, { result, quote = "", helps = [] }) {
   $("credit").hidden = $("answer").hidden = $("typed").hidden = true;
   $("won").hidden = false;
   $("quote").textContent = `“${quote}”`;
-  $("helps").replaceChildren(...(helped.size ? [el("p", { textContent: `It counts for ${helped.size} more ${helped.size === 1 ? "job" : "jobs"} too` }), el("div", { className: "logos" }, ...[...new Set([...helped].map((j) => j.company))].map(logo))] : []));
+  $("score").textContent = `You've now done ${count(job)} of the ${job.needs.length} things ${job.company} wants.`;
+  $("helps").replaceChildren(...(helped.size ? [el("p", { textContent: `This answer also counts for ${helped.size} more ${helped.size === 1 ? "job" : "jobs"}` }), el("div", { className: "logos" }, ...[...new Set([...helped].map((j) => j.company))].map(logo))] : []));
   const next = nextNeed(job), done = () => render(talk.from, false);
   $("acts").replaceChildren(...(next ? [button("Next question", (e) => askNeed(job, next, { status: $("talkStatus"), pressed: e.currentTarget }))] : [button("Get ready for the interview", () => { current = job; render("job"); getReady(job); })]),
     el("div", { className: "two" }, button(talk.from === "job" ? "Back to the job" : "Back to my jobs", done, "")));
@@ -530,26 +571,26 @@ for (const copy of document.querySelectorAll("[data-copy]"))
 
 function drawProof() {
   const all = proofs(Object.values(me.jobs));
-  $("proofTab").replaceChildren(el("div", { className: "head" }, el("h2", { textContent: all.length ? "What you've shown" : "Nothing shown yet" })),
-    ...(all.length ? [el("p", { className: "note", textContent: "Your own words. Use them in any interview." }), ...all.map((p) => el("div", { className: "shown" }, el("p", { className: "said" }, el("mark", { textContent: p.quote })), el("p", { textContent: p.shows.slice(0, 3).join(". ") }),
-      el("div", { className: "logos" }, ...[...new Set(p.jobs.map((j) => j.company))].map(logo)), el("p", { className: "note", textContent: `Counts for ${p.jobs.length} ${p.jobs.length === 1 ? "job" : "jobs"}` })))]
-      : [el("div", { className: "empty" }, el("p", { textContent: "Say what work you've done. Each thing you've really done is kept here, ready for the next interview." }), button("Say it out loud", tellMe, "main", "mic"))]),
-    facts().length ? button("Delete everything on this phone", (e) => {
+  const told = facts().length > 0;
+  $("proofTab").replaceChildren(...[el("h2", { textContent: told ? "What you've told us" : "Nothing here yet" }),
+    !told && el("div", { className: "empty" }, el("p", { textContent: "Tell us what work you've done. We'll keep it here and use it to find your jobs." }), button("Start talking", () => tellMe(), "main", "mic")),
+    me.said && el("div", { className: "said" }, el("p", {}, el("q", { textContent: me.said })), button("Change", tellAgain, "link")),
+    all.length && el("h3", { textContent: "What it shows you can do" }),
+    ...all.map((p) => el("div", { className: "shown" }, el("ul", {}, ...p.shows.slice(0, 4).map((x) => el("li", {}, icon("tick"), x))), el("p", { className: "from" }, "You said ", el("mark", { textContent: p.quote })), el("p", { className: "note", textContent: `Counts for ${p.jobs.length} ${p.jobs.length === 1 ? "job" : "jobs"}` }))),
+    told && button("Delete everything on this phone", (e) => {
       if (e.currentTarget.dataset.sure) { me = structuredClone(NEW); keep(); location.reload(); }
       else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Tap again to delete it all"; }
-    }, "link") : null);
-  for (const n of [...$("proofTab").childNodes]) if (n.nodeType === 3) n.remove();
+    }, "link")].filter(Boolean));
 }
 function drawSaved() {
   const all = Object.entries(me.saved).filter(([id]) => me.jobs[id]).sort((a, b) => b[1].at - a[1].at);
   const stage = ([id, s]) => el("span", { className: "stage" }, icon(s.applied ? "sent" : me.jobs[id].ready ? "tick" : "keep"), s.applied ? `Applied ${new Date(s.applied).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : me.jobs[id].ready ? "Ready for the interview" : "Saved");
-  $("savedTab").replaceChildren(el("div", { className: "head" }, el("h2", { textContent: all.length ? "Your jobs" : "No saved jobs yet" })),
-    all.length ? el("ol", { className: "rows" }, ...all.map((s) => row(me.jobs[s[0]], false, stage(s)))) : el("div", { className: "empty" }, el("p", { textContent: "Save a job to come back to it. Jobs you apply to are kept here too." }), button("See open jobs", () => $("tabs").children[0].click())));
+  $("savedTab").replaceChildren(el("h2", { textContent: all.length ? "Saved and applied" : "No saved jobs yet" }),
+    all.length ? el("ol", { className: "rows" }, ...all.map((s) => row(me.jobs[s[0]], false, stage(s)))) : el("div", { className: "empty" }, el("p", { textContent: "Tap the bookmark on any job to keep it here. Jobs you apply to are kept here too." }), button("See all jobs", () => openTab("jobs"))));
 }
 
 /* ---------- Start ---------- */
 
-drawSend();
 drawTab();
 browse();
 readAdverts();

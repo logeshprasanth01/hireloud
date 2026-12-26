@@ -1,15 +1,15 @@
 # Hireloud
 
-**Say what you've done. See who's hiring for it.**
+**Find a job by talking about your work.**
 
 A job app you talk to. Live at https://hireloud.vercel.app
 
 Career apps ask for a lot before they give anything: a long form, or a 30-minute call with an AI, and only then a job. Many people leave before that. Hireloud turns it around.
 
-1. Open the app and real jobs are already there. Say one or two sentences about your work, in any of 11 languages.
-2. Your best matches move to the top, each showing what the advert asks for next to what you've already done.
-3. One question appears between the jobs. Answer it out loud, and it counts for every other job on your list too.
-4. Get your "tell me about yourself" and the questions they'll probably ask, built only from your own words. Then apply on the employer's own page.
+1. **Your work.** Tap one button and say what you've done, in any of 11 languages. No form, no sign-up.
+2. **Your jobs.** See real open jobs that fit, each showing what the advert asks for next to what you've already done.
+   One question appears between the jobs. Answer it out loud, and it counts for every other job on your list too.
+3. **Get ready.** Get your "tell me about yourself" and the questions they'll probably ask, built only from your own words. Then apply on the employer's own page.
 
 Built for the Sarvam Year-End Hackathon, December 2026. Open Initiative track.
 
@@ -18,7 +18,7 @@ Built for the Sarvam Year-End Hackathon, December 2026. Open Initiative track.
 - Reviews of AI career agents describe long first calls that lead to no offers, matches in the wrong field or country, and old listings.
 - Reviews of large job sites describe irrelevant jobs and silence after applying.
 
-So here: jobs come first, every job is read from the employer's own page, its age is shown, and each match shows its proof.
+So here: one sentence brings you to jobs, every job is read from the employer's own page, its age is shown, and each match shows its proof.
 
 ## What each Sarvam model does
 

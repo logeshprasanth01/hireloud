@@ -24,43 +24,76 @@ button:active,.main:active,.second:active{transform:scale(.97)}
 button[disabled]{opacity:.55;cursor:default}
 svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .main{background:var(--plum);color:var(--white)}
-.second{box-shadow:inset 0 0 0 1.5px var(--plum)}
+.second{color:var(--plum);box-shadow:inset 0 0 0 1.5px var(--plum)}
 .wide{width:100%}
 .link{padding:8px 0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.back{padding:0 14px 0 8px;gap:4px;margin-left:-8px}
 .round{width:48px;padding:0;border-radius:50%;background:var(--wash)}
 .note{color:var(--soft);font-size:.9375rem}
 .status{font-weight:600;color:var(--bad)}
 .status:empty{display:none}
 
-/* Where you speak */
-#voice{background:var(--plum);color:var(--white);padding:max(12px,env(safe-area-inset-top)) var(--pad) 20px;display:grid;gap:16px}
-#voice :focus-visible,#talk :focus-visible{outline-color:var(--marker)}
-.top{display:flex;justify-content:space-between;align-items:center}
+/* The top bar */
+#top{background:var(--plum);color:var(--white);padding:max(10px,env(safe-area-inset-top)) var(--pad) 10px;display:flex;justify-content:space-between;align-items:center}
+#top :focus-visible,#talk :focus-visible,.hero :focus-visible{outline-color:var(--marker)}
 .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1.4375rem;letter-spacing:-.015em;color:inherit;text-decoration:none;min-height:44px}
 .logo svg{width:31px;height:33px}
 .lang select{background:var(--plum2);border:0;border-radius:12px;min-height:44px;padding:8px 10px;max-width:9rem}
-#hello{font-size:clamp(1.9rem,8.3vw,2.5rem);line-height:1.08;letter-spacing:-.035em}
-body[data-said] #hello{display:none}
-#composer{background:var(--white);color:var(--plum);border-radius:20px;padding:6px;display:flex;align-items:flex-end;gap:6px}
-#composer:has(#text:focus){box-shadow:0 0 0 3px var(--marker)}
-#text{flex:1;min-width:0;border:0;background:none;resize:none;field-sizing:content;min-height:56px;max-height:9.5em;padding:16px 4px 14px 12px;line-height:1.5}
-#text:focus{outline:0}
-body[data-said] #text:not(:focus){max-height:67px;padding-bottom:0;overflow:hidden}
-#text::placeholder{color:var(--soft);opacity:1}
-#send{width:56px;height:56px;padding:0;border-radius:15px;background:var(--marker);color:var(--plum);flex:none}
-#send svg{width:28px;height:28px}
-#voice .status,#talk .status{color:#ffc2d0}
+#talk .status,.hero .status{color:#ffc2d0}
+
+/* The first screen: what this is, and one thing to do */
+#start{margin:-20px calc(var(--pad)*-1) 0}
+.hero{background:var(--plum);color:var(--white);padding:18px var(--pad) 22px;display:grid;gap:14px}
+.hero h1{font-size:clamp(2.2rem,9.8vw,2.9rem);line-height:1.04;letter-spacing:-.038em}
+.lead{font-size:1.1875rem;line-height:1.42;color:#eadde4}
+#speak{background:var(--marker);color:var(--plum);min-height:72px;border-radius:20px;font-size:1.375rem;margin-top:6px}
+#speak svg{width:28px;height:28px}
+.hero .link{justify-self:center;min-height:44px}
+.how{padding:26px var(--pad) 0;display:grid;gap:18px}
+.how h2,#fitTitle,#jobsTab h2,#proofTab h2,#savedTab h2{font-size:1.625rem}
+.how li{display:grid;grid-template-columns:40px 1fr;gap:14px;padding-bottom:26px;position:relative}
+.how li:not(:last-child)::before{content:"";position:absolute;left:19px;top:44px;bottom:4px;width:2px;background:var(--rule)}
+.how b,.steps b{display:grid;place-items:center;border-radius:50%;font-family:Funnel,Anek,sans-serif;font-weight:700;flex:none}
+.how b{width:40px;height:40px;background:var(--plum);color:var(--white);font-size:1.125rem}
+.how li>div{display:grid;gap:5px;padding-top:5px;justify-items:start}
+.how li>div>p:not(.bubble){color:var(--soft)}
+.how .bubble{background:var(--wash);color:var(--plum);border-radius:14px 14px 14px 3px;padding:10px 14px;margin-top:6px}
+.eg{display:flex;gap:12px;align-items:center;box-shadow:inset 0 0 0 1.5px var(--rule);border-radius:16px;padding:12px 16px 12px 12px;margin-top:6px}
+.eg p{display:grid;gap:4px;justify-items:start;color:var(--plum)}
+.eg strong{font-family:Funnel,Anek,sans-serif;font-weight:650;line-height:1.2}
+.eg mark{margin-left:0}
+
+/* Where you are on the path */
+.steps ol{display:flex;gap:6px}
+.steps li{flex:1;border-top:4px solid var(--rule);padding-top:2px;color:var(--soft);font-weight:500;font-size:.9375rem}
+.steps li[aria-current]{border-color:var(--plum);color:var(--plum);font-weight:700}
+.steps li:has(button){border-color:var(--marker);color:var(--plum)}
+.steps button,.steps span{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-height:44px;padding:0;width:100%;font:inherit;border-radius:6px;white-space:nowrap}
+.steps b{width:21px;height:21px;font-size:.8125rem;background:var(--rule);color:var(--plum)}
+.steps [aria-current] b{background:var(--plum);color:var(--white)}
+.steps button b{background:var(--marker)}
+.steps b svg{width:14px;height:14px;stroke-width:3}
+#talk .steps li{color:#ddc8d3;border-color:var(--plum2)}
+#talk .steps li[aria-current]{color:var(--white);border-color:var(--marker)}
+#talk .steps b{background:var(--plum2);color:var(--white)}
+#talk .steps [aria-current] b{background:var(--marker);color:var(--plum)}
+
+.said{background:var(--wash);border-radius:16px;padding:10px 16px;display:flex;gap:16px;justify-content:space-between;align-items:center;margin:14px 0 22px}
+.said p{display:grid;min-width:0}
+.said span{color:var(--soft);font-size:.9375rem}
+.said q{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#fitNote{font-size:1.0625rem;color:var(--soft);margin:4px 0 6px}
+#look2{margin-top:22px}
 
 /* The jobs */
 #side{padding:20px var(--pad) 104px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .head h2{font-size:1.5rem;padding:4px 0}
-#fit{margin-bottom:30px}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px calc(var(--pad)*-1) 2px;padding:2px var(--pad)}
 .chip select{min-height:44px;border:1.5px solid var(--edge);border-radius:12px;background:var(--white);padding:8px 10px;font-weight:500;max-width:13rem}
 .chip select.set{background:var(--plum);border-color:var(--plum);color:var(--white)}
 .rows>li{border-bottom:1px solid var(--rule);position:relative}
-.row{width:100%;display:grid;grid-template-columns:52px 1fr;gap:0 13px;justify-items:start;text-align:left;padding:16px 52px 16px 0;border-radius:0;font-family:inherit;font-weight:400;align-items:start}
+.row{width:100%;display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 13px;justify-items:start;text-align:left;padding:16px 52px 16px 0;border-radius:0;font-family:inherit;font-weight:400;align-items:start}
 .row:active{transform:none;background:var(--wash)}
 .tile{width:52px;height:52px;border-radius:13px;box-shadow:inset 0 0 0 1px var(--rule);background:var(--white);display:grid;place-items:center;font-weight:700;font-size:1.375rem;overflow:hidden;position:relative;flex:none}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:9px;background:var(--white);border-radius:inherit;box-shadow:inset 0 0 0 1px var(--rule)}
@@ -74,6 +107,8 @@ body[data-said] #text:not(:focus){max-height:67px;padding-bottom:0;overflow:hidd
 .strokes i{width:20px;height:9px;border-radius:2px 4px 2px 5px;background:#ddd0d7;transform:rotate(-3deg)}
 .strokes i.on{background:var(--marker);box-shadow:inset 0 0 0 1px #c79f00}
 .strokes span{margin-left:6px}
+.row .open{display:inline-flex;align-items:center;gap:4px;font-family:Funnel,Anek,sans-serif;font-weight:600;margin-top:9px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.row .open svg{width:17px;height:17px;stroke-width:2.6}
 .keep{position:absolute;right:-10px;top:10px;width:48px;padding:0}
 .keep[aria-pressed=true] svg,#save[aria-pressed=true] svg{fill:currentColor}
 li.wait .title,li.wait .place{background:var(--wash);color:transparent;border-radius:6px}
@@ -85,6 +120,7 @@ li.wait .title,li.wait .place{background:var(--wash);color:transparent;border-ra
 .askcard .from{display:flex;align-items:center;gap:10px;color:#ddc8d3;font-weight:500}
 .askcard .tile{width:34px;height:34px;border-radius:9px;font-size:1rem;color:var(--plum)}
 .askcard .tile img{padding:5px}
+.askcard .what{font-size:1.1875rem;line-height:1.35}
 .askcard h3{font-size:1.4375rem;letter-spacing:-.025em;line-height:1.15}
 .askcard .do{display:flex;flex-wrap:wrap;gap:8px}
 .askcard .yes{background:var(--marker);color:var(--plum);flex:1 1 100%}
@@ -132,9 +168,16 @@ textarea:not(#text){width:100%;border:1.5px solid var(--edge);border-radius:14px
 #asks .need .proof{margin-left:0}
 
 /* Talking */
-#talk{position:fixed;inset:0;z-index:5;background:var(--plum);color:var(--white);display:grid;grid-template-rows:auto auto 1fr auto;gap:22px;overflow:auto}
-#talk .round{background:var(--plum2)}
-#mode{font-weight:600}
+#talk{position:fixed;inset:0;z-index:5;background:var(--plum);color:var(--white);display:flex;flex-direction:column;gap:22px;overflow:auto}
+#talk[hidden]{display:none}
+#answer,#won{flex:1}
+#talk[data-mode=typing] #answer{display:none}
+#talk .bar{margin-bottom:-12px}
+#mode{font-weight:600;font-size:1.0625rem;color:var(--marker)}
+#mode:empty{display:none}
+#needsNote{color:var(--soft);margin-top:3px}
+#needsNote:empty{display:none}
+#score{font-weight:600}
 .q{display:grid;gap:12px}
 #asker{display:flex;align-items:center;gap:12px;font-weight:500;color:#ddc8d3}
 #asker:empty{display:none}
@@ -170,7 +213,12 @@ textarea:not(#text){width:100%;border:1.5px solid var(--edge);border-radius:14px
 
 /* My proof and Saved */
 .shown{padding:18px 0;border-bottom:1px solid var(--rule);display:grid;gap:10px}
-.shown .said{font-size:1.25rem;line-height:1.55;padding-left:.3em}
+.shown ul{list-style:none;padding:0;display:grid;gap:4px;font-weight:600}
+.shown li{display:flex;gap:8px}
+.shown .from{line-height:1.6}
+.shown mark{margin:0}
+#proofTab h3{margin-top:26px}
+#proofTab>.link{margin-top:14px}
 .empty{display:grid;gap:14px;justify-items:start;padding:14px 0}
 .stage{font-weight:600;font-size:.9375rem;margin-top:5px;display:flex;gap:6px;align-items:center}
 .stage svg{width:18px;height:18px}
@@ -182,32 +230,52 @@ dialog form{display:grid;gap:10px;margin-top:18px}
 /* Phone: one thing at a time. */
 @media (max-width:899px){
   #blank{display:none}
-  body:not([data-view=list]) :is(#voice,#tabs,#side){display:none}
-  #voice{view-transition-name:voice}
+  body:not([data-view=list]) :is(#top,#side){display:none}
+  .hero{view-transition-name:voice}
   #talk{view-transition-name:voice}
 }
 /* Laptop: the list stays beside the job, the way job sites work. */
 @media (min-width:900px){
-  body{display:grid;grid-template:auto auto 1fr/minmax(380px,2fr) 3fr;height:100dvh;max-width:1240px;margin:auto;column-gap:0}
-  #voice{box-shadow:0 0 0 100vmax var(--plum);clip-path:inset(0 -100vmax);grid-column:1/-1;grid-template-columns:1fr minmax(0,1.15fr);padding:14px 24px 26px;align-items:end;gap:10px 40px}
-  .top{grid-column:1/-1}
-  #hello{font-size:2.25rem}
-  body[data-said] #composer{grid-column:1/-1}
-  #voice .status{grid-column:2}
-  #tabs{position:static;grid-area:2/1;border:0;border-bottom:1px solid var(--rule);padding:0 16px}
-  #tabs .n{position:static}
-  #tabs button{flex-direction:row;gap:7px;min-height:56px;font-size:1rem}
-  #side{grid-area:3/1;overflow:auto;padding:16px 24px 40px}
+  body{display:grid;grid-template:auto 1fr/minmax(400px,2fr) 3fr;height:100dvh;max-width:1240px;margin:auto}
+  #top{grid-column:1/-1;padding:12px 24px;gap:32px;box-shadow:0 0 0 100vmax var(--plum);clip-path:inset(0 -100vmax)}
+  #tabs{position:static;border:0;background:none;padding:0;gap:6px;margin-right:auto}
+  #tabs button{flex:none;flex-direction:row;gap:8px;min-height:46px;font-size:1rem;color:#ddc8d3;padding:8px 14px;border-radius:12px}
+  #tabs button[aria-current]{color:var(--white);background:var(--plum2)}
+  #tabs button[aria-current] svg{stroke:var(--marker);fill:none}
+  #tabs .n{position:static;background:var(--marker);color:var(--plum)}
+  #side{overflow:auto;padding:20px 24px 40px}
+  .chips{flex-wrap:wrap;overflow:visible}
   .rows>li[data-on]{background:var(--wash);box-shadow:-24px 0 0 var(--wash),24px 0 0 var(--wash)}
-  #pane{grid-area:2/2/4/3;overflow:auto;border-left:1px solid var(--rule);position:relative}
+  #pane{overflow:auto;border-left:1px solid var(--rule)}
   #pane>*{padding:20px 40px 28px;min-height:100%}
-  #talk{position:static}
   #jobBack{display:none}
   #job .bar{justify-content:flex-end;margin-bottom:-66px}
   #job .bar .round{z-index:1}
-  .chips{flex-wrap:wrap;overflow:visible}
-  #blank{display:grid;gap:8px;align-content:center;max-width:30rem;margin:auto}
-  #blank h2{font-size:1.75rem;margin-bottom:10px}
+  #job .steps{display:none}
+  #blank{display:grid;gap:8px;align-content:center;justify-items:center;text-align:center}
+  #blank p{color:var(--soft)}
+  #blank h2{font-size:1.75rem}
+  #talk{padding:28px max(24px,(100vw - 40rem)/2)}
+  #talk[data-mode=typing] .foot,#talk .foot{margin-bottom:8vh}
+  body[data-start]:not([data-view=job],[data-view=ready]) #side{grid-column:1/-1;padding-top:0}
+  body[data-start]:not([data-view=job],[data-view=ready]) #pane{border:0;grid-area:2/1/3/3;pointer-events:none}
+  body[data-start]:not([data-view=job],[data-view=ready]) #blank{display:none}
+  body[data-start] #talk{pointer-events:auto}
+  body[data-start]:not([data-view=job],[data-view=ready]){max-width:none;grid-template-columns:minmax(0,1fr)}
+  body[data-start]:not([data-view=job],[data-view=ready]) #side{padding:0}
+  body[data-start]:not([data-view=job],[data-view=ready]) :is(#top,.hero,.how){padding-inline:max(24px,(100vw - 1240px)/2 + 24px)}
+  #start{margin:0}
+  .hero{padding-block:40px 48px;justify-items:start;gap:18px}
+  .hero h1{font-size:4rem;max-width:12em}
+  .lead{font-size:1.375rem;max-width:32em}
+  #speak{padding:0 44px}
+  .hero .link{justify-self:start}
+  .how{padding-block:36px 48px;gap:24px;justify-items:start}
+  .how ol{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+  .how li{align-items:start;padding:0}
+  .how li>div{align-content:start}
+  .how li:not(:last-child)::before{display:none}
+  .how .wide{width:auto}
 }
 @media (hover:hover){.row:hover .title{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}}
 ::view-transition-group(*){animation-duration:320ms;animation-timing-function:var(--out)}

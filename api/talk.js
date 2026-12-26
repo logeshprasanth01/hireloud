@@ -1,7 +1,7 @@
 // The agent's turn in the conversation: takes in what was said, notes the details, answers, and asks the next thing.
 import { grounded, inventedNumbers } from "../public/proof.js";
 import { IDS, TOPICS, left } from "../public/topics.js";
-import { LANGUAGES, NAMES, decide, inScript, sayPieces, think, translate, written } from "../lib/sarvam.js";
+import { LANGUAGES, decide, inScript, sayPieces, spotLanguage, think, translate, written } from "../lib/sarvam.js";
 import { LINES } from "../lib/lines.js";
 import { handler } from "../lib/http.js";
 import { advert } from "../lib/jobs.js";
@@ -11,8 +11,8 @@ const PLAIN = LINES["en-IN"];
 const KEEP = 0.4, CERTAIN = 0.7;
 // How it answers. People ask a voice about anything, so it answers anything, and is honest when it doesn't know.
 const ANSWER = "If they asked something, answer it first and properly, whatever the subject: work, pay, interviews, a resume, a city, science, history, maths, cooking, a word they don't know, a joke, or anything else. Up to three short spoken sentences, under 45 words in all. The first one is the answer itself, in under 12 words, like 'Usually around 15,000 to 20,000 rupees a month.' or 'India became independent in 1947.' For steps, give them in the right order. A joke is short, clean and kind, and told in full. " +
-  "Use your general knowledge. For pay and prices say 'usually' or 'around'. Only for today's weather, news, scores or prices, say you can't check them live, then tell them what you do know. Don't dodge, and never say you can only talk about jobs. Say no only to something harmful, and don't recite existing poems or songs. ";
-const FACTS = "Facts about you: Hireloud was made by Logesh Prasanth and uses Sarvam AI's voice and language models. It is free, needs no sign-up, reads open jobs from employers' own career pages, keeps their details on their own phone, and people apply on the employer's site. You speak English, Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi and Odia, and you change language whenever they do or ask you to. If they ask for a language you don't speak, say which ones you do. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
+  "Use your general knowledge. For pay and prices say 'usually' or 'around'. Don't dodge, and never say you can only talk about jobs. Say no only to something harmful, and don't recite existing poems or songs. ";
+const FACTS = "Facts about you: You are an AI voice agent, not a person. You can find open jobs, compare them, explain them, help with a resume and interviews, and answer questions about other things. You have no live weather, news or sports scores. Hireloud was made by Logesh Prasanth and uses Sarvam AI's voice and language models. It is free, needs no sign-up, reads open jobs from employers' own career pages, keeps their details on their own phone, and people apply on the employer's site. You speak English, Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi and Odia, and you change language whenever they do or ask you to. If they ask for a language you don't speak, say which ones you do. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
 const sentences = (text) => String(text || "").match(/[^.!?]+(?:[.!?](?=\d)[^.!?]+)*[.!?]+|[^.!?]+$/g) || [];
 // A number nobody gave is dropped when it is about pay, openings or a listed job, unless it is openly an estimate.
 // In an answer about anything else, like history or maths, the number is the answer.
@@ -43,7 +43,11 @@ export default handler(async (body, send) => {
 
   if (!turns.length) return out(jobs.length ? [line("back")] : [line("hello"), line("now")], { know, asked: { ...asked, ...(jobs.length ? {} : { now: 1 }) }, asks: jobs.length ? "" : "now", done: false, work: false });
   const last = turns.findLast((t) => t.who === "person")?.text || "";
-  if (body.typed) language = written(last, language);
+  if (body.typed) {
+    language = written(last, language);
+    const letters = /[a-z]/i.test(last) && !/[\u0900-\u0d7f]/.test(last);
+    if (letters && last.split(/\s+/).length > 2) language = (await spotLanguage(last).catch(() => null)) || language;
+  }
   const about = Object.fromEntries(TOPICS.map(([id, , what]) => [id, what])), justAsked = IDS.includes(body.asks) ? body.asks : "";
 
   // While the 105B model reads the message, Prism checks which topics it really answers. Both must agree.
@@ -58,7 +62,7 @@ export default handler(async (body, send) => {
       } : {}),
       ...Object.fromEntries(TOPICS.map(([id, , what]) => [id, { type: "noul", instructions: `Does the person's reply tell us ${id === "done" ? "any task or activity they do at work" : what}?` }])),
       asks: { type: "noul", instructions: "Is the person asking Hireloud a question of their own?" },
-      change: { type: "noul", instructions: `Is the person asking to speak in a different language, or writing a full sentence in a language other than ${NAMES[language]}?` },
+      change: { type: "noul", instructions: "Is the person asking Hireloud to speak in a certain language, or to change the language?" },
       ...(jobs.length ? { listed: { type: "noul", instructions: "Is the person asking about one of the jobs that were found, like its pay, place, work or what it wants?" } } : {}),
       skip: { type: "noul", instructions: "Is the person refusing to answer, saying they don't know, or asking to skip the question?" },
     },
@@ -74,7 +78,7 @@ export default handler(async (body, send) => {
       "details: what their LATEST message tells you about the topics. It is most likely an answer to just_asked, so use that topic when it fits. value: a short note in English, under 12 words, translated if needed, with no 'I', 'they' or 'wants' at the start, like 'Waiter at a hotel in Jaipur', 'Three years' or 'Jaipur or Delhi'. words: the exact words they used, copied from their latest message in their own language and script. " +
       "corrects: true only if the topic is in already_known and they are now changing it. Leave a topic out if they did not say it. A question they ask is not a detail. Never guess. " +
       "work: true if the latest message says something about work they have done or can do. " +
-      "language: the language you speak from now on. Keep current_language, unless they ask you to speak another one, or their latest message is a full sentence in another one, even in English letters. " +
+      "language: the language you speak from now on. It is current_language, unless they ask you to speak another one. " +
       "asks_me: true if they asked you anything, or asked you to tell, explain or do something. " +
       "stop: true only if they clearly want to end the call, or ask you to find or show their jobs now. " +
       "reply: what you say back, one item for each sentence. english: the sentence in simple spoken English. spoken: the same sentence in the language you chose, in its own script, the way people really talk every day, keeping the English words they normally use, like job, salary and interview. Say every number the same way. Always use the respectful form of 'you', and speak about yourself as a woman, but as a man in Punjabi and Gujarati. If the language is English, spoken is the same as english. " + ANSWER +
@@ -91,19 +95,22 @@ export default handler(async (body, send) => {
       type: "object",
       properties: {
         language: { type: "string", enum: LANGUAGES }, asks_me: { type: "boolean" },
-        reply: { type: "array", items: { type: "object", properties: { english: { type: "string" }, spoken: { type: "string" } }, required: ["english", "spoken"], additionalProperties: false } },
-        details: { type: "array", items: { type: "object", properties: { topic: { type: "string", enum: IDS }, value: { type: "string" }, words: { type: "string" }, corrects: { type: "boolean" } }, required: ["topic", "value", "words", "corrects"], additionalProperties: false } },
+        reply: { type: "array", maxItems: 4, items: { type: "object", properties: { english: { type: "string" }, spoken: { type: "string" } }, required: ["english", "spoken"], additionalProperties: false } },
+        details: { type: "array", maxItems: 6, items: { type: "object", properties: { topic: { type: "string", enum: IDS }, value: { type: "string" }, words: { type: "string" }, corrects: { type: "boolean" } }, required: ["topic", "value", "words", "corrects"], additionalProperties: false } },
         work: { type: "boolean" }, stop: { type: "boolean" },
         ...(jobs.length ? { action: { type: "string", enum: ["none", "search", "open", "save", "end"] }, job: { type: "integer" } } : {}),
       },
       required: ["language", "asks_me", "reply", "details", "work", "stop", ...(jobs.length ? ["action", "job"] : [])],
       additionalProperties: false,
     },
-    maxTokens: 1400,
+    maxTokens: 1000,
   });
-  // If the answer can't be read twice, the call still goes on with the next question.
-  const again = (error) => { if (error.code !== "unreadable_answer") throw error; return ask(); };
-  const turn = await ask().catch(again).catch((error) => { if (error.code !== "unreadable_answer") throw error; return { details: justAsked ? [{ topic: justAsked, value: last, words: last, corrects: false }] : [], work: ["now", "done", "proud"].includes(justAsked), asks_me: false, stop: false, reply: [], language, action: "none", job: 0 }; });
+  // An answer that was cut short still holds its first sentences. With none, the call goes on with the next question.
+  const saved = ({ text = "" }) => {
+    const reply = [...text.matchAll(/"english"\s*:\s*("(?:[^"\\]|\\.)*")\s*,\s*"spoken"\s*:\s*("(?:[^"\\]|\\.)*")/g)].map((m) => ({ english: JSON.parse(m[1]), spoken: JSON.parse(m[2]) }));
+    return { language, asks_me: reply.length > 0 && !/"asks_me"\s*:\s*false/.test(text), reply, details: !reply.length && justAsked ? [{ topic: justAsked, value: last, words: last, corrects: false }] : [], work: ["now", "done", "proud"].includes(justAsked), stop: false, action: "none", job: 0 };
+  };
+  const turn = await ask().catch((error) => { if (error.code !== "unreadable_answer") throw error; return saved(error); });
 
   const checked = await checking, sure = (id) => (checked ? Number(checked[id]?.noul) || 0 : 0.5);
 

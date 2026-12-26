@@ -112,5 +112,5 @@ export default handler(async (body) => {
   const next = jobs.length ? "" : todo[0], first = reply && !inventedNumbers(reply, known).length ? reply : asksMe && sure("asks") >= CERTAIN ? "Sorry, I can't answer that one." : "";
   const question = next && (asked[next] && !asksMe ? EASIER : PLAIN)[next];
   if (next) asked[next]++;
-  return out([first, question || (first ? "" : "Sorry, I didn't catch that. Could you say it again?")].filter(Boolean).join(" "), { know, asked, heard, asks: next, done: false, work: turn.work, ...(body.debug ? { checked } : {}) });
+  return out([first, question || (first ? "" : "Sorry, I didn't catch that. Could you say it again?")].filter(Boolean).join(" "), { know, asked, heard, asks: next, done: false, work: turn.work });
 });

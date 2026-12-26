@@ -82,6 +82,6 @@ export default handler(async (body) => {
   const roles = found.length > 1 || found.some((r) => r.jobs.some((job) => !chosen.some((c) => c.id === job.id))) ? found : [];
   return {
     said, looked: jobs.length, employers, city, roles, weak: good.length < 3,
-    jobs: chosen.map(out), ...(body.debug ? { tried: tryouts.map((r, i) => r.name + ": " + r.jobs.map((j, k) => [j.title.slice(0, 40), score(`m${i}_${k}`).toFixed(2), score(`w${i}_${k}`).toFixed(2)].join(" ")).join("; ")) } : {}),
+    jobs: chosen.map(out),
   };
 });

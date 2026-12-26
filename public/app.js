@@ -1,5 +1,6 @@
 import { ago, count, isOld, nextNeed, proofs } from "/proof.js";
-import { ear, hush, play } from "/ear.js";
+import { ear, hush, play, player } from "/ear.js";
+import { startOrb } from "/orb.js";
 import { TOPICS } from "/topics.js";
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +12,7 @@ const el = (tag, props = {}, ...kids) => {
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const PATHS = {
-  mic: "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3", go: "M12 20V5M5.500 11.500 12 5l6.500 6.500", back: "M15 5l-7 7 7 7", close: "M6 6l12 12M18 6L6 18",
+  down: "M5 15l7-7 7 7", hang: "M3 14.500c0-5 4-7.500 9-7.500s9 2.500 9 7.500c0 1.300-.8 2-2 1.800l-2.500-.5c-.9-.2-1.500-.9-1.500-1.800v-1.700a11 11 0 0 0-6 0V14c0 .9-.6 1.600-1.500 1.800l-2.500.5c-1.200.2-2-.5-2-1.800z", mic: "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3", go: "M12 20V5M5.500 11.500 12 5l6.500 6.500", back: "M15 5l-7 7 7 7", close: "M6 6l12 12M18 6L6 18",
   keep: "M6.500 4h11v16.500L12 16.300 6.500 20.500z", jobs: "M4 8h16v11H4zM9 8V5h6v3", proof: "M4 5h16v11h-9l-5 4v-4H4z", tick: "M4.500 12.500l5 5L19.500 7", box: "M5 5h14v14H5z", dash: "M6 12h12",
   person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500", next: "M9 5l7 7-7 7",
   voice: "M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12", sent: "M4 12l16-8-5 16-3.500-6.500z",
@@ -63,7 +64,7 @@ function show(next, { step = true, name } = {}) {
     document.body.dataset.view = next;
     for (const id of ["job", "ready", "talk", "call"]) $(id).hidden = id !== next;
     $("blank").hidden = next !== "list";
-    document.querySelector("[name=theme-color]").content = live(next) ? "#3b1b27" : "#ffffff";
+    document.querySelector("[name=theme-color]").content = live(next) ? "#1d0b14" : "#ffffff";
     if (!wide.matches) scrollTo(0, next === "list" ? listAt : 0);
     else $("pane").scrollTop = 0;
   };
@@ -350,26 +351,53 @@ let call = null;
 const said = () => call.turns.filter((t) => t.who === "person").at(-1)?.text || "";
 function setCall(state) {
   $("call").dataset.state = state;
-  $("callState").textContent = { opening: "Tap Allow so I can hear you", thinking: "One moment", talking: "Hireloud", listening: call.muted ? "Your microphone is off" : "Your turn, I'm listening", typing: "Your turn" }[state];
+  $("callState").textContent = { opening: "Tap Allow to begin", thinking: call.turns.length ? "Thinking" : "Connecting", talking: "Speaking", listening: call.muted ? "Your microphone is off" : "Listening", typing: "Your turn" }[state];
   drawCallActs();
 }
+// Nine arcs around the gradient, one for each thing it needs to know. They light up as it learns them.
+const arc = (i) => { const at = (deg) => [100 + 94 * Math.sin(deg * Math.PI / 180), 100 - 94 * Math.cos(deg * Math.PI / 180)].map((v) => v.toFixed(2)).join(" "); return `M${at(i * 40 + 4)}A94 94 0 0 1 ${at(i * 40 + 36)}`; };
+// What the screen says while they talk: the topic, and one short line.
+const LINES = { now: "What you do, and where", done: "One normal day at work", proud: "One time it went well", years: "How long you've done it", tools: "What you use every day", want: "The job you want next", place: "A city, or from home", pay: "What you're hoping for", start: "How soon you're free" };
 function drawNotes(fresh = []) {
-  const got = TOPICS.filter(([id]) => call.know[id]), rest = TOPICS.filter(([id]) => !call.know[id]).map(([, label]) => label.toLowerCase());
-  $("callNotes").replaceChildren(...got.map(([id, label]) => el("div", { className: fresh.includes(id) ? "new" : "" }, el("dt", {}, icon("tick"), label), el("dd", { textContent: call.know[id].value }))));
-  $("callLeft").textContent = !rest.length || call.after ? "" : `${got.length ? "Still to ask" : "I'll ask about"}: ${rest.join(", ")}.`;
-  $("callNotes").parentElement.firstChild.hidden = !got.length;
+  const topic = TOPICS.find(([id]) => id === call.asks);
+  $("call").classList.toggle("going", call.turns.some((t) => t.who === "person") || call.after);
+  $("topicName").textContent = topic ? topic[1] : call.after ? "Your jobs" : "";
+  $("topicLine").textContent = topic ? LINES[topic[0]] : call.after ? "Ask me anything" : "";
+  const kind = (id) => (call.know[id] ? `got ${fresh.includes(id) ? "new" : ""}` : id === call.asks ? "now" : "");
+  $("arcs").innerHTML = TOPICS.map(([id], i) => `<path d="${arc(i)}" pathLength="1" class="${kind(id)}"/>`).join("");
 }
 function drawCallActs() {
-  const state = $("call").dataset.state, typing = !$("callTyped").hidden;
-  const enough = call.know.now || call.know.done || call.after;
-  $("callActs").replaceChildren(...[
-    state === "talking" && button("Answer now", () => hush(), "main", "mic"),
-    state === "listening" && !call.muted && button("I'm done", () => endTurn(), "main"),
-    el("div", { className: "two" },
-      ear.stream && button(call.muted ? "Unmute" : "Mute", () => { call.muted = !call.muted; if (state === "listening") { ear.muted = call.muted; setCall("listening"); } }, "", call.muted ? "mic" : "mute"),
-      button(typing ? "Talk instead" : "Type", () => typeCall(!typing), "", typing ? "mic" : "keys"),
-      enough && button(call.after ? "Done" : "Find my jobs", () => finishCall(), "")),
-  ].filter(Boolean));
+  const typing = !$("callTyped").hidden, off = !typing && call.muted;
+  const round = (label, onclick, name, more = "") => el("button", { type: "button", className: `ring ${more}`, title: label, ariaLabel: label, onclick }, icon(name));
+  $("callActs").replaceChildren(
+    typing || !ear.stream ? round("Talk", () => typeCall(false), "mic") : round(off ? "Unmute" : "Mute", () => muteCall(!call.muted), off ? "mute" : "mic", off ? "on" : ""),
+    round("End call", hangUp, "hang", "end"),
+    round("Type", () => typeCall(!typing), "keys", typing ? "on" : ""));
+  $("micPick").hidden = typing || !ear.stream || $("mics").options.length < 2 || call.turns.some((t) => t.who === "person");
+}
+// Hanging up is how people get to their jobs, once it knows what they do.
+function hangUp() {
+  if (call.know.now || call.know.done || call.after) finishCall();
+  else { stopCall(); render("list", false); }
+}
+$("orbTap").onclick = () => { const state = $("call").dataset.state; if (state === "talking") hush(); else if (state === "listening") endTurn(); };
+$("callSend").append(icon("go"));
+document.querySelector(".micIcon").append(icon("mic"));
+$("micPick").append(icon("down"));
+async function listMics() {
+  const all = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === "audioinput" && d.label && !["default", "communications"].includes(d.deviceId));
+  $("mics").replaceChildren(...all.map((d) => el("option", { value: d.deviceId, textContent: d.label, selected: d.deviceId === ear.stream?.getAudioTracks()[0]?.getSettings().deviceId })));
+  drawCallActs();
+}
+$("mics").onchange = async () => {
+  const mine = round, listening = $("call").dataset.state === "listening";
+  ear.close();
+  ear.device = $("mics").value;
+  try { await ear.open(callPiece); if (mine === round && listening) hearTurn(); } catch (error) { $("callStatus").textContent = problem(error); }
+};
+function muteCall(on) {
+  call.muted = on;
+  if ($("call").dataset.state === "listening") { ear.muted = on; setCall("listening"); } else drawCallActs();
 }
 async function startCall(after = false) {
   const mine = ++round;
@@ -380,23 +408,30 @@ async function startCall(after = false) {
   drawNotes();
   setCall("opening");
   tick(mine);
-  requestAnimationFrame(drawLine);
-  try { await ear.open(callPiece); }
+  voice = null;
+  startOrb($("callOrb"), () => { const state = $("call").dataset.state; return { level: state === "talking" ? spoken() : state === "listening" ? ear.level : 0, yours: state === "listening" || state === "typing", busy: state === "thinking" }; }, () => view === "call");
+  try { await ear.open(callPiece); listMics(); }
   catch (error) { if (mine !== round) return; typeCall(true, true); $("callStatus").textContent = problem(error); }
   if (mine === round) agentTurn();
 }
 function tick(mine) {
   if (mine !== round || view !== "call") return;
   const s = Math.floor((Date.now() - call.at) / 1000);
-  $("clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  $("clock").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   setTimeout(() => tick(mine), 1000);
 }
-let line = 0;
-function drawLine() {
-  if (view !== "call") return;
-  line += (($("call").dataset.state === "listening" ? ear.level : 0) - line) * 0.2;
-  $("callLine").style.transform = `scaleX(${(0.06 + line * 0.94).toFixed(3)})`;
-  requestAnimationFrame(drawLine);
+// How loud the agent is right now, read from the sound that is playing.
+const spoken = () => voice?.[Math.floor(player.currentTime * 20)] || 0;
+let voice = null;
+async function readVoice(audio) {
+  voice = null;
+  try {
+    const sound = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(Uint8Array.from(atob(audio), (c) => c.charCodeAt(0)).buffer);
+    const data = sound.getChannelData(0), step = Math.floor(sound.sampleRate / 20), loud = [];
+    for (let i = 0; i < data.length; i += step) { let sum = 0; for (let k = i; k < Math.min(i + step, data.length); k++) sum += data[k] ** 2; loud.push(Math.sqrt(sum / step)); }
+    const top = Math.max(...loud, 0.01);
+    voice = loud.map((v) => v / top);
+  } catch { /* the words are still on the screen */ }
 }
 async function agentTurn() {
   const mine = round, now = call;
@@ -418,6 +453,9 @@ async function agentTurn() {
   if (out.work && said()) now.work.push(said());
   now.turns.push({ who: "agent", text: out.say });
   $("callSay").textContent = out.say;
+  $("callSay").classList.toggle("long", out.say.length > 120);
+  $("callSay").scrollTop = 0;
+  if (out.audio) readVoice(out.audio);
   $("callYou").textContent = "";
   drawNotes(out.heard);
   setCall("talking");
@@ -438,8 +476,8 @@ async function hearTurn() {
   setCall("listening");
   const since = Date.now();
   while (mine === round && turn === now.turns.length && $("call").dataset.state === "listening") {
-    if (ear.spoken && ear.quiet >= 1800) return endTurn();
-    if (!ear.spoken && !now.muted && Date.now() - since > 14000) $("callStatus").textContent = "Take your time. If I can't hear you, tap Type.";
+    if (ear.spoken && ear.quiet >= 1600) return endTurn();
+    if (!ear.spoken && !now.muted && Date.now() - since > 14000) $("callStatus").textContent = "Take your time. If I can't hear you, use the keyboard.";
     await wait(80);
   }
 }
@@ -462,7 +500,7 @@ async function endTurn() {
   await now.piece;
   if (mine !== round) return;
   const text = now.parts.join(" ").trim();
-  if (text.length < 2) { $("callStatus").textContent = "I didn't catch that. Say it again, or tap Type."; return yourTurn(); }
+  if (text.length < 2) { $("callStatus").textContent = "I didn't catch that. Say it again, or use the keyboard."; return yourTurn(); }
   now.turns.push({ who: "person", text });
   agentTurn();
 }
@@ -482,8 +520,7 @@ $("callTyped").onsubmit = (event) => {
   call.turns.push({ who: "person", text });
   agentTurn();
 };
-$("hang").append(icon("close"), "End");
-$("hang").onclick = () => { stopCall(); render("list", false); };
+$("callText").onkeydown = (event) => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); $("callTyped").requestSubmit(); } };
 function stopCall() { round++; hush(); ear.close(); }
 // Only what they said about their work is used to match. Their other details steer where to look.
 function finishCall() {
@@ -584,7 +621,6 @@ async function talkAbout({ question, hint, button: text, onDone, audio, job, can
   const mine = ++round, back = view === "talk" ? talk.from : view;
   talk = { said: [], writing: Promise.resolve(), onDone, text, language: me.language, from: back, cannot };
   $("asker").replaceChildren(...(job ? [logo(job.company), el("span", { textContent: `${job.company} wants to know` })] : []));
-  $("talkSteps").hidden = !first;
   $("question").textContent = question;
   $("credit").hidden = $("won").hidden = $("typed").hidden = true;
   $("answer").hidden = $("words").hidden = false;
@@ -592,13 +628,13 @@ async function talkAbout({ question, hint, button: text, onDone, audio, job, can
   $("words").textContent = $("talkStatus").textContent = "";
   $("words").dataset.hint = hint || "Answer out loud, in your own words. They will show here.";
   if (view !== "talk") show("talk");
-  requestAnimationFrame(drawSwipe);
+  startOrb($("talkOrb"), () => { const mode = $("talk").dataset.mode; return { level: mode === "asking" ? spoken() : mode === "listening" ? ear.level : 0, yours: mode === "listening" || mode === "typing" || mode === "won", busy: mode === "thinking" || mode === "waiting" }; }, () => view === "talk");
   drawActs();
   if (type) { setMode("typing"); return typing(true); }
   setMode("waiting");
   try { await ear.open(caption); if (mine === round && audio) setMode("asking"); } catch (error) { if (mine === round) { typing(true); $("talkStatus").textContent = problem(error); } }
   if (mine !== round) return;
-  if (audio) await play(audio);
+  if (audio) { readVoice(audio); await play(audio); }
   if (mine === round) hearAnswer();
 }
 function drawActs() {
@@ -655,14 +691,6 @@ async function finish() {
 function endTalk() { round++; busy = false; hush(); ear.close(); }
 const leaveTalk = () => { endTalk(); render(talk.from, false); };
 $("leave").onclick = leaveTalk;
-
-let stroke = 0; // the marker grows with your voice
-function drawSwipe() {
-  if (view !== "talk") return;
-  stroke += (ear.level - stroke) * 0.2;
-  $("swipe").style.transform = `scaleX(${(0.06 + stroke * 0.94).toFixed(3)})`;
-  requestAnimationFrame(drawSwipe);
-}
 
 async function askNeed(job, need, { status, pressed } = {}) {
   if (pressed) pressed.disabled = true;

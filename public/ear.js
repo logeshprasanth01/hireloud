@@ -20,7 +20,7 @@ export const ear = {
   async open(onSpeech) {
     if (this.stream) return void (this.onSpeech = onSpeech);
     this.onSpeech = onSpeech;
-    try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, ...(this.device ? { deviceId: { exact: this.device } } : {}) } }); }
     catch { throw new Error("mic"); }
     this.context = new (window.AudioContext || window.webkitAudioContext)();
     const analyser = this.context.createAnalyser();

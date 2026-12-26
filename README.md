@@ -4,10 +4,10 @@
 
 A job app you talk to. Live at https://hireloud.vercel.app
 
-Career apps ask for a lot before they give anything: a long form, or a 30-minute call with an AI, and only then a job. Many people leave before that. Hireloud turns it around.
+Job sites make people search, filter and fill in forms, again on every site. Hireloud asks instead: a short talk about your work, then the open jobs that fit it, with the reason next to each one.
 
-1. **Your work.** Tap one button and say what you've done, in any of 11 languages. No form, no sign-up.
-2. **Your jobs.** See real open jobs that fit, each showing what the advert asks for next to what you've already done.
+1. **Your work.** Tap one button and a voice agent talks with you, in any of 11 languages. It asks about your work, what you want next and where, notes the details as you speak, and answers what you ask. About three minutes. No form, no sign-up.
+2. **Your jobs.** After the call, see real open jobs that fit, each showing what the advert asks for next to what you've already done.
    One question appears between the jobs. Answer it out loud, and it counts for every other job on your list too.
 3. **Get ready.** Get your "tell me about yourself" and the questions they'll probably ask, built only from your own words. Then apply on the employer's own page.
 
@@ -18,20 +18,22 @@ Built for the Sarvam Year-End Hackathon, December 2026. Open Initiative track.
 - Reviews of AI career agents describe long first calls that lead to no offers, matches in the wrong field or country, and old listings.
 - Reviews of large job sites describe irrelevant jobs and silence after applying.
 
-So here: one sentence brings you to jobs, every job is read from the employer's own page, its age is shown, and each match shows its proof.
+So here: one short talk brings you to jobs, every job is read from the employer's own page, its age is shown, and each match shows its proof.
 
 ## What each Sarvam model does
 
 | Model | Job |
 | --- | --- |
 | Saaras v4 | Writes down what people say while they are still talking |
-| Sarvam 105B | Works out which jobs to look for, puts adverts into plain words, asks the next question, writes the introduction |
-| Sarvam Prism | Ranks the shortlist, decides what each answer proves, checks one answer against every other job, and checks the introduction for anything that wasn't said |
-| Bulbul v4 Flash | Asks the question out loud |
-| Mayura | Backup wording in the person's language |
+| Sarvam 105B | Runs the call: understands each answer, notes the details, replies to questions. Also works out which jobs to look for, puts adverts into plain words and writes the introduction |
+| Sarvam Prism | Checks every detail the agent notes against what was said, notices when someone asks or skips something. Ranks the shortlist, decides what each answer proves, checks one answer against every other job, and checks the introduction for anything that wasn't said |
+| Bulbul v4 Flash | The agent's voice |
+| Mayura | Puts the agent's replies into everyday spoken language, and notes into English so jobs can be matched |
 
 ## Keeping it honest
 
+- The agent keeps a detail only when two models agree it was said. A question isn't an answer: "Do you have jobs from home?" doesn't set where you want to work.
+- It never promises a job or guesses pay. If a question can't be answered from real facts, it says so.
 - "Roles you could go for" suggests job titles from nearby fields. A role shows only if Sarvam Prism agrees, job by job, that the person could move into it and that it really is that kind of work. If nothing passes, nothing is suggested.
 - Yellow only ever covers words the person really said. No matching words means no tick.
 - When someone says "we did it", it asks which part was theirs before counting it.
@@ -42,9 +44,11 @@ So here: one sentence brings you to jobs, every job is read from the employer's 
 
 ## Where the jobs come from
 
-The public job boards of 54 employers hiring in India (Greenhouse, Lever, Ashby, SmartRecruiters and Workable). Nothing is scraped, and applying always happens on the employer's page.
+The public job boards of 86 employers hiring in India (Greenhouse, Lever, Ashby, SmartRecruiters and Workable). Nothing is scraped, and applying always happens on the employer's page.
 
-**Limits:** these are mostly technology companies, including their sales, support, finance and operations teams. Small shops and government jobs aren't covered yet. A job being open doesn't promise a reply.
+They include shops (H&M), hotels (Accor), support centres (Sutherland, WNS), labs (Eurofins) and technology companies. When an employer posts the same job many times, only the newest is shown.
+
+**Limits:** larger employers only. Small shops, delivery and government jobs aren't covered yet. A job being open doesn't promise a reply.
 
 ## Run it
 

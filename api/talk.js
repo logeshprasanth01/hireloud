@@ -10,7 +10,7 @@ const clean = (text, max) => String(text || "").replace(/\s+/g, " ").trim().slic
 const PLAIN = LINES["en-IN"];
 const KEEP = 0.4, CERTAIN = 0.7;
 // How it answers. People ask a voice about anything, so it answers anything, and is honest when it doesn't know.
-const ANSWER = "If they asked something, answer it first and properly, whatever the subject: work, pay, interviews, a resume, a city, science, history, maths, cooking, a word they don't know, a joke, or anything else. Two or three short spoken sentences, under 50 words in all, and the first one gives the answer. " +
+const ANSWER = "If they asked something, answer it first and properly, whatever the subject: work, pay, interviews, a resume, a city, science, history, maths, cooking, a word they don't know, a joke, or anything else. Up to three short spoken sentences, under 45 words in all. The first one is the answer itself, in under 12 words, like 'Usually around 15,000 to 20,000 rupees a month.' or 'India became independent in 1947.' For steps, give them in the right order. A joke is told in full. " +
   "Use your general knowledge. For pay and prices say 'usually' or 'around'. For things that change every day, like weather, news or scores, say you can't check them live, then tell them what you do know. Don't dodge, and never say you can only talk about jobs. Say no only to something harmful, and don't recite existing poems or songs. ";
 const FACTS = "Facts about you: Hireloud was made by Logesh Prasanth and uses Sarvam AI's voice and language models. It is free, needs no sign-up, reads open jobs from employers' own career pages, keeps their details on their own phone, and people apply on the employer's site. You speak English, Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi and Odia, and you change language whenever they do or ask you to. If they ask for a language you don't speak, say which ones you do. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
 const sentences = (text) => String(text || "").match(/[^.!?]+(?:[.!?](?=\d)[^.!?]+)*[.!?]+|[^.!?]+$/g) || [];
@@ -83,8 +83,8 @@ export default handler(async (body, send) => {
           "Anything you say about a listed job must come from its facts or advert. If the advert doesn't say, tell them so and suggest asking the employer. Never read a list of more than three things. Often end with one short, natural question that moves things on, but never one you already asked in this conversation. " +
           "action: 'search' if they want other jobs, another place, another kind of work, or ask you to look again; then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see or apply for a job now. 'save' if they want to keep one. 'end' if they are finished. For open, save and end the reply is one short sentence.  Otherwise 'none'. " +
           "job: the number of the job you are both talking about, or 0. 'The first one' and 'the second one' always mean the jobs with number 1 and number 2, in that order. "
-        : "If they asked nothing, show you understood in under 12 words, using what they said. Never end with a question of your own, because the next question is added after your reply. Don't praise them. " +
-          "You have not looked for jobs yet. If they wonder which jobs there are, say you'll look as soon as you know a little more. If they don't want to answer something, say that's fine. ") +
+        : "The next question is added after your reply by itself, so never ask for or mention their work, their last job or what comes next. If they asked nothing, show you understood in under 12 words, using what they said. Don't praise them. " +
+          "You have not looked for jobs yet. If they ask which jobs they could get, name two or three kinds of work that usually fit someone like them. If they don't want to answer something, say that's fine. ") +
       FACTS,
     user: JSON.stringify({ today: new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full" }), current_language: language, topics: about, already_known: Object.fromEntries(Object.entries(know).map(([k, v]) => [k, v.value])), just_asked: justAsked, ...(jobs.length ? { jobs, talking_about: Number(body.job) || 1 } : {}), conversation: turns.slice(-10), latest_message: last }),
     schema: {
@@ -127,7 +127,7 @@ export default handler(async (body, send) => {
   };
   // "Do you have jobs from home?" is a question, not a wish they have told us.
   const inQuestion = (words) => (last.match(/[^.!?।]+[.!?।]*/g) || []).some((x) => x.includes("?") && x.includes(words));
-  const kept = turn.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
+  const kept = turn.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && !/^(not |no detail|none|n\/a|unknown|unspecified)/i.test(d.value) && all.findIndex((x) => x.value === d.value) === i && sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
   await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
   if (justAsked && !know[justAsked] && sure(justAsked) >= CERTAIN) await note(justAsked, last, last);
   if (justAsked && !know[justAsked]) {
@@ -158,9 +158,11 @@ export default handler(async (body, send) => {
 
   // What it says back holds no question of its own. Then comes one clear question.
   const known = `${turns.map((t) => t.text).join(" ")} ${JSON.stringify(know)}`;
-  const waffle = (x) => /^\s*(please|tell me|let.?s|it can be|it could be|take yesterday)\b/i.test(x) || /after (this|the) call|noted|keep that in mind|once (we|i)\b|almost done|\bi('ll| will| can)\b.*\b(look|find|search|show|keep)\b/i.test(x);
+  const waffle = (x) => (asksMe ? /^\s*((now|so|okay|anyway),? )?(please )?(tell me|could you tell|don.t worry)\b|your (current|last) (job|work)/i : /^\s*(please|tell me|let.?s|it can be|it could be|take yesterday)\b|after (this|the) call|noted|keep that in mind|once (we|i)\b|almost done|\bi('ll| will| can)\b.*\b(look|find|search|show|keep)\b/i).test(x);
   const before = (r) => r.english.length > 25 && turns.some((t) => t.who === "agent" && (t.text.includes(r.text) || t.text.includes(r.english)));
-  const reply = parts.filter((r) => !r.english.includes("?") && honest(r.english, known, asksMe, asksMe) && !before(r) && !waffle(asksMe ? r.english.replace(/^\s*(please|tell me|let.?s|it can be|it could be)\b/i, "") : r.english)).slice(0, asksMe ? 4 : 1); // asked nothing, one sentence is enough
+  // A joke may hold a question. A question at the very end would compete with the next one.
+  const mine = (r, i) => !r.english.includes("?") || (asksMe && i < parts.length - 1);
+  const reply = parts.filter((r, i) => mine(r, i) && honest(r.english, known, asksMe, asksMe) && !before(r) && !waffle(r.english)).slice(0, asksMe ? 4 : 1); // asked nothing, one sentence is enough
   const next = todo[0], first = reply.length ? reply : asksMe ? [{ english: "I'm not sure about that, so I won't guess." }] : [];
   // A side question doesn't use up its own question. Asked again, the wording changes so it doesn't sound like a machine.
   const repeated = next && asked[next] > 0;

@@ -6,7 +6,15 @@ const run = (fn, body) => new Promise((done) => { const t = Date.now(), lines = 
 export default async (req, res) => {
   if (req.query?.k !== "c4e19b7720ad") return res.status(404).end();
   const out = {};
-  if (req.query.w === "ask") {
+  if (req.query.w === "jobs") {
+    const { default: browse } = await import("./browse.js"); const p = await run(browse, {}); void p;
+    const { default: match } = await import("./match.js"), { default: job } = await import("./job.js");
+    const said = "I am a waiter at a hotel in Jaipur. I take orders and serve food to guests.", m = await run(match, { text: said, language: "en-IN", city: "", wants: { want: "Restaurant work", place: "Delhi", years: "4 years" }, skip: [] });
+    const jobs = await Promise.all((m.jobs || []).slice(0, 4).map(async (j) => { const r = await run(job, { id: j.id, facts: [said], language: "en-IN" }); return { id: j.id, about: r.about, title: j.title, company: j.company, place: j.city, needs: r.needs?.map(({ need, state }) => ({ need, state })) }; }));
+    out.jobs = [m.first, jobs.map((j) => j.title + ", " + j.company + ", " + j.place)];
+    const turns = [{ who: "agent", text: "I found " + jobs.length + " jobs. The closest is " + jobs[0]?.title + "." }]; let language = "en-IN";
+    for (const q of JSON.parse(req.query.q)) { turns.push({ who: "person", text: q }); const a = await run(talk, { language, turns, know: { now: { value: "Waiter", words: "waiter" }, place: { value: "Delhi", words: "Delhi" } }, asked: {}, asks: "", job: 1, jobs, typed: true }); language = a.language; turns.push({ who: "agent", text: a.say }); out[q] = [a.first, a.ms, a.language, a.action, a.job, a.say, a.english]; }
+  } else if (req.query.w === "ask") {
     const language = req.query.lang || "en-IN", typed = true;
     for (const q of JSON.parse(req.query.q)) {
       const turns = [{ who: "agent", text: LINES[language].hello + " " + LINES[language].now }, { who: "person", text: q }];

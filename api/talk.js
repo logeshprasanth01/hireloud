@@ -24,7 +24,7 @@ const HELLO_JOBS = "I'm back. Ask me anything about these jobs, or tell me what 
 // How it answers. People ask a voice about anything, so it answers anything, and is honest when it doesn't know.
 const ANSWER = "If they asked something, answer it first and properly, whatever the subject: work, pay, interviews, a resume, a city, a word they don't know, or anything else a helpful person could answer. Two or three short spoken sentences, under 55 words. " +
   "Use your general knowledge. Say 'usually' or 'around' when it varies, and say you're not sure when you aren't. Don't dodge, don't say you can only talk about jobs. Say no only to something harmful, and don't recite poems or songs. ";
-const FACTS = "Facts about you: Hireloud is free, needs no sign-up, reads open jobs from employers' own career pages, keeps their details on their own phone, and people apply on the employer's site. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
+const FACTS = "Facts about you: Hireloud is free, needs no sign-up, reads open jobs from employers' own career pages, keeps their details on their own phone, and people apply on the employer's site. It works in English and ten Indian languages, chosen at the top of the screen before the call. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
 const sentences = (text) => String(text || "").match(/[^.!?]+(?:[.!?](?=\d)[^.!?]+)*[.!?]+|[^.!?]+$/g) || [];
 // A sentence with a number nobody gave is dropped, unless it is openly an estimate in answer to their question.
 const honest = (text, known, asked = true) => sentences(clean(text, 620)).filter((x) => !inventedNumbers(x, known).length || (asked && /\b(about|around|roughly|usually|often|typically|generally|most|many|can be|may|might|between|depends?)\b/i.test(x))).join("").trim();
@@ -90,7 +90,7 @@ export default handler(async (body) => {
       "reply: what you say back, in simple spoken English. " + ANSWER +
       (jobs.length
         ? "You have already found the jobs in the list, and you are talking them through. Help them choose: compare jobs, explain what one is like, say how they fit, how to apply, what the interview may ask. " +
-          "Anything you say about a listed job must come from its facts or advert. If the advert doesn't say, tell them so and suggest asking the employer. Never read a list of more than three things. End with one short, natural question that moves things on. " +
+          "Anything you say about a listed job must come from its facts or advert. If the advert doesn't say, tell them so and suggest asking the employer. Never read a list of more than three things. Often end with one short, natural question that moves things on, but never one you already asked in this conversation. " +
           "action: 'search' if they want other jobs, another place, another kind of work, or ask you to look again; then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see or apply for a job now. 'save' if they want to keep one. 'end' if they are finished. Otherwise 'none'. " +
           "job: the number of the job you are both talking about, or 0. "
         : "If they asked nothing, show you understood in under 12 words, using what they said. Never end with a question of your own, because the next question is added after your reply. Don't praise them. " +
@@ -118,7 +118,8 @@ export default handler(async (body) => {
   // A detail is kept only if Prism agrees it was said. The note is always in English, so jobs can be matched to it.
   const asksMe = turn.asks_me || sure("asks") >= CERTAIN || /[?？]\s*$/.test(last);
   // Moving someone off the call, or searching again, needs both models to agree.
-  const action = !jobs.length ? "" : turn.action !== "none" && sure(turn.action) >= KEEP ? turn.action : sure("search") >= 0.85 ? "search" : sure("end") >= 0.9 ? "end" : "none";
+  const asking = turn.reply.includes("?"); // it answered and asked something back, so nothing new was agreed yet
+  const action = !jobs.length ? "" : asking && (turn.action === "search" || turn.action === "none") ? "none" : turn.action !== "none" && sure(turn.action) >= KEEP ? turn.action : sure("search") >= 0.85 ? "search" : sure("end") >= 0.9 ? "end" : "none";
   const heard = [], local = (text) => /[\u0900-\u0d7f]/.test(text);
   const note = async (id, value, words) => {
     let text = clean(value, 160);
@@ -149,7 +150,9 @@ export default handler(async (body) => {
   const known = `${turns.map((t) => t.text).join(" ")} ${JSON.stringify(know)}`;
   const reply = sentences(honest(turn.reply, known, asksMe)).filter((x) => !x.includes("?") && !/^\s*(please|tell me|let.?s|it can be|it could be|take yesterday)\b/i.test(x) && !(x.length > 25 && turns.some((t) => t.who === "agent" && t.text.includes(x.trim()))) && (asksMe || !/after (this|the) call|noted|keep that in mind|\b(show|look|find|search)\b.*\bjobs?\b/i.test(x))).join("").trim();
   const next = todo[0], first = reply || (asksMe ? "I'm not sure about that, so I won't guess." : "");
-  const question = next && (asked[next] && !asksMe ? EASIER : PLAIN)[next];
-  if (next) asked[next]++;
+  // A side question doesn't use up its own question. Asked again, the wording changes so it doesn't sound like a machine.
+  const repeated = next && asked[next] > 0;
+  const question = next && (repeated && Math.floor(turns.length / 2) % 2 ? EASIER : PLAIN)[next];
+  if (next && !(asksMe && next === justAsked)) asked[next]++;
   return out([first, question || (first ? "" : "Sorry, I didn't catch that. Could you say it again?")].filter(Boolean).join(" "), { know, asked, heard, asks: next, done: false, work: turn.work });
 });

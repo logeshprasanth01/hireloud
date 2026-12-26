@@ -62,7 +62,7 @@ export default handler(async (body, send) => {
       } : {}),
       ...Object.fromEntries(TOPICS.map(([id, , what]) => [id, { type: "noul", instructions: `Does the person's reply tell us ${id === "done" ? "any task or activity they do at work" : what}?` }])),
       asks: { type: "noul", instructions: "Is the person asking Hireloud a question of their own?" },
-      change: { type: "noul", instructions: "Is the person asking Hireloud to speak in a certain language, or to change the language?" },
+      change: { type: "noul", instructions: "Is the person asking Hireloud to speak in a certain language, to change the language, or whether it can speak one?" },
       ...(jobs.length ? { listed: { type: "noul", instructions: "Is the person asking about one of the jobs that were found, like its pay, place, work or what it wants?" } } : {}),
       skip: { type: "noul", instructions: "Is the person refusing to answer, saying they don't know, or asking to skip the question?" },
     },
@@ -78,7 +78,7 @@ export default handler(async (body, send) => {
       "details: what their LATEST message tells you about the topics. It is most likely an answer to just_asked, so use that topic when it fits. value: a short note in English, under 12 words, translated if needed, with no 'I', 'they' or 'wants' at the start, like 'Waiter at a hotel in Jaipur', 'Three years' or 'Jaipur or Delhi'. words: the exact words they used, copied from their latest message in their own language and script. " +
       "corrects: true only if the topic is in already_known and they are now changing it. Leave a topic out if they did not say it. A question they ask is not a detail. Never guess. " +
       "work: true if the latest message says something about work they have done or can do. " +
-      "language: the language you speak from now on. It is current_language, unless they ask you to speak another one. " +
+      "language: the language you speak from now on. It is current_language, unless they ask for another one. 'Can you speak Malayalam?' or 'Hindi please' means you change to it now. " +
       "asks_me: true if they asked you anything, or asked you to tell, explain or do something. " +
       "stop: true only if they clearly want to end the call, or ask you to find or show their jobs now. " +
       "reply: what you say back, one item for each sentence. english: the sentence in simple spoken English. spoken: the same sentence in the language you chose, in its own script, the way people really talk every day, keeping the English words they normally use, like job, salary and interview. Say every number the same way. Always use the respectful form of 'you', and speak about yourself as a woman, but as a man in Punjabi and Gujarati. If the language is English, spoken is the same as english. " + ANSWER +
@@ -116,7 +116,6 @@ export default handler(async (body, send) => {
 
   if (turn.language !== language && sure("change") >= 0.5) language = turn.language;
   // Each sentence in the language of the call. One that came back in the wrong letters is put right.
-  if (body.debug) console.log(JSON.stringify(turn));
   const parts = (turn.reply || []).slice(0, 5).map((r) => ({ english: clean(r.english, 320), text: clean(language === "en-IN" ? r.english : r.spoken, 420) })).filter((r) => r.english);
   const ready = (list) => Promise.all(list.map(async (r) => (language === "en-IN" ? { ...r, text: r.english } : r.fixed || (r.text && inScript(r.text, language)) ? r : { ...r, text: await translate(r.english, language).catch(() => r.english) })));
 

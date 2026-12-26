@@ -28,16 +28,25 @@ So here: one short talk brings you to jobs, every job is read from the employer'
 
 | Model | Job |
 | --- | --- |
-| Saaras v4 | Writes down what people say while they are still talking |
-| Sarvam 105B | Runs the call: understands each answer, notes the details, replies to questions. Also works out which jobs to look for, puts adverts into plain words and writes the introduction |
+| Saaras v4 | Writes down what people say while they are still talking, and notices when they change language, so the call changes with them |
+| Sarvam 105B | Runs the call: understands each answer, notes the details, and replies to any question directly in the person's language. Also works out which jobs to look for, puts adverts into plain words and writes the introduction |
 | Sarvam Prism | Checks every detail the agent notes against what was said, notices when someone asks or skips something. Ranks the shortlist, decides what each answer proves, checks one answer against every other job, and checks the introduction for anything that wasn't said |
 | Bulbul v4 Flash | The agent's voice |
-| Mayura | Puts the agent's replies into everyday spoken language, and notes into English so jobs can be matched |
+| Mayura | Puts job results into everyday spoken language, and notes into English so jobs can be matched |
+
+## Fast enough to feel like a call
+
+- The reply is requested as soon as someone pauses. If they go on talking, it is thrown away and asked for again, so nobody is cut off.
+- The reply is spoken sentence by sentence. The first one plays while the rest is still being made.
+- The questions it always asks are written in all 11 languages beforehand, and their sound is kept after the first time.
+- The job search starts during the last two questions, which don't change it.
+
+In our tests on the live server on 26 December 2026, the first sentence was usually ready 0.6 to 1.5 seconds after a message was sent. Some answers took over 2 seconds.
 
 ## Keeping it honest
 
 - The agent keeps a detail only when two models agree it was said. A question isn't an answer: "Do you have jobs from home?" doesn't set where you want to work.
-- It answers any question, but anything about a listed job comes from its advert. If the advert doesn't say, it tells you. General answers, such as usual pay, are given as estimates.
+- It answers any question, but anything about a listed job comes from its advert. If the advert doesn't say, it tells you. General answers, such as usual pay, are given as estimates. Like any AI, it can still get a general fact wrong.
 - "Roles you could go for" suggests job titles from nearby fields. A role shows only if Sarvam Prism agrees, job by job, that the person could move into it and that it really is that kind of work. If nothing passes, nothing is suggested.
 - Yellow only ever covers words the person really said. No matching words means no tick.
 - When someone says "we did it", it asks which part was theirs before counting it.

@@ -47,6 +47,7 @@ export default handler(async (body) => {
     state: { hireloud_just_asked: justAsked ? PLAIN[justAsked] : "nothing in particular", person_replied: last },
     questions: {
       ...Object.fromEntries(TOPICS.map(([id, , what]) => [id, { type: "noul", instructions: `Does the person's reply tell us ${id === "done" ? "any task or activity they do at work" : what}?` }])),
+      asks: { type: "noul", instructions: "Is the person asking Hireloud a question of their own?" },
       skip: { type: "noul", instructions: "Is the person refusing to answer, saying they don't know, or asking to skip the question?" },
     },
   }).catch(() => null);
@@ -83,6 +84,7 @@ export default handler(async (body) => {
   const checked = await checking, sure = (id) => (checked ? Number(checked[id]?.noul) || 0 : 0.5);
 
   // A detail is kept only if Prism agrees it was said. The note is always in English, so jobs can be matched to it.
+  const asksMe = turn.asks_me || sure("asks") >= CERTAIN || /[?？]\s*$/.test(last);
   const heard = [], local = (text) => /[\u0900-\u0d7f]/.test(text);
   const note = async (id, value, words) => {
     let text = clean(value, 160);
@@ -97,19 +99,18 @@ export default handler(async (body) => {
   await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
   if (justAsked && !know[justAsked] && sure(justAsked) >= CERTAIN) await note(justAsked, last, last);
   if (justAsked && !know[justAsked]) {
-    if (sure("skip") >= CERTAIN) asked[justAsked] = 9;
-    else if (turn.asks_me) asked[justAsked] = Math.max(0, asked[justAsked] - 1); // they asked something first, so the question still stands
+    if (sure("skip") >= CERTAIN && !asksMe) asked[justAsked] = 9; // otherwise it is asked once more
   }
   const people = turns.filter((t) => t.who === "person").length;
   const todo = left(know, asked);
-  const done = turn.stop || (!jobs.length && !turn.asks_me && (!todo.length || people >= 14));
+  const done = turn.stop || (!jobs.length && !asksMe && (!todo.length || people >= 14));
   if (done) return out(jobs.length ? "Okay. Let me take another look." : CLOSE, { know, asked, heard, asks: "", done: true, work: turn.work });
 
   // What it says back must hold no question of its own and no number nobody said. Then comes one clear question.
   const known = `${turns.map((t) => t.text).join(" ")} ${JSON.stringify(jobs)} ${JSON.stringify(know)}`;
-  const reply = (clean(turn.reply, 420).match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).filter((x) => !x.includes("?") && !/^\s*(please|tell me|let.?s|it can be|it could be|take yesterday)\b/i.test(x) && !(x.length > 25 && turns.some((t) => t.who === "agent" && t.text.includes(x.trim()))) && (turn.asks_me || !/after (this|the) call|noted|keep that in mind/i.test(x))).join("").trim();
-  const next = jobs.length ? "" : todo[0], first = reply && !inventedNumbers(reply, known).length ? reply : "";
-  const question = next && (asked[next] ? EASIER : PLAIN)[next];
+  const reply = (clean(turn.reply, 420).match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).filter((x) => !x.includes("?") && !/^\s*(please|tell me|let.?s|it can be|it could be|take yesterday)\b/i.test(x) && !(x.length > 25 && turns.some((t) => t.who === "agent" && t.text.includes(x.trim()))) && (asksMe || !/after (this|the) call|noted|keep that in mind|\b(show|look|find|search)\b.*\bjobs?\b/i.test(x))).join("").trim();
+  const next = jobs.length ? "" : todo[0], first = reply && !inventedNumbers(reply, known).length ? reply : asksMe && sure("asks") >= CERTAIN ? "Sorry, I can't answer that one." : "";
+  const question = next && (asked[next] && !asksMe ? EASIER : PLAIN)[next];
   if (next) asked[next]++;
   return out([first, question || (first ? "" : "Sorry, I didn't catch that. Could you say it again?")].filter(Boolean).join(" "), { know, asked, heard, asks: next, done: false, work: turn.work, ...(body.debug ? { checked } : {}) });
 });

@@ -1,5 +1,5 @@
 // One sentence in, real open jobs out.
-import { CITY_NAMES, near, placesIn, pool, shortlist, titled } from "../lib/jobs.js";
+import { CITY_NAMES, VAGUE, near, placesIn, pool, shortlist, titled } from "../lib/jobs.js";
 import { LANGUAGES, SarvamError, decide, listen, think } from "../lib/sarvam.js";
 import { handler, readAudio } from "../lib/http.js";
 
@@ -8,7 +8,9 @@ const MOVE = 0.6, WORK = 0.42; // measured on 26 December over six kinds of work
 const tidy = (name) => (name[0].toUpperCase() + name.slice(1)).replace(/\b(ux|ui|hr|it|qa|seo|bpo)\b/gi, (w) => w.toUpperCase());
 const readRole = (role) => {
   const name = String(role?.name || "").trim().slice(0, 40), words = (Array.isArray(role?.words) ? role.words : []).map((w) => String(w).slice(0, 40)).slice(0, 3);
-  return name && words.length ? { name: tidy(name), words } : null;
+  // "junior accountant" should also find "Accountant", so each telling word counts on its own. Prism throws out the wrong ones.
+  const each = [name, ...words].flatMap((w) => w.toLowerCase().split(/[^a-z0-9+&]+/)).filter((w) => w.length > 3 && !VAGUE.test(w));
+  return name && words.length ? { name: tidy(name), words: [...new Set([...words, ...each])] } : null;
 };
 
 export default handler(async (body) => {

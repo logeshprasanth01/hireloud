@@ -205,6 +205,7 @@ dialog form{display:grid;gap:10px;margin-top:18px}
   #jobBack{display:none}
   #job .bar{justify-content:flex-end;margin-bottom:-66px}
   #job .bar .round{z-index:1}
+  .chips{flex-wrap:wrap;overflow:visible}
   #blank{display:grid;gap:8px;align-content:center;max-width:30rem;margin:auto}
   #blank h2{font-size:1.75rem;margin-bottom:10px}
 }

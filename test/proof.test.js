@@ -97,7 +97,7 @@ test("one answer is listed once, with every job it counts for", () => {
 
 test("the feed is newest first without one employer filling it", () => {
   const job = (company, days, title = "Sales Associate") => ({ id: company + days, title, company, department: "", city: "Chennai", posted: new Date(Date.now() - days * 864e5).toISOString() });
-  const jobs = [job("A", 0), job("A", 0.1), job("A", 0.2), job("B", 1), job("C", 2), job("D", 2, "UX Designer"), job("E", 0, "Director of Design")];
+  const jobs = [job("A", 0), job("A", 0.1), job("A", 0.2), job("B", 1), job("C", 2), job("D", 2, "UX Designer"), job("E", 0, "Design Lead")];
   assert.deepEqual(feed(jobs).jobs.map((j) => j.company).slice(0, 3), ["A", "B", "C"]);
   assert.equal(feed(jobs, { field: "Design" }).total, 2);
   assert.equal(feed(jobs, { city: "Pune" }).total, 0);

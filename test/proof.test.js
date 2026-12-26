@@ -128,4 +128,5 @@ test("a role only counts jobs whose title really says it", () => {
   const jobs = ["UX Designer", "Builder", "Senior UX Designer", "UX/UI Designers", "Data Analyst"].map((title) => ({ title }));
   assert.deepEqual(titled(jobs, ["ux designer", "ui designer"], 2).map((j) => j.title), ["UX Designer", "UX/UI Designers"]);
   assert.equal(titled(jobs, ["ui"], 2).length, 1);
+  assert.equal(titled([{ title: "Sales Associate" }], ["associate", "warehouse associate"]).length, 0);
 });

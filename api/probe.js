@@ -1,5 +1,5 @@
 // Temporary: measures the real models, then goes.
-import { LANGUAGES, listen, speak, translate } from "../lib/sarvam.js";
+import { LANGUAGES, NAMES, listen, speak, translate } from "../lib/sarvam.js";
 const K = "p7c1e09ad52f4";
 const H = () => ({ "api-subscription-key": process.env.SARVAM_API_KEY, "Content-Type": "application/json" });
 const timed = async (fn) => { const t = Date.now(); try { return { ms: Date.now() - t, v: await fn(), ms: Date.now() - t }; } catch (e) { return { ms: Date.now() - t, error: String(e.code || e.message) }; } };
@@ -19,7 +19,16 @@ async function chat(path, stream) {
 export default async (req, res) => {
   if (req.query?.k !== K) return res.status(404).end();
   const out = {};
-  if (req.query.w === "chat") { for (const p of ["v2/chat/completions", "v1/chat/completions"]) for (const s of [false, true]) out[p + s] = await chat(p, s).catch((e) => String(e)); }
+  if (req.query.w === "lines") {
+    const LIST = JSON.parse(req.query.l || "[]");
+    await Promise.all(LANGUAGES.slice(1).map(async (l) => { out[l] = []; for (const t of LIST) out[l].push((await timed(() => translate(t, l))).v || null); }));
+  } else if (req.query.w === "native") {
+    await Promise.all(LANGUAGES.slice(1).map(async (l) => {
+      const schema = { type: "object", properties: { reply: { type: "array", items: { type: "object", properties: { english: { type: "string" }, spoken: { type: "string" } }, required: ["english", "spoken"], additionalProperties: false } } }, required: ["reply"], additionalProperties: false };
+      const t = Date.now(), r = await fetch("https://api.sarvam.ai/v2/chat/completions", { method: "POST", headers: H(), body: JSON.stringify({ model: "sarvam-105b-conversations", temperature: 0.2, max_tokens: 900, messages: [{ role: "system", content: "You are Hireloud, a friendly voice agent on a phone call in India. reply: your answer, one item per sentence, two or three short sentences. english: the sentence in English. spoken: the same sentence in " + NAMES[l] + ", in its own script, the way people really talk in daily life, keeping the English words they normally use, like job, salary, interview. Speak politely to the person, and avoid bookish words." }, { role: "user", content: req.query.q || "How do I prepare for my interview tomorrow?" }], response_format: { type: "json_schema", json_schema: { name: "a", strict: true, schema } } }) });
+      const j = await r.json(); out[l] = { ms: Date.now() - t, c: j.choices?.[0]?.message?.content };
+    }));
+  } else if (req.query.w === "chat") { for (const p of ["v2/chat/completions", "v1/chat/completions"]) for (const s of [false, true]) out[p + s] = await chat(p, s).catch((e) => String(e)); }
   else await Promise.all(LANGUAGES.map(async (l) => {
     const o = (out[l] = {});
     for (const [k, line] of Object.entries(LINES)) {

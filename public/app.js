@@ -48,6 +48,7 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catc
 const facts = () => [me.said, ...me.answers].filter(Boolean);
 const known = (job) => (me.jobs[job.id] ??= { ...job });
 const fits = () => me.fit.map((id) => me.jobs[id]).filter((j) => j && !j.closed);
+const owns = (name) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
 const place = (job) => [job.remote ? `${job.city}, remote` : job.city, ago(job.posted).toLowerCase()].filter(Boolean).join(", ");
 
 /* ---------- Moving around ---------- */
@@ -618,7 +619,7 @@ function drawJob() {
   $("apply").href = $("apply2").href = job.url;
   $("apply").hidden = Boolean(job.closed);
   $("apply").className = job.needs?.length ? "second" : "main"; // getting ready is the next step, applying is always there
-  $("apply2").textContent = `Apply on ${job.company}'s site`;
+  $("apply2").textContent = `Apply on ${owns(job.company)} site`;
   $("apply").textContent = me.saved[job.id]?.applied ? "Applied" : "Apply now";
   drawSteps();
   keepButton(job, $("save"));
@@ -631,7 +632,7 @@ function drawJob() {
   $("needs").replaceChildren(...(job.closed ? [el("p", { textContent: `${job.company} has taken it down since we last looked.` })]
     : job.text ? [job.trouble !== "no_key" && el("p", { className: "status", textContent: problem(new Error(job.trouble)) }), el("p", { className: "advert", textContent: job.text })].filter(Boolean)
     : job.failed ? [el("p", { textContent: problem(new Error(job.failed)) })]
-    : !job.needs ? [el("p", { className: "note", textContent: `Reading it on ${job.company}'s own page.` })]
+    : !job.needs ? [el("p", { className: "note", textContent: `Reading it on ${owns(job.company)} own page.` })]
     : job.needs.map((n) => needRow(job, n))));
 }
 function needRow(job, n) {

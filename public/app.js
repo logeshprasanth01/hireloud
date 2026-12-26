@@ -357,7 +357,7 @@ function setCall(state) {
 // Nine arcs around the gradient, one for each thing it needs to know. They light up as it learns them.
 const arc = (i) => { const at = (deg) => [100 + 94 * Math.sin(deg * Math.PI / 180), 100 - 94 * Math.cos(deg * Math.PI / 180)].map((v) => v.toFixed(2)).join(" "); return `M${at(i * 40 + 4)}A94 94 0 0 1 ${at(i * 40 + 36)}`; };
 // What the screen says while they talk: the topic, and one short line.
-const LINES = { now: "What you do, and where", done: "One normal day at work", proud: "One time it went well", years: "How long you've done it", tools: "What you use every day", want: "The job you want next", place: "A city, or from home", pay: "What you're hoping for", start: "How soon you're free" };
+const LINES = { now: "What you do, and where", done: "One normal day at work", proud: "One time it went well", years: "How long you've done it", tools: "What you use every day", want: "What you'd like to do next", place: "A city, or from home", pay: "What you're hoping for", start: "How soon you're free" };
 function drawNotes(fresh = []) {
   const topic = TOPICS.find(([id]) => id === call.asks);
   $("call").classList.toggle("going", call.turns.some((t) => t.who === "person") || call.after);

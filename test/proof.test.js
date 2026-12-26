@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ago, grounded, inventedNumbers, isOld, readAnswer, proofs } from "../public/proof.js";
+import { ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
 import { cityOf, plain, shortlist, feed, levelOf } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
 const real = globalThis.fetch;
@@ -63,7 +63,7 @@ test("needs that aren't in the advert are dropped, and no quote means no tick", 
       chat({ about: "Answers calls", needs: [{ need: "Answer customer calls", from_ad: "answer customer calls every day" }, { need: "Speak Tamil", from_ad: "speak Tamil well" }, { need: "Drive a car", from_ad: "valid driving licence" }] }),
       chat({ quotes: [{ id: "n1", quote: "I answered calls" }, { id: "n2", quote: "fluent in Tamil" }] }),
     ],
-    systemone: { answers: { n1: { probabilities: { did: 0.9 } }, n2: { probabilities: { did: 0.9 } } } },
+    systemone: { answers: { n1: { noul: 0.9 }, n2: { noul: 0.9 } } },
   });
   const { data } = await run("job", { id: "gh~groww~12345", facts: ["I answered calls at a clinic"] });
   assert.deepEqual(data.needs.map((n) => [n.need, n.state]), [["Answer customer calls", "did"], ["Speak Tamil", "open"]]);
@@ -111,4 +111,10 @@ test("levels are read from the title", () => {
   assert.equal(level("Senior Account Manager"), "Senior");
   assert.equal(level("Account Manager"), "Some experience");
   assert.equal(level("Product Designer"), "Some experience");
+});
+
+test("a requirement keeps the advert's real sentence, and invented ones are dropped", () => {
+  const ad = "Paytm is hiring.\nHandle calls, emails and chats with customers every day. Must know basic Excel for reports.";
+  assert.equal(fromAdvert("Handle calls, emails, and chats with the customers", ad), "Handle calls, emails and chats with customers every day.");
+  assert.equal(fromAdvert("Lead a team of twenty engineers abroad", ad), "");
 });

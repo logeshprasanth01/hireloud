@@ -7,6 +7,18 @@ export function grounded(quote, source) {
   return q && ` ${flat(source)} `.includes(` ${q} `) ? String(quote).trim() : "";
 }
 
+// The advert's real sentence behind a requirement, even when it was copied with a word or two changed.
+export function fromAdvert(copied, advert) {
+  const exact = grounded(copied, advert);
+  if (exact) return exact;
+  const words = [...new Set(flat(copied).split(" ").filter((w) => w.length > 3))];
+  if (words.length < 3) return "";
+  const best = String(advert).split(/\n+|(?<=[.!?;])\s+/).map((line) => line.trim()).filter((line) => line.length > 12)
+    .map((line) => { const has = new Set(flat(line).split(" ")); return { line, share: words.filter((w) => has.has(w)).length / words.length }; })
+    .sort((a, b) => b.share - a.share)[0];
+  return best?.share >= 0.7 ? best.line.slice(0, 220) : "";
+}
+
 const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, half: 50 };
 const numbers = (text) =>
   String(text || "").replace(/\p{Nd}/gu, (d) => {
@@ -21,7 +33,7 @@ export function inventedNumbers(written, said) {
 
 const chance = (answer, key) => Number(answer?.probabilities?.[key]) || 0;
 export const SURE = 0.7;
-export const isProof = (answer) => chance(answer, "did") >= SURE;
+export const isProof = (answer) => Number(answer?.noul) >= SURE;
 export function readAnswer(main, shared) {
   if (Number(shared?.noul) >= 0.65) return "shared"; // "we did it" still needs one more question
   if (chance(main, "did") >= SURE) return "did";

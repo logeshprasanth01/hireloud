@@ -151,7 +151,7 @@ test("practice marks the parts they got across, in their own words", () => {
 });
 
 test("the interview script leaves out what was said to the app, and gives no answer for a gap", async () => {
-  const chats = [{ sentences: [{ english: "I sell clothes in a store in Pune." }, { english: "Can you find me store jobs in Mumbai instead?" }, { english: "I help customers find sizes." }] }, { questions: [{ id: "n1", ask: "How do you help customers?" }, { id: "n2", ask: "Can you use Excel?" }] }, { answers: [{ id: "n1", english: "I help customers find sizes." }, { id: "n2", english: "I use Excel." }] }];
+  const chats = [{ questions: [{ id: "n1", ask: "How do you help customers?" }, { id: "n2", ask: "Can you use Excel?" }] }, { sentences: [{ english: "I sell clothes in a store in Pune." }, { english: "Can you find me store jobs in Mumbai instead?" }, { english: "I help customers find sizes." }] }, { answers: [{ id: "n1", english: "I help customers find sizes." }, { id: "n2", english: "I use Excel." }] }];
   fake({ "chat/completions": chats.map(chat), systemone: { answers: {} } });
   const { data } = await run("ready", { title: "Sales Advisor", company: "H&M", language: "en-IN", facts: ["I sell clothes in a store in Pune and help customers find sizes. Can you find me store jobs in Mumbai instead"], needs: [{ id: "n1", need: "Help customers", state: "did", proof: "help customers find sizes" }, { id: "n2", need: "Know Excel", state: "open" }] });
   assert.equal(data.pitch, "I sell clothes in a store in Pune. I help customers find sizes.");

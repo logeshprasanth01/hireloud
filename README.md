@@ -63,4 +63,6 @@ Its screens were planned after studying job apps on Mobbin and the App Store: lo
 
 Employer names and icons belong to those employers and only show whose job it is. Hireloud isn't connected to them.
 
-Fonts: Funnel Display and Anek, both under the SIL Open Font License.
+Fonts: Hanken Grotesk, Newsreader and Anek, all under the SIL Open Font License. Sans is Hireloud talking; serif on yellow is always the person's own words.
+
+Photos on the home page are AI-generated. The matches shown there are real results from sample answers.

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const types = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css",
-  ".woff2": "font/woff2", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json",
+  ".woff2": "font/woff2", ".svg": "image/svg+xml", ".webp": "image/webp", ".webmanifest": "application/manifest+json",
 };
 const routes = {};
 for (const name of ["browse", "logo", "match", "job", "ask", "answer", "ready", "hear", "say"]) routes[`/api/${name}`] = (await import(`./api/${name}.js`)).default;
@@ -35,7 +35,7 @@ const server = http.createServer(async (req, res) => {
     }
     return routes[pathname](req, res);
   }
-  const file = normalize(join(root, pathname === "/" ? "index.html" : pathname));
+  const file = normalize(join(root, pathname === "/" ? "index.html" : pathname === "/app" ? "app.html" : pathname));
   if (!file.startsWith(root)) return res.status(404).end();
   try {
     res.setHeader("Content-Type", types[extname(file)] || "application/octet-stream");

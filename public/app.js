@@ -1,5 +1,5 @@
-import { ago, count, isOld, nextNeed, proofs } from "./proof.js";
-import { ear, hush, play } from "./ear.js";
+import { ago, count, isOld, nextNeed, proofs } from "/proof.js";
+import { ear, hush, play } from "/ear.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -61,7 +61,7 @@ function show(next, { step = true, name } = {}) {
     document.body.dataset.view = next;
     for (const id of ["job", "ready", "talk"]) $(id).hidden = id !== next;
     $("blank").hidden = next !== "list";
-    document.querySelector("[name=theme-color]").content = ["list", "talk"].includes(next) ? "#2c0b1e" : "#ffffff";
+    document.querySelector("[name=theme-color]").content = next === "talk" ? "#3b1b27" : "#ffffff";
     if (!wide.matches) scrollTo(0, next === "list" ? listAt : 0);
     else $("pane").scrollTop = 0;
   };
@@ -285,7 +285,7 @@ let searching = false;
 async function search(text) {
   if (searching) return;
   if (text.length < 6) { $("talkStatus").textContent = ERRORS.not_heard; return void drawActs(); }
-  const before = { said: me.said, fit: me.fit }, stay = view === "talk" && talk.from === "job" ? current : null;
+  const before = { said: me.said, fit: me.fit }, stay = !me.said && view === "talk" && talk.from === "job" ? current : null;
   if (view === "talk") endTalk();
   searching = true;
   $("fitStatus").textContent = "";
@@ -462,7 +462,7 @@ let stroke = 0; // the marker grows with your voice
 function drawSwipe() {
   if (view !== "talk") return;
   stroke += (ear.level - stroke) * 0.2;
-  $("swipe").style.transform = `rotate(-1.2deg) scaleX(${(0.12 + stroke * 0.88).toFixed(3)})`;
+  $("swipe").style.transform = `scaleX(${(0.06 + stroke * 0.94).toFixed(3)})`;
   requestAnimationFrame(drawSwipe);
 }
 
@@ -593,6 +593,16 @@ function drawSaved() {
 
 /* ---------- Start ---------- */
 
+const ask = new URLSearchParams(location.search);
+if (LANGUAGES[ask.get("lang")]) { me.language = $("language").value = ask.get("lang"); keep(); }
+if (ask.get("tab") === "jobs") document.body.dataset.tab = "jobs";
+if (ask.size) history.replaceState({ view: "list" }, "", location.pathname); // a refresh shouldn't start over
 drawTab();
 browse();
 readAdverts();
+if (ask.has("talk")) tellMe();
+try { // a job picked on the home page
+  const picked = JSON.parse(sessionStorage.getItem("hireloud-job"));
+  sessionStorage.removeItem("hireloud-job");
+  if (picked && ask.has("job")) openJob(me.jobs[picked.id] ?? picked);
+} catch { /* the list is there anyway */ }

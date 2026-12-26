@@ -3,6 +3,24 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
-  "regions": ["bom1"],
-  "functions": { "api/*.js": { "maxDuration": 60 } }
+  "regions": [
+    "bom1"
+  ],
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 60
+    }
+  },
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/(fonts|img)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    }
+  ]
 }

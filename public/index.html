@@ -4,117 +4,104 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hireloud: find a job by talking about your work</title>
-<meta name="description" content="Real open jobs in India, matched to what you've really done. Say it out loud, in your own language.">
-<meta name="theme-color" content="#2c0b1e">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="fonts/funnel.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="style.css">
+<meta name="description" content="Say what you've done, out loud, in your own language. Hireloud finds open jobs in India that want it, and gets you ready for the interview.">
+<meta property="og:title" content="Hireloud: say what you do, see where it fits">
+<meta property="og:description" content="Find open jobs in India by talking about your work, in 11 languages.">
+<meta property="og:image" content="https://hireloud.vercel.app/img/share.jpg">
+<meta property="og:url" content="https://hireloud.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3b1b27">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/home.css">
 </head>
-<body data-view="list" data-tab="for">
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<section class="hero">
+  <picture><source media="(max-width:899px)" srcset="/img/hero-phone.webp"><img src="/img/hero.webp" width="1920" height="1080" alt="A woman in an ivory shirt, mid-sentence, talking to someone out of frame" fetchpriority="high"></picture>
+  <header>
+    <a class="logo" href="/" aria-label="Hireloud home"><svg viewBox="8 8 48 54" aria-hidden="true"><path d="M20 9h24a11 11 0 0 1 11 11v20a11 11 0 0 1-11 11H27L12.200 60.200C10.800 61.100 9 60.200 9 58.500V20A11 11 0 0 1 20 9z" fill="#f4c84a"/><path d="M24.500 18.500v23M24.500 34c0-5 3-7.500 7.300-7.500s7.200 2.500 7.200 7.500v7.500" fill="none" stroke="#3b1b27" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>hireloud</a>
+    <nav aria-label="Main"><a href="#how">How it works</a><a href="#open">Open jobs</a><a href="#languages">Languages</a></nav>
+    <a class="go" href="/app">Open the app</a>
+  </header>
+  <main id="main">
+    <h1>Say what you do. <span>See where it fits.</span></h1>
+    <p>Talk about your work in your own language. Hireloud finds open jobs in India that want what you've already done, and gets you ready for the interview.</p>
+    <div class="do"><a class="main" id="cta" href="/app?talk"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Start talking</span></a><a class="plain" href="#open">See open jobs</a></div>
+  </main>
+</section>
 
-<header id="top">
-  <a class="logo" href="/" aria-label="Hireloud home"><svg viewBox="8 8 48 54" aria-hidden="true"><path d="M20 9h24a11 11 0 0 1 11 11v20a11 11 0 0 1-11 11H27L12.200 60.200C10.800 61.100 9 60.200 9 58.500V20A11 11 0 0 1 20 9z" fill="#ffd94a"/><path d="M24.500 18.500v23M24.500 34c0-5 3-7.500 7.300-7.500s7.200 2.500 7.200 7.500v7.500" fill="none" stroke="#2c0b1e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>hireloud</a>
-  <nav id="tabs" aria-label="Main">
-    <button type="button" data-tab="for"></button><button type="button" data-tab="jobs"></button><button type="button" data-tab="proof"></button><button type="button" data-tab="saved"></button>
-  </nav>
-  <label class="lang"><span class="hide">Language</span><select id="language"></select></label>
-</header>
-
-<main id="side">
-  <section id="forTab">
-    <div id="start">
-      <div class="hero">
-        <h1>Find a job by talking about your work</h1>
-        <p class="lead">Tell us what you've done. We'll show you open jobs that fit, and get you ready for the interview.</p>
-        <button type="button" id="speak"></button>
-        <button type="button" class="link" id="type">Type instead</button>
-        <p class="status" id="startStatus" role="status"></p>
+<section class="wrap cases" aria-labelledby="casesTitle">
+  <div class="top"><h2 id="casesTitle">Two sentences are enough to find a match</h2>
+  <div class="tabs" role="tablist" aria-label="Examples"><button type="button" role="tab" id="tab-developer" aria-controls="case-developer" aria-selected="true">Java developer</button><button type="button" role="tab" id="tab-designer" aria-controls="case-designer" aria-selected="false" tabindex=-1>Graphic designer</button><button type="button" role="tab" id="tab-support" aria-controls="case-support" aria-selected="false" tabindex=-1>Customer support</button></div></div>
+  <div class="case" role="tabpanel" id="case-developer" aria-labelledby="tab-developer">
+      <img src="/img/developer.webp" width="800" height="1000" alt="A man in an olive shirt, explaining with both hands" loading="lazy">
+      <div class="match">
+        <blockquote>“<mark>I have built payment services in Java for three years. I write the APIs</mark>, <mark>fix problems in production</mark> and review other people's code.”</blockquote>
+        <div class="card">
+          <div class="cardhead"><span class="tile" data-logo="Apna" aria-hidden="true">A</span><div><h3>Full Stack Software Developer</h3><p>Apna, Bengaluru</p></div></div>
+          <p class="strokes"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><span>2 of 5 things they want</span></p>
+          <ul><li class="yes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg><div><p>Design and implement RESTful APIs and backend services</p><p class=q><mark>I have built payment services in Java for three years. I write the APIs</mark></p></div></li><li class="yes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg><div><p>Debug and optimise application performance</p><p class=q><mark>fix problems in production</mark></p></div></li><li class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><div><p>Build scalable web applications using ReactJS</p></div></li><li class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><div><p>Write clean, maintainable and well tested code</p></div></li><li class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><div><p>Work with product managers, designers and QA teams</p></div></li></ul>
+        </div>
       </div>
-      <div class="how">
-        <h2>How it works</h2>
-        <ol>
-          <li><b>1</b><div><h3>Say what you've done</h3><p>One or two sentences, in your own language.</p><p class="bubble">“I answer customer calls at a bank.”</p></div></li>
-          <li><b>2</b><div><h3>See jobs that fit you</h3><p>Real open jobs. Yellow shows what you've already done.</p><div class="eg"><span id="egLogo"></span><p><strong>Customer Support Associate</strong><mark>answer customer calls</mark></p></div></div></li>
-          <li><b>3</b><div><h3>Get ready, then apply</h3><p>Hear a good answer to “Tell me about yourself”, made from your own words. Then apply on the company's site.</p></div></li>
-        </ol>
-        <p class="note">Free, with no sign-up. Your answers stay on this phone.</p>
-        <button type="button" class="second wide" id="look">Just looking? See all jobs</button>
+    </div><div class="case" role="tabpanel" id="case-designer" aria-labelledby="tab-designer" hidden>
+      <img src="/img/designer.webp" width="800" height="1000" alt="A woman in a green kurta and round glasses, talking" loading="lazy">
+      <div class="match">
+        <blockquote>“<mark>I design posters, reels and brand identities</mark> <mark>in Photoshop, Illustrator and After Effects for small businesses</mark>.”</blockquote>
+        <div class="card">
+          <div class="cardhead"><span class="tile" data-logo="Paytm" aria-hidden="true">P</span><div><h3>Graphic Designer</h3><p>Paytm, Delhi NCR</p></div></div>
+          <p class="strokes"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><span>2 of 5 things they want</span></p>
+          <ul><li class="yes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg><div><p>Know branding, typography, layout, colour theory and visual storytelling</p><p class=q><mark>I design posters, reels and brand identities</mark></p></div></li><li class="yes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg><div><p>Design for both digital campaigns and offline print</p><p class=q><mark>in Photoshop, Illustrator and After Effects for small businesses</mark></p></div></li><li class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><div><p>Handle multiple projects and deadlines</p></div></li><li class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><div><p>Use Figma, Canva and presentation tools</p></div></li><li class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><div><p>Hands-on experience with AI creative tools</p></div></li></ul>
+        </div>
+      </div>
+    </div><div class="case" role="tabpanel" id="case-support" aria-labelledby="tab-support" hidden>
+      <img src="/img/support.webp" width="800" height="1000" alt="A woman in an ivory shirt, talking to someone out of frame" loading="lazy">
+      <div class="match">
+        <blockquote>“<mark>I have answered customer calls at a bank for two years</mark>. <mark>I calm people down and fix billing problems</mark>.”</blockquote>
+        <div class="card">
+          <div class="cardhead"><span class="tile" data-logo="Paytm" aria-hidden="true">P</span><div><h3>Customer Support Associate, Paytm Money</h3><p>Paytm, Mumbai</p></div></div>
+          <p class="strokes"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><span>2 of 5 things they want</span></p>
+          <ul><li class="yes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg><div><p>Handle inbound and outbound customer calls</p><p class=q><mark>I have answered customer calls at a bank for two years</mark></p></div></li><li class="yes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12.500l5 5L19.500 7"/></svg><div><p>Troubleshoot issues and escalate when required</p><p class=q><mark>I calm people down and fix billing problems</mark></p></div></li><li class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><div><p>Respond to customer queries by email and chat</p></div></li><li class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><div><p>Give accurate information on products and policies</p></div></li><li class=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg><div><p>Manage several chats, emails and calls at once</p></div></li></ul>
+        </div>
       </div>
     </div>
-    <div id="fit" hidden>
-      <div class="steps" data-steps="2"></div>
-      <div class="said"><p><span>You said</span><q id="saidText"></q></p><button type="button" class="link" id="change">Change</button></div>
-      <h2 id="fitTitle"></h2>
-      <p id="fitNote"></p>
-      <p class="status" id="fitStatus" role="status"></p>
-      <ol class="rows" id="fitList"></ol>
-      <button type="button" class="second wide" id="look2">See all other jobs</button>
-    </div>
-  </section>
-  <section id="jobsTab" hidden>
-    <h2 id="allTitle">All jobs</h2>
-    <div class="chips" role="group" aria-label="Filter jobs">
-      <label class="chip"><span class="hide">Where</span><select id="city"><option value="">All of India</option></select></label>
-      <label class="chip"><span class="hide">Kind of work</span><select id="field"><option value="">All kinds of work</option></select></label>
-      <label class="chip"><span class="hide">Level</span><select id="level"><option value="">Any level</option></select></label>
-    </div>
-    <ol class="rows" id="allList"></ol>
-    <p class="note" id="allNote" role="status"></p>
-    <button type="button" class="second wide" id="more" hidden>Show more jobs</button>
-  </section>
-  <section id="proofTab" hidden></section>
-  <section id="savedTab" hidden></section>
-</main>
+  <p class="fine">Real matches made with Hireloud on 26 December 2026, from sample answers. The people in the photos are AI-generated.</p>
+</section>
 
-<div id="pane">
-  <section id="blank"><h2>Pick a job to read about it</h2><p>You'll see what they want, and what you've already done.</p></section>
+<section class="wrap how" id="how" aria-labelledby="howTitle">
+  <h2 id="howTitle">From your voice to the interview</h2>
+  <ol>
+    <li><div class="shot dark"><img src="/img/step-talk.webp" width="780" height="1560" alt="Hireloud listening. The screen asks: What work have you done?" loading="lazy"></div><h3><b>1</b>Say what you've done</h3><p>One or two sentences, out loud or typed. No CV and no sign-up.</p></li>
+    <li><div class="shot"><img src="/img/step-jobs.webp" width="780" height="1560" alt="A list of open jobs, each showing the words that match it" loading="lazy"></div><h3><b>2</b>See the jobs that fit</h3><p>Your own words, in yellow, show why each job is there. If something is missing, one answer can fill the gap.</p></li>
+    <li><div class="shot"><img src="/img/step-ready.webp" width="780" height="1560" alt="Interview preparation with a ready answer to Tell me about yourself" loading="lazy"></div><h3><b>3</b>Walk in ready</h3><p>Hear a good answer to “Tell me about yourself”, and the questions they'll probably ask.</p></li>
+  </ol>
+</section>
 
-  <article id="job" hidden>
-    <div class="bar"><button type="button" class="back" id="jobBack"></button><button type="button" class="round" id="save"></button></div>
-    <div class="steps" data-steps="2"></div>
-    <div class="jobhead"><span id="jobLogo"></span><h2 id="title" tabindex="-1"></h2><p id="company"></p><p id="facts"></p></div>
-    <p id="about"></p>
-    <div id="needsBox"><h3 id="needsTitle"></h3><p id="needsNote"></p><div id="needs"></div></div>
-    <p class="status" id="jobStatus" role="status"></p>
-    <div class="dock"><a class="main" id="apply" target="_blank" rel="noopener">Apply now</a><button type="button" class="main" id="ready1"></button></div>
-  </article>
+<section class="open" id="open" aria-labelledby="openTitle"><div class="wrap">
+  <div class="top"><h2 id="openTitle">Open right now</h2><p id="openNote">Read from employers' own career pages. You always apply with them directly.</p></div>
+  <ol id="jobs"></ol>
+  <a class="second" id="all" href="/app?tab=jobs">See all open jobs</a>
+</div></section>
 
-  <article id="ready" hidden>
-    <div class="bar"><button type="button" class="back" id="readyBack"></button></div>
-    <div class="steps" data-steps="3"></div>
-    <div class="jobhead"><span id="readyLogo"></span><h2 tabindex="-1">Get ready for the interview</h2><p id="readyFor"></p></div>
-    <p class="flag" id="flag" hidden></p>
-    <h3 id="pitchTitle">When they say “Tell me about yourself”</h3>
-    <textarea id="pitch" rows="7" aria-labelledby="pitchTitle"></textarea>
-    <div class="pair"><button type="button" class="second" id="hear"></button><button type="button" class="second" data-copy="pitch">Copy</button></div>
-    <div id="englishBox" hidden><h3 id="englishTitle">The same in English</h3><textarea id="english" rows="7" aria-labelledby="englishTitle"></textarea><button type="button" class="second" data-copy="english">Copy</button></div>
-    <h3>They'll probably ask</h3>
-    <ol id="asks"></ol>
-    <p class="status" id="readyStatus" role="status"></p>
-    <div class="dock"><a class="main" id="apply2" target="_blank" rel="noopener">Apply</a></div>
-  </article>
+<section class="wrap words" aria-labelledby="wordsTitle">
+  <h2 id="wordsTitle">It only counts if you've done it</h2>
+  <div>
+    <div><h3>Nothing made up</h3><p>Every match points to something you said. Your interview answer leaves out anything you didn't.</p></div>
+    <div><h3>Honest about gaps</h3><p>You see what a job wants that you haven't shown yet, before you spend an evening applying.</p></div>
+    <div><h3>Kept on your phone</h3><p>No account. Your voice goes to Sarvam AI to be turned into text, and we don't store it.</p></div>
+  </div>
+</section>
 
-  <section id="talk" data-mode="listening" hidden>
-    <div class="bar"><button type="button" class="back" id="leave"></button></div>
-    <div class="steps" id="talkSteps" data-steps="1"></div>
-    <div class="q">
-      <div id="asker"></div>
-      <p id="credit" class="fix" hidden><span><s></s><b>I</b></span></p>
-      <h2 id="question" aria-live="polite"></h2>
-    </div>
-    <div id="answer"><p id="mode" role="status"></p><p id="words" aria-live="polite"></p><i id="swipe" aria-hidden="true"></i></div>
-    <div id="won" hidden><p class="big"><mark>That counts</mark></p><p id="quote"></p><p id="score"></p><div id="helps"></div></div>
-    <div class="foot">
-      <p class="status" id="talkStatus" role="status"></p>
-      <div id="typed" hidden><label for="typedText">Type your answer</label><textarea id="typedText" rows="3"></textarea></div>
-      <div id="acts"></div>
-    </div>
-  </section>
-</div>
+<section class="close" id="languages" aria-labelledby="closeTitle"><div class="wrap">
+  <h2 id="closeTitle">What work have you done?</h2>
+  <p>Pick the language you think in, and start.</p>
+  <ul><li><a href="/app?talk&amp;lang=en-IN" lang="en">English</a></li><li><a href="/app?talk&amp;lang=hi-IN" lang="hi">हिन्दी</a></li><li><a href="/app?talk&amp;lang=ta-IN" lang="ta">தமிழ்</a></li><li><a href="/app?talk&amp;lang=te-IN" lang="te">తెలుగు</a></li><li><a href="/app?talk&amp;lang=kn-IN" lang="kn">ಕನ್ನಡ</a></li><li><a href="/app?talk&amp;lang=ml-IN" lang="ml">മലയാളം</a></li><li><a href="/app?talk&amp;lang=bn-IN" lang="bn">বাংলা</a></li><li><a href="/app?talk&amp;lang=mr-IN" lang="mr">मराठी</a></li><li><a href="/app?talk&amp;lang=gu-IN" lang="gu">ગુજરાતી</a></li><li><a href="/app?talk&amp;lang=pa-IN" lang="pa">ਪੰਜਾਬੀ</a></li><li><a href="/app?talk&amp;lang=od-IN" lang="or">ଓଡ଼ିଆ</a></li></ul>
+</div></section>
 
-<dialog id="applied" aria-labelledby="appliedTitle"><h2 id="appliedTitle"></h2><p>We'll keep it in Saved, so you know what you've sent.</p><form method="dialog"><button class="main" value="yes">Yes, I applied</button><button class="second" value="no">Not yet</button></form></dialog>
-<script type="module" src="app.js"></script>
+<footer class="wrap"><a class="logo" href="/" aria-label="Hireloud home"><svg viewBox="8 8 48 54" aria-hidden="true"><path d="M20 9h24a11 11 0 0 1 11 11v20a11 11 0 0 1-11 11H27L12.200 60.200C10.800 61.100 9 60.200 9 58.500V20A11 11 0 0 1 20 9z" fill="#f4c84a"/><path d="M24.500 18.500v23M24.500 34c0-5 3-7.500 7.300-7.500s7.200 2.500 7.200 7.500v7.500" fill="none" stroke="#3b1b27" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>hireloud</a><p>Made by Logesh Prasanth for the Sarvam Year-End Hackathon.</p><p><a href="https://github.com/logeshprasanth01/hireloud">Code on GitHub</a></p></footer>
+<script type="module" src="/home.js"></script>
 </body>
 </html>

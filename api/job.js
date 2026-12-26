@@ -74,5 +74,5 @@ export default handler(async (body) => {
       for (const { n, quote } of picked) if (!fits || (Number(fits[n.id]?.noul) || 0) >= 0.5) Object.assign(n, { state: "did", proof: quote });
     }
   }
-  return { closed: false, about: read.about.trim().slice(0, 200), needs, checked: new Date().toISOString(), language: NAMES[language] };
+  return { closed: false, about: read.about.trim().slice(0, 200), needs, checked: new Date().toISOString(), language: NAMES[language], advert: ad.slice(0, 1800) };
 });

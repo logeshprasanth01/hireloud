@@ -289,6 +289,7 @@ function askCard({ job, need }) {
 
 // Two adverts at a time, top of the list first.
 let reading = false;
+const adverts = new Map(); // sent along on a call, so its answers don't have to wait for the employer's page
 async function readAdverts() {
   if (reading) return;
   reading = true;
@@ -307,7 +308,11 @@ async function readAdvert(job) {
   job.busy = true;
   delete job.failed;
   delete job.trouble;
-  try { Object.assign(job, await post("job", { id: job.id, facts: facts(), language: me.language })); }
+  try {
+    const { advert, ...rest } = await post("job", { id: job.id, facts: facts(), language: me.language });
+    if (advert) adverts.set(job.id, advert);
+    Object.assign(job, rest);
+  }
   catch (error) { job.failed = error.message; }
   delete job.busy;
   keep();
@@ -460,65 +465,79 @@ async function readVoice(audio) {
     voice = loud.map((v) => v / top);
   } catch { /* the words are still on the screen */ }
 }
-// Sends the conversation, and gives back the first line as soon as it's here. It can be dropped if they go on talking.
-function sendTurn(now, turns, typed = false) {
-  const stop = new AbortController();
-  const lines = stream("talk", { language: me.language, typed, turns, know: now.know, asked: now.asked, asks: now.asks,
-    job: now.job, jobs: now.after ? fits().map((j) => ({ id: j.id, about: j.about, title: j.title, company: j.company, place: place(j), needs: j.needs?.map(({ need, state }) => ({ need, state })) })) : [] }, stop.signal);
-  const first = lines.next().then(({ value }) => { if (!value) throw new Error("server"); return value; });
-  first.catch(() => {});
-  return { first, lines, stop: () => stop.abort() };
+// Sends the conversation, and takes in the answer line by line: what was heard, sentences to say, and what was noted.
+// It starts before anyone knows if they've finished talking, so it can be dropped.
+function follow(path, body) {
+  const stop = new AbortController(), got = [], waiting = [];
+  const run = { ready: false, stop: () => stop.abort(), error: null };
+  let ended = false;
+  const until = async (ready) => { while (!ready() && !ended) await new Promise((go) => waiting.push(go)); };
+  const find = (key) => got.find((l) => l[key] !== undefined) || null;
+  (async () => {
+    try { for await (const line of stream(path, body, stop.signal)) { if (line.error) throw new Error(line.error); got.push(line); if (line.say || line.know) run.ready = true; for (const go of waiting.splice(0)) go(); } }
+    catch (error) { run.error = error; }
+    ended = true;
+    for (const go of waiting.splice(0)) go();
+  })();
+  const one = (key) => async () => { await until(() => find(key)); if (!find(key) && run.error) throw run.error; return find(key); };
+  run.heard = one("heard");
+  run.notes = one("know");
+  run.sentence = async (i) => { const all = () => got.filter((l) => l.say); await until(() => all().length > i); return all()[i] || null; };
+  return run;
 }
-async function agentTurn({ typed = false, guess } = {}) {
+const sendTurn = (now, turns, more = {}) => follow("talk", { language: me.language, turns, know: now.know, asked: now.asked, asks: now.asks, ...more,
+  job: now.job, jobs: now.after ? fits().map((j) => ({ id: j.id, about: j.about, advert: adverts.get(j.id), title: j.title, company: j.company, place: place(j), needs: j.needs?.map(({ need, state }) => ({ need, state })) })) : [] });
+async function agentTurn({ typed = false, run } = {}) {
   const mine = round, now = call;
   ear.muted = true;
   setCall("thinking");
-  let out;
-  const run = guess ?? sendTurn(now, now.turns, typed);
-  try { out = await run.first; }
-  catch (error) {
-    if (mine !== round) return;
-    $("callStatus").textContent = problem(error);
-    if (now.turns.at(-1)?.who === "person") now.turns.pop(); // say it again and it's sent again
+  run ??= sendTurn(now, now.turns, { typed });
+  let finding = null, job = null;
+  // The notes can arrive while it is already speaking.
+  const noted = run.notes().then((out) => {
+    if (mine !== round || !out) return out;
+    Object.assign(now, { know: out.know, asked: out.asked, asks: out.asks });
+    speakIn(out.language);
+    if (out.work && said()) now.work.push(said());
+    if (out.job) now.job = out.job;
+    job = fits()[now.job - 1];
+    if (out.action === "save" && job) { me.saved[job.id] ??= { at: Date.now() }; keep(); }
+    if (!now.after && ["pay", "start"].includes(out.asks)) early(now);
+    if (out.done || out.action === "search") finding = findOnCall(); // it looks while it is still speaking
+    drawNotes(out.heard);
+    return out;
+  });
+  noted.catch(() => {});
+  const spoke = await agentSays(run);
+  if (mine !== round) return run.stop();
+  let out = null, failed = null;
+  try { out = await noted; } catch (error) { failed = error; }
+  if (mine !== round) return;
+  if (!out) {
+    $("callStatus").textContent = problem(failed || new Error("server"));
+    if (!spoke && now.turns.at(-1)?.who === "person") now.turns.pop(); // say it again and it's sent again
     return yourTurn();
   }
-  if (mine !== round) return;
-  $("callStatus").textContent = "";
-  Object.assign(now, { know: out.know, asked: out.asked, asks: out.asks });
-  speakIn(out.language);
-  if (out.work && said()) now.work.push(said());
-  if (out.job) now.job = out.job;
-  const job = fits()[now.job - 1];
-  if (out.action === "save" && job) { me.saved[job.id] ??= { at: Date.now() }; keep(); }
-  if (!now.after && ["pay", "start"].includes(out.asks)) early(now);
-  const finding = out.done || out.action === "search" ? findOnCall() : null; // it looks while it is still speaking
-  await agentSays(out, out.heard, run.lines);
-  if (mine !== round) return;
   if (out.action === "end") return hangUp();
   if (out.action === "open" && job) { stopCall(); return openJob(job); }
   if (finding) return tellJobs(await finding);
   yourTurn();
 }
-async function agentSays({ say, audio }, heard = [], more) {
-  const mine = round, cut = cuts;
-  call.turns.push({ who: "agent", text: say });
-  $("callSay").textContent = say;
-  $("callSay").classList.toggle("long", say.length > 120);
-  $("callSay").scrollTop = 0;
-  if (audio) readVoice(audio);
-  $("callYou").textContent = "";
-  drawNotes(heard);
-  setCall("talking");
-  let next = more?.next();
-  next?.catch(() => {});
-  if (audio) await play(audio); else await wait(600);
-  while (next && mine === round && cut === cuts) {
-    const { value, done } = await next.catch(() => ({ done: true }));
-    if (done || mine !== round || cut !== cuts) return;
-    next = more.next();
-    next.catch(() => {});
-    if (value.audio) { readVoice(value.audio); await play(value.audio); }
+// Speaks each sentence as it arrives. Cutting in stops the rest.
+async function agentSays(run) {
+  const mine = round, cut = cuts, now = call;
+  const turn = { who: "agent", text: "" };
+  for (let i = 0, line; (line = await run.sentence(i)); i++) {
+    if (mine !== round) return turn.text;
+    if (cut !== cuts) break;
+    if (!i) { now.turns.push(turn); $("callStatus").textContent = $("callYou").textContent = ""; $("callSay").scrollTop = 0; }
+    turn.text = `${turn.text} ${line.say}`.trim();
+    $("callSay").textContent = turn.text;
+    $("callSay").classList.toggle("long", turn.text.length > 120);
+    if (!i) setCall("talking");
+    if (line.audio) { readVoice(line.audio); await play(line.audio); } else await wait(Math.min(4000, 500 + line.say.length * 40)); // time to read it
   }
+  return turn.text;
 }
 // The work they talked about, and where to look. The last two questions don't change it, so the search can start early.
 const matchBody = (know, text, skip = []) => ({ text, language: me.language, city: "", wants: Object.fromEntries(["want", "place", "years"].map((id) => [id, know[id]?.value || ""])), skip });
@@ -556,11 +575,13 @@ async function tellJobs({ none, error }) {
   setCall("thinking");
   const more = fits().length > 1 ? " Want to hear more about it, or about the others?" : " Want to hear more about it, or should I look for something else?";
   const line = error ? `${problem(error)} Should I try again?` : none ? "I looked, but I found nothing new. Should I try another place, or another kind of work?" : resultLine() + (me.weak ? "" : more);
-  const lines = stream("say", { text: line, english: true, language: me.language }), out = (await lines.next().catch(() => ({}))).value || { say: line, audio: null };
+  const run = follow("say", { text: line, english: true, language: me.language });
+  await run.sentence(0);
   if (mine !== round) return;
   call.after = fits().length > 0;
   call.asks = "";
-  await agentSays(out, [], lines);
+  drawNotes();
+  if (!(await agentSays(run)) && mine === round) { call.turns.push({ who: "agent", text: line }); $("callSay").textContent = line; }
   if (mine === round) yourTurn();
 }
 function yourTurn() {
@@ -570,54 +591,51 @@ function yourTurn() {
 async function hearTurn() {
   const mine = round, now = call, turn = now.turns.length;
   now.parts = [];
-  ear.gap = 500;
+  now.run = null;
+  ear.gap = 400;
   ear.listen();
   ear.muted = now.muted;
   setCall("listening");
   const since = Date.now();
-  // The reply is asked for as soon as they pause. If they go on talking it is thrown away, so nobody gets cut off.
-  let guess = null, tried = "";
+  // The answer is asked for as soon as they pause. If they go on talking it is dropped, so nobody gets cut off.
   while (mine === round && turn === now.turns.length && $("call").dataset.state === "listening") {
     const text = now.parts.join(" ").trim(), on = ear.voiced >= 200;
-    if (guess && (on || guess.text !== text)) { guess.stop(); guess = null; }
-    if (!guess && !on && !now.writing && ear.quiet >= 500 && text.length > 1 && text !== tried) {
-      tried = text;
-      const mineOne = guess = Object.assign(sendTurn(now, [...now.turns, { who: "person", text }]), { text, ready: false });
-      mineOne.first.then(() => { mineOne.ready = true; }, () => {});
-    }
-    const enough = UNFINISHED.test(text) ? 2400 : guess?.ready && /[.?!।]$/.test(text) ? 900 : guess?.ready ? 1200 : 1600;
-    if (ear.spoken && ear.quiet >= enough) return endTurn(guess);
+    if (now.run && on) { now.run.stop(); now.run = null; }
+    if (!now.run && !on && !now.writing && ear.quiet >= ear.gap && text.length > 1) now.run = Object.assign(sendTurn(now, [...now.turns, { who: "person", text }]), { text });
+    const enough = UNFINISHED.test(text) ? 2200 : now.run?.ready ? (/[.?!।]$/.test(text) ? 800 : 1100) : 1500;
+    if (ear.spoken && ear.quiet >= enough) return endTurn();
     if (!ear.spoken && !now.muted && Date.now() - since > 14000) $("callStatus").textContent = "Take your time. If I can't hear you, use the keyboard.";
-    await wait(50);
+    await wait(40);
   }
-  guess?.stop();
 }
 const UNFINISHED = /(\b(and|but|so|because|or|then|um|uh|the|a|to|with|for|in|at|my|is)|[,…])[.…]*$/i;
+// Their voice goes out with the question to answer it, so hearing and answering take one trip.
 function callPiece(piece) {
   const mine = round, now = call;
   now.writing++;
   now.piece = now.piece.then(async () => {
-    const { text, language } = await post("hear", { ...piece, language: me.language, follow: true });
-    if (mine !== round || !text) return;
-    speakIn(language); // they changed language, so Hireloud does too
-    now.parts.push(text);
-    $("callYou").textContent = now.parts.join(" ");
+    const run = sendTurn(now, now.turns, { ...piece, said: now.parts.join(" ") }), out = await run.heard();
+    if (mine !== round || !out?.heard) return run.stop();
+    speakIn(out.language); // they changed language, so Hireloud does too
+    now.parts.push(out.heard);
+    now.run?.stop();
+    now.run = Object.assign(run, { text: now.parts.join(" ").trim() });
+    $("callYou").textContent = now.run.text;
     $("callStatus").textContent = "";
   }).catch((error) => { if (mine === round) $("callStatus").textContent = problem(error); }).finally(() => { now.writing--; });
 }
-async function endTurn(guess) {
-  if ($("call").dataset.state !== "listening") return guess?.stop();
+async function endTurn() {
+  if ($("call").dataset.state !== "listening") return;
   const mine = round, now = call;
   setCall("thinking");
   await ear.flush();
   ear.muted = true;
   await now.piece;
-  if (mine !== round) return guess?.stop();
+  if (mine !== round) return now.run?.stop();
   const text = now.parts.join(" ").trim();
-  if (guess && guess.text !== text) { guess.stop(); guess = undefined; }
   if (text.length < 2) { $("callStatus").textContent = "I didn't catch that. Say it again, or use the keyboard."; return yourTurn(); }
   now.turns.push({ who: "person", text });
-  agentTurn({ guess: guess || undefined });
+  agentTurn({ run: now.run?.text === text && !now.run.error ? now.run : undefined });
 }
 function typeCall(on, quiet) {
   $("callTyped").hidden = !on;

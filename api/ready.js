@@ -113,7 +113,7 @@ export default handler(async (body) => {
   const [pitch, ...answers] = await Promise.all([english, ...replied.map((l) => l.english.trim())].map((line) => translate(line, language)));
   return {
     pitch: pitch.trim(), english: language === "en-IN" ? "" : english,
-    asked: Object.fromEntries(asked.questions.filter((q) => needs.some((n) => n.id === q.id)).map((q) => [q.id, { ask: q.ask.trim(), tell: wants(q.ask) }])),
+    asked: Object.fromEntries(asked.questions.filter((q) => needs.some((n) => n.id === q.id)).map((q) => [q.id, { ask: q.ask.trim().replace(/^(tell me .*)\?$/i, "$1."), tell: wants(q.ask) }])),
     answers: Object.fromEntries(replied.map((l, i) => [l.id, answers[i].trim()])),
     unsure: pitched.unsure,
   };

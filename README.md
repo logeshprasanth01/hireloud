@@ -32,6 +32,7 @@ So here: one sentence brings you to jobs, every job is read from the employer's 
 
 ## Keeping it honest
 
+- "Roles you could go for" suggests job titles from nearby fields. A role shows only if Sarvam Prism agrees, job by job, that the person could move into it and that it really is that kind of work. If nothing passes, nothing is suggested.
 - Yellow only ever covers words the person really said. No matching words means no tick.
 - When someone says "we did it", it asks which part was theirs before counting it.
 - Requirements that can't be found word for word in the advert are dropped.

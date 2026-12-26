@@ -36,12 +36,16 @@ So here: one short talk brings you to jobs, every job is read from the employer'
 
 ## Fast enough to feel like a call
 
-- The reply is requested as soon as someone pauses. If they go on talking, it is thrown away and asked for again, so nobody is cut off.
-- The reply is spoken sentence by sentence. The first one plays while the rest is still being made.
+- The reply is requested as soon as someone pauses. If they go on talking, it is dropped and asked for again.
+- Their voice goes straight to the reply, so hearing and answering take one trip to the server.
+- Sarvam 105B's answer is read while it is still being written. Each sentence is checked and sent to Bulbul the moment it is complete.
+- Bulbul's voice is streamed, so a sentence starts playing before all of it has been made.
 - The questions it always asks are written in all 11 languages beforehand, and their sound is kept after the first time.
 - The job search starts during the last two questions, which don't change it.
 
-In our tests on the live server on 26 December 2026, the first sentence was usually ready 0.6 to 1.5 seconds after a message was sent. Some answers took over 2 seconds.
+Measured on the live server on 26 December 2026, with one spoken question in each language: from the recording arriving to the first sound going back took 0.54 to 0.64 seconds in 10 languages, and 1.4 seconds in Kannada. The pause that shows someone has finished, and the phone's own connection, come on top.
+
+One reply can hold several languages. Ask for "good morning in all your languages", and each one is spoken in its own voice.
 
 ## Keeping it honest
 

@@ -12,4 +12,4 @@ export const TOPICS = [
 ];
 export const IDS = TOPICS.map(([id]) => id);
 // Two tries at most, so nobody is asked the same thing over and over.
-export const left = (know, asked) => IDS.filter((id) => !know[id] && (asked[id] || 0) < (id === "now" || id === "done" ? 2 : 1));
+export const left = (know, asked) => IDS.filter((id) => !know[id] && (asked[id] || 0) < 2);

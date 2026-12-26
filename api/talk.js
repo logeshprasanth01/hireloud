@@ -1,7 +1,7 @@
 // The agent's turn in the conversation: takes in what was said, notes the details, answers, and asks the next thing.
 import { grounded, inventedNumbers } from "../public/proof.js";
 import { IDS, TOPICS, left } from "../public/topics.js";
-import { LANGUAGES, speak, think, translate } from "../lib/sarvam.js";
+import { LANGUAGES, decide, speak, think, translate } from "../lib/sarvam.js";
 import { handler } from "../lib/http.js";
 
 const clean = (text, max) => String(text || "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -11,6 +11,13 @@ const PLAIN = {
   years: "How long have you been doing this kind of work?", tools: "Which skills or tools do you use well?", want: "What kind of job would you like next?",
   place: "Which city would you like to work in, or would you rather work from home?", pay: "What pay are you hoping for? You can skip this one.", start: "How soon could you start a new job?",
 };
+// Asked a second time, the same thing gets easier to answer.
+const EASIER = {
+  now: "Just name the job, like shop assistant, driver, accountant or student. What do you do?", done: "Take yesterday, for example. What did you do at work?", proud: "It can be something small, like helping a customer or fixing a problem. Does one come to mind?",
+  years: "Roughly how many years, or are you just starting?", tools: "It could be Excel, a billing machine, driving or a language. What can you use?", want: "It could be the same work or something new. What job should I look for?",
+  place: "Which city should I look in? You can also say from home.", pay: "A monthly amount is enough, or just say skip. What pay are you hoping for?", start: "Could you start right away, or do you need a few weeks?",
+};
+const KEEP = 0.4, CERTAIN = 0.7;
 const HELLO = "Hi, I'm Hireloud. I'll get to know your work, then find jobs that fit you. What work do you do now?";
 const HELLO_JOBS = "I'm back. Ask me anything about these jobs, or tell me what to change, like the city or the kind of work.";
 const CLOSE = "Thank you. I know enough now. Let me find jobs that fit you.";
@@ -34,6 +41,15 @@ export default handler(async (body) => {
   if (!turns.length) return out(jobs.length ? HELLO_JOBS : HELLO, { know, asked: { ...asked, ...(jobs.length ? {} : { now: 1 }) }, asks: jobs.length ? "" : "now", done: false, work: false });
   const last = turns.findLast((t) => t.who === "person")?.text || "";
   const about = Object.fromEntries(TOPICS.map(([id, , what]) => [id, what])), justAsked = IDS.includes(body.asks) ? body.asks : "";
+
+  // While the 105B model reads the message, Prism checks which topics it really answers. Both must agree.
+  const checking = decide({
+    state: { hireloud_just_asked: justAsked ? PLAIN[justAsked] : "nothing in particular", person_replied: last },
+    questions: {
+      ...Object.fromEntries(TOPICS.map(([id, , what]) => [id, { type: "noul", instructions: `Does the person's reply tell us ${what}?` }])),
+      skip: { type: "noul", instructions: "Is the person refusing to answer, saying they don't know, or asking to skip the question?" },
+    },
+  }).catch(() => null);
 
   const ask = () => think({
     system:
@@ -64,23 +80,34 @@ export default handler(async (body) => {
   const again = (error) => { if (error.code !== "unreadable_answer") throw error; return ask(); };
   const turn = await ask().catch(again).catch((error) => { if (error.code !== "unreadable_answer") throw error; return { details: justAsked ? [{ topic: justAsked, value: last, words: last, corrects: false }] : [], work: ["now", "done", "proud"].includes(justAsked), asks_me: false, stop: false, reply: "" }; });
 
-  // A detail is kept only if the words behind it were really said, and its numbers were too.
-  const heard = [], latin = !/[\u0900-\u0d7f]/.test(last);
-  for (const d of turn.details.slice(0, 8)) {
-    const words = grounded(d.words, last), value = clean(d.value, 160);
-    if (!words || !value || (know[d.topic] && !d.corrects) || (latin && inventedNumbers(value, last).length)) continue;
-    know[d.topic] = { value: value[0].toUpperCase() + value.slice(1), words };
-    if (!heard.includes(d.topic)) heard.push(d.topic);
+  const checked = await checking, sure = (id) => (checked ? Number(checked[id]?.noul) || 0 : 0.5);
+
+  // A detail is kept only if Prism agrees it was said. The note is always in English, so jobs can be matched to it.
+  const heard = [], local = (text) => /[\u0900-\u0d7f]/.test(text);
+  const note = async (id, value, words) => {
+    let text = clean(value, 160);
+    if (local(text) || (!local(last) && inventedNumbers(text, last).length)) text = words;
+    if (local(text)) text = clean(await translate(text, "en-IN", language).catch(() => text), 160);
+    know[id] = { value: text[0].toUpperCase() + text.slice(1), words };
+    heard.push(id);
+  };
+  const kept = turn.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && sure(d.topic) >= KEEP && (!know[d.topic] || d.corrects) && all.findIndex((x) => x.topic === d.topic) === i);
+  await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
+  if (justAsked && !know[justAsked] && sure(justAsked) >= CERTAIN) await note(justAsked, last, last);
+  if (justAsked && !know[justAsked]) {
+    if (sure("skip") >= CERTAIN) asked[justAsked] = 9;
+    else if (turn.asks_me) asked[justAsked] = Math.max(0, asked[justAsked] - 1); // they asked something first, so the question still stands
   }
   const people = turns.filter((t) => t.who === "person").length;
   const todo = left(know, asked);
-  const done = turn.stop || (!jobs.length && !turn.asks_me && (!todo.length || people >= 13));
+  const done = turn.stop || (!jobs.length && !turn.asks_me && (!todo.length || people >= 14));
   if (done) return out(jobs.length ? "Okay. Let me take another look." : CLOSE, { know, asked, heard, asks: "", done: true, work: turn.work });
 
   // What it says back must hold no question of its own and no number nobody said. Then comes one clear question.
   const known = `${turns.map((t) => t.text).join(" ")} ${JSON.stringify(jobs)} ${JSON.stringify(know)}`;
-  const reply = (clean(turn.reply, 420).match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).filter((x) => !x.includes("?")).join("").trim();
+  const reply = (clean(turn.reply, 420).match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).filter((x) => !x.includes("?") && (turn.asks_me || !/after (this|the) call|noted|keep that in mind/i.test(x))).join("").trim();
   const next = jobs.length ? "" : todo[0], first = reply && !inventedNumbers(reply, known).length ? reply : "";
+  const question = next && (asked[next] ? EASIER : PLAIN)[next];
   if (next) asked[next]++;
-  return out([first, next ? PLAIN[next] : first ? "" : "Sorry, I didn't catch that. Could you say it again?"].filter(Boolean).join(" "), { know, asked, heard, asks: next, done: false, work: turn.work });
+  return out([first, question || (first ? "" : "Sorry, I didn't catch that. Could you say it again?")].filter(Boolean).join(" "), { know, asked, heard, asks: next, done: false, work: turn.work, ...(body.debug ? { checked } : {}) });
 });

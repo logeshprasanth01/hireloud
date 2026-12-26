@@ -37,7 +37,7 @@ async function post(path, body) {
 /* ---------- What we know, kept on this phone ---------- */
 
 const KEY = "hireloud-1";
-const NEW = { language: "en-IN", said: "", answers: [], jobs: {}, fit: [], weak: false, saved: {} };
+const NEW = { language: "en-IN", said: "", answers: [], jobs: {}, fit: [], weak: false, saved: {}, roles: [], role: "", lists: {}, years: null };
 let me = structuredClone(NEW);
 try { me = { ...me, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* a new visitor */ }
 for (const job of Object.values(me.jobs)) delete job.busy;
@@ -210,6 +210,40 @@ const fill = (id, names) => { if ($(id).length === 1) $(id).append(...names.map(
 $("city").onchange = $("field").onchange = $("level").onchange = () => browse();
 $("more").onclick = () => browse(from === 0);
 
+// Job titles this person might not have searched for. Each one opens the jobs that are open for it now.
+function drawRoles() {
+  const chip = (name, text, count) => {
+    const b = el("button", { type: "button", className: "chip", disabled: searching, onclick: () => tryRole(name) }, text, count && el("span", { textContent: count }));
+    b.setAttribute("aria-pressed", me.role === name);
+    return b;
+  };
+  $("roles").hidden = !me.roles.length;
+  $("roles").lastElementChild.replaceChildren(chip("", "Best for you"), ...me.roles.map((r) => chip(r.name, r.name, r.count)));
+}
+async function tryRole(name) {
+  if (searching || reading || name === me.role) return;
+  me.lists[me.role] = { fit: me.fit, weak: me.weak };
+  const before = me.role;
+  me.role = name;
+  if (wide.matches) current = null;
+  if (!me.lists[name]) {
+    searching = true;
+    render("list");
+    try {
+      const out = await post("match", { text: me.said, language: me.language, role: me.roles.find((r) => r.name === name), years: me.years });
+      for (const job of out.jobs) known(job);
+      me.lists[name] = { fit: out.jobs.map((j) => j.id), weak: out.weak };
+    } catch (error) { me.role = before; $("fitStatus").textContent = problem(error); }
+    searching = false;
+  }
+  $("fitStatus").textContent = me.role === name ? "" : $("fitStatus").textContent;
+  Object.assign(me, me.lists[me.role]);
+  keep();
+  render("list");
+  readAdverts();
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const skipped = new Set();
 function drawFit() {
   const jobs = fits();
@@ -218,6 +252,7 @@ function drawFit() {
   if (!me.said) return;
   $("saidText").textContent = me.said;
   $("look2").hidden = searching;
+  drawRoles();
   if (searching) {
     $("fitTitle").textContent = "Finding jobs that fit you";
     $("fitNote").textContent = "This takes a few seconds.";
@@ -225,7 +260,7 @@ function drawFit() {
   }
   const sure = jobs.filter((j) => j.needs && count(j)).length, checking = jobs.some((j) => !j.needs && !j.failed && !j.trouble);
   $("fitTitle").textContent = !jobs.length ? "No match yet" : checking ? `Checking ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} for you` : sure ? `${sure} ${sure === 1 ? "job fits" : "jobs fit"} you` : "No close match yet";
-  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? "Our jobs are mostly at tech companies. Tap Change to tell us more about your work, or open the nearest ones below." : "Next: open a job to see how you fit.";
+  $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? me.role ? "You haven't told us what these jobs want yet. Open one, and tell us what you've done." : me.roles.length ? "Our jobs are mostly at tech companies. Try one of these roles, or tap Change to say more." : "Our jobs are mostly at tech companies. Tap Change to tell us more about your work, or open the nearest ones below." : me.role ? `The closest of ${plural(me.roles.find((r) => r.name === me.role)?.count || jobs.length, "open job")} for this role. Open one to see how you fit.` : "Next: open a job to see how you fit.";
   const items = jobs.map((job) => row(job, true));
   if (sure && !checking && sure < jobs.length) items.splice(sure, 0, el("li", { className: "divide" }, el("h3", { textContent: "Less sure about these" }), el("p", { className: "note", textContent: "You haven't told us anything that matches yet." })));
   const asking = jobs.flatMap((job) => (job.needs || []).filter((n) => n.state === "open" && !skipped.has(`${job.id}|${n.id}`)).map((need) => ({ job, need })))[0];
@@ -285,11 +320,12 @@ let searching = false;
 async function search(text) {
   if (searching) return;
   if (text.length < 6) { $("talkStatus").textContent = ERRORS.not_heard; return void drawActs(); }
-  const before = { said: me.said, fit: me.fit }, stay = !me.said && view === "talk" && talk.from === "job" ? current : null;
+  const before = { said: me.said, fit: me.fit, roles: me.roles }, stay = !me.said && view === "talk" && talk.from === "job" ? current : null;
   if (view === "talk") endTalk();
   searching = true;
   $("fitStatus").textContent = "";
   me.said = text;
+  me.roles = [];
   document.body.dataset.tab = "for";
   listAt = 0;
   if (!stay && wide.matches) current = null;
@@ -298,7 +334,7 @@ async function search(text) {
   try {
     const out = await post("match", { text, language: me.language, city: "" });
     for (const job of out.jobs) if (job.id !== stay?.id) me.jobs[job.id] = { ...job }; // read again, now that we know more
-    Object.assign(me, { fit: out.jobs.map((j) => j.id), weak: out.weak });
+    Object.assign(me, { fit: out.jobs.map((j) => j.id), weak: out.weak, roles: out.roles || [], role: "", lists: {}, years: out.years ?? null });
     searching = false;
     keep();
     drawTab();

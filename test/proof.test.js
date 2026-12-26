@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { keepTrue, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
-import { cityOf, plain, shortlist, feed, levelOf } from "../lib/jobs.js";
+import { cityOf, plain, shortlist, feed, levelOf, titled } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
 const real = globalThis.fetch;
 test.after(() => (globalThis.fetch = real));
@@ -122,4 +122,10 @@ test("a requirement keeps the advert's real sentence, and invented ones are drop
 test("a sentence that goes further than the person did is taken out", () => {
   const lines = [{ english: "I answered calls." }, { english: "I can handle emails." }, { english: "I did it for 9 years." }];
   assert.deepEqual(keepTrue(lines, { s0: { noul: 0.1 }, s1: { noul: 0.9 }, s2: { noul: 0.1 } }, "I answered calls for two years").map((l) => l.english), ["I answered calls."]);
+});
+
+test("a role only counts jobs whose title really says it", () => {
+  const jobs = ["UX Designer", "Builder", "Senior UX Designer", "UX/UI Designers", "Data Analyst"].map((title) => ({ title }));
+  assert.deepEqual(titled(jobs, ["ux designer", "ui designer"], 2).map((j) => j.title), ["UX Designer", "UX/UI Designers"]);
+  assert.equal(titled(jobs, ["ui"], 2).length, 1);
 });

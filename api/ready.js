@@ -9,7 +9,7 @@ export default handler(async (body) => {
   const facts = readFacts(body.facts);
   const said = facts.join("\n");
   const needs = (Array.isArray(body.needs) ? body.needs : []).slice(0, 5)
-    .map((n) => ({ id: String(n?.id || "").slice(0, 8), need: String(n?.need || "").slice(0, 120), state: n?.state === "did" ? "shown" : "not shown" }));
+    .map((n) => ({ id: String(n?.id || "").slice(0, 8), need: String(n?.need || "").slice(0, 120), state: n?.state === "did" ? "shown" : "not shown", quote: String(n?.proof || "").slice(0, 400) }));
   if (said.length < 12 || !needs.length) throw new SarvamError("too_little", 422);
 
   // What they said was written down from speech, so it can have wrong words and broken grammar in it.
@@ -48,8 +48,8 @@ export default handler(async (body) => {
   });
   // Only what they have shown gets an answer. The rest stays an honest gap.
   const answer = (topics, again) => !topics.length ? { answers: [] } : think({
-    system: `In a job interview, a person is asked about each thing in topics. answers: for each topic, what they would say about it, in 1 or 2 short sentences. ${spoken}${again ? "Your last try was broken or went further than what they said. Use one short, plain sentence." : ""}`,
-    user: JSON.stringify({ topics: topics.map(({ id, need }) => ({ id, topic: need })), person_said: facts }),
+    system: `In a job interview, a person is asked about each piece of work in topics. Each topic is their own words. answers: for each topic, what they would say about that work, in 1 or 2 short sentences. ${spoken}${again ? "Your last try was broken or went further than what they said. Use one short, plain sentence." : ""}`,
+    user: JSON.stringify({ topics: topics.map(({ id, need, quote }) => ({ id, topic: quote || need })), person_said: facts }),
     schema: {
       type: "object",
       properties: { answers: { type: "array", items: { type: "object", properties: { id: { type: "string" }, english: { type: "string" } }, required: ["id", "english"], additionalProperties: false } } },

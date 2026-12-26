@@ -2,7 +2,7 @@
 
 **Say what you've done. See who's hiring for it.**
 
-A job app you talk to. Live at https://you-did-that.vercel.app
+A job app you talk to. Live at https://hireloud.vercel.app
 
 Career apps ask for a lot before they give anything: a long form, or a 30-minute call with an AI, and only then a job. Many people leave before that. Hireloud turns it around.
 

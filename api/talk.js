@@ -139,7 +139,7 @@ export default handler(async (body) => {
   if (action === "search" && !heard.includes("want") && !heard.includes("place") && sure("want") >= 0.6) await note("want", last, last);
   if (jobs.length) {
     const known = `${turns.map((t) => t.text).join(" ")} ${JSON.stringify(jobs)} ${JSON.stringify(know)}`;
-    const reply = honest(turn.reply, known) || (action === "search" ? "Okay, let me look." : asksMe ? "I'm not sure about that, so I won't guess. What else would you like to know?" : "Would you like to hear about another job, or should I look for something else?");
+    const reply = honest(turn.reply, known) || (action === "search" ? "Okay, let me look." : asksMe ? "I don't have a sure answer for that. It's a good thing to ask the employer." : "Would you like to hear about another job, or should I look for something else?");
     // The same closing question twice sounds like a machine, so the second one is left out.
     const parts = sentences(reply), closing = (parts.at(-1) || "").trim(), start = closing.split(" ").slice(0, 4).join(" ");
     const said = parts.length > 1 && closing.endsWith("?") && turns.filter((t) => t.who === "agent").slice(-3).some((t) => t.text.includes(start)) ? parts.slice(0, -1).join("").trim() : reply;

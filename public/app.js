@@ -314,6 +314,10 @@ $("egLogo").replaceChildren(logo("Paytm"));
 
 const wants = () => Object.fromEntries(["want", "place", "years"].map((id) => [id, me.know[id]?.value || ""]));
 let searching = false, tellResult = false;
+function takeJobs(out, stay) {
+  for (const job of [...(out.roles || []).flatMap((r) => r.jobs), ...out.jobs]) if (job.id !== stay) me.jobs[job.id] = { ...job }; // read again, now that we know more
+  Object.assign(me, { fit: out.jobs.map((j) => j.id), weak: out.weak, roles: (out.roles || []).map((r) => ({ name: r.name, count: r.jobs.length })), role: "", lists: Object.fromEntries((out.roles || []).map((r) => [r.name, { fit: r.jobs.map((j) => j.id), weak: false }])) });
+}
 async function search(text) {
   if (searching) return;
   if (text.length < 6) { $("talkStatus").textContent = ERRORS.not_heard; return void drawActs(); }
@@ -330,8 +334,7 @@ async function search(text) {
   if (stay) readAdvert(stay);
   try {
     const out = await post("match", { text, language: me.language, city: "", wants: wants() });
-    for (const job of [...(out.roles || []).flatMap((r) => r.jobs), ...out.jobs]) if (job.id !== stay?.id) me.jobs[job.id] = { ...job }; // read again, now that we know more
-    Object.assign(me, { fit: out.jobs.map((j) => j.id), weak: out.weak, roles: (out.roles || []).map((r) => ({ name: r.name, count: r.jobs.length })), role: "", lists: Object.fromEntries((out.roles || []).map((r) => [r.name, { fit: r.jobs.map((j) => j.id), weak: false }])) });
+    takeJobs(out, stay?.id);
     searching = false;
     keep();
     drawTab();
@@ -361,8 +364,10 @@ const LINES = { now: "What you do, and where", done: "One normal day at work", p
 function drawNotes(fresh = []) {
   const topic = TOPICS.find(([id]) => id === call.asks);
   $("call").classList.toggle("going", call.turns.some((t) => t.who === "person") || call.after);
-  $("topicName").textContent = topic ? topic[1] : "Your jobs";
-  $("topicLine").textContent = topic ? LINES[topic[0]] : call.after ? "Ask me anything" : "Finding what fits you";
+  const job = !topic && !searching && call.after ? fits()[call.job - 1] : null;
+  $("topicName").textContent = topic ? topic[1] : job ? job.title : "Your jobs";
+  $("topicLine").textContent = topic ? LINES[topic[0]] : job ? `${job.company}, ${job.remote ? "from home" : job.city}` : "";
+  $("topicName").classList.toggle("long", $("topicName").textContent.length > 26);
   const kind = (id) => (call.know[id] ? `got ${fresh.includes(id) ? "new" : ""}` : id === call.asks ? "now" : "");
   $("arcs").innerHTML = TOPICS.map(([id], i) => `<path d="${arc(i)}" pathLength="1" class="${kind(id)}"/>`).join("");
 }
@@ -377,8 +382,10 @@ function drawCallActs() {
 }
 // Hanging up is how people get to their jobs, once it knows what they do.
 function hangUp() {
-  if (call.know.now || call.know.done || call.after) finishCall();
-  else { stopCall(); render("list", false); }
+  if (!call.after && !searching && (call.know.now || call.know.done)) return finishCall();
+  if (call.after && call.work.length) me.said = [me.said, ...call.work].join(" ").slice(0, 3900);
+  stopCall();
+  render("list", false);
 }
 $("orbTap").onclick = () => { const state = $("call").dataset.state; if (state === "talking") hush(); else if (state === "listening") endTurn(); };
 $("callSend").append(icon("go"));
@@ -401,7 +408,7 @@ function muteCall(on) {
 }
 async function startCall(after = false) {
   const mine = ++round;
-  call = { turns: [], know: after ? { ...me.know } : {}, asked: {}, work: [], after, at: Date.now(), piece: Promise.resolve(), parts: [], muted: false };
+  call = { turns: [], know: after ? { ...me.know } : {}, asked: {}, work: [], after, at: Date.now(), piece: Promise.resolve(), parts: [], muted: false, job: after ? 1 : 0, heardOf: new Set(after ? me.fit : []) };
   $("callSay").textContent = $("callYou").textContent = $("callStatus").textContent = "";
   $("callTyped").hidden = true;
   show("call");
@@ -440,7 +447,7 @@ async function agentTurn() {
   let out;
   try {
     out = await post("talk", { language: me.language, turns: now.turns, know: now.know, asked: now.asked, asks: now.asks,
-      jobs: now.after ? fits().map((j) => ({ title: j.title, company: j.company, place: place(j), needs: j.needs?.map(({ need, state }) => ({ need, state })) })) : [] });
+      job: now.job, jobs: now.after ? fits().map((j) => ({ id: j.id, about: j.about, title: j.title, company: j.company, place: place(j), needs: j.needs?.map(({ need, state }) => ({ need, state })) })) : [] });
   } catch (error) {
     if (mine !== round) return;
     $("callStatus").textContent = problem(error);
@@ -451,18 +458,60 @@ async function agentTurn() {
   $("callStatus").textContent = "";
   Object.assign(now, { know: out.know, asked: out.asked, asks: out.asks });
   if (out.work && said()) now.work.push(said());
-  now.turns.push({ who: "agent", text: out.say });
-  $("callSay").textContent = out.say;
-  $("callSay").classList.toggle("long", out.say.length > 120);
-  $("callSay").scrollTop = 0;
-  if (out.audio) readVoice(out.audio);
-  $("callYou").textContent = "";
-  drawNotes(out.heard);
-  setCall("talking");
-  if (out.audio) await play(out.audio); else await wait(600);
+  if (out.job) now.job = out.job;
+  const job = fits()[now.job - 1];
+  if (out.action === "save" && job) { me.saved[job.id] ??= { at: Date.now() }; keep(); }
+  const finding = out.done || out.action === "search" ? findOnCall() : null; // it looks while it is still speaking
+  await agentSays(out, out.heard);
   if (mine !== round) return;
-  if (out.done) finishCall();
-  else yourTurn();
+  if (out.action === "end") return hangUp();
+  if (out.action === "open" && job) { stopCall(); return openJob(job); }
+  if (finding) return tellJobs(await finding);
+  yourTurn();
+}
+async function agentSays({ say, audio }, heard = []) {
+  call.turns.push({ who: "agent", text: say });
+  $("callSay").textContent = say;
+  $("callSay").classList.toggle("long", say.length > 120);
+  $("callSay").scrollTop = 0;
+  if (audio) readVoice(audio);
+  $("callYou").textContent = "";
+  drawNotes(heard);
+  setCall("talking");
+  if (audio) await play(audio); else await wait(600);
+}
+// Looks for jobs without leaving the call. Only what they said about their work is matched; the rest steers where to look.
+async function findOnCall() {
+  const now = call, same = now.after && ["want", "place"].every((id) => now.know[id]?.value === me.know[id]?.value);
+  const told = now.work.length || now.after ? now.work.splice(0) : now.turns.filter((t) => t.who === "person").map((t) => t.text);
+  const text = [now.after && me.said, ...told].filter(Boolean).join(" ").slice(0, 3900);
+  me.know = now.know;
+  if (!now.after) me.answers = [];
+  me.said = text;
+  searching = true;
+  tellResult = false;
+  document.body.dataset.tab = "for";
+  try {
+    const out = await post("match", { text, language: me.language, city: "", wants: wants(), skip: same ? [...now.heardOf] : [] });
+    if (out.jobs.length || !now.after) { takeJobs(out); now.job = 1; for (const id of me.fit) now.heardOf.add(id); }
+    searching = false;
+    keep();
+    drawTab();
+    await readAdverts();
+    return { none: !out.jobs.length };
+  } catch (error) { searching = false; drawTab(); return { error }; }
+}
+async function tellJobs({ none, error }) {
+  const mine = round;
+  setCall("thinking");
+  const more = fits().length > 1 ? " Want to hear more about it, or about the others?" : " Want to hear more about it, or should I look for something else?";
+  const line = error ? `${problem(error)} Should I try again?` : none ? "I looked, but I found nothing new. Should I try another place, or another kind of work?" : resultLine() + (me.weak ? "" : more);
+  const out = await post("say", { text: line, english: true, language: me.language }).catch(() => ({ text: line, audio: null }));
+  if (mine !== round) return;
+  call.after = fits().length > 0;
+  call.asks = "";
+  await agentSays({ say: out.text || line, audio: out.audio });
+  if (mine === round) yourTurn();
 }
 function yourTurn() {
   if (!$("callTyped").hidden || !ear.stream) { setCall("typing"); $("callTyped").hidden = false; return $("callText").focus(); }
@@ -524,27 +573,27 @@ $("callText").onkeydown = (event) => { if (event.key === "Enter" && !event.shift
 function stopCall() { round++; hush(); ear.close(); }
 // Only what they said about their work is used to match. Their other details steer where to look.
 function finishCall() {
-  const { know, work, after, turns } = call;
+  const { know, work, turns } = call;
   stopCall();
-  const changed = JSON.stringify(know) !== JSON.stringify(me.know) || work.length;
-  if (after && !changed) return render("list", false);
   const told = work.length ? work : turns.filter((t) => t.who === "person").map((t) => t.text);
-  const text = [after && me.said, ...told].filter(Boolean).join(" ").slice(0, 3900);
+  const text = told.join(" ").slice(0, 3900);
   if (text.length < 6) return render("list", false);
   me.know = know;
-  if (!after) me.answers = [];
+  me.answers = [];
   tellResult = true;
   search(text);
 }
 // When the jobs are ready, the agent says what it found. Every word here comes from the results.
-async function sayResult() {
-  tellResult = false;
+function resultLine() {
   const jobs = fits(), best = jobs[0], sure = jobs.filter((j) => j.needs && count(j) / j.needs.length >= 0.4).length;
-  const text = sure ? `I found ${sure} ${sure === 1 ? "job that fits" : "jobs that fit"} you. The closest is ${best.title} at ${best.company}, ${best.remote ? "from home" : `in ${best.city}`}. You've already done ${count(best)} of the ${best.needs.length} things they want.`
+  return sure ? `I found ${sure} ${sure === 1 ? "job that fits" : "jobs that fit"} you. The closest is ${best.title} at ${best.company}, ${best.remote ? "from home" : `in ${best.city}`}. You've already done ${count(best)} of the ${best.needs.length} things they want.`
     : jobs.length && !me.weak ? `I found ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} close to your work. The nearest is ${best.title} at ${best.company}, ${best.remote ? "from home" : `in ${best.city}`}. Tell me more about your work, and I can show how well you fit.`
     : "I looked, but nothing is a close match yet. Tell me a little more about your work, or try one of the nearest jobs.";
+}
+async function sayResult() {
+  tellResult = false;
   const mine = round;
-  const out = await post("say", { text, english: true, language: me.language }).catch(() => null);
+  const out = await post("say", { text: resultLine(), english: true, language: me.language }).catch(() => null);
   if (out && mine === round && !live(view)) play(out.audio);
 }
 

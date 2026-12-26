@@ -438,8 +438,8 @@ function typing(on) {
   drawActs();
 }
 async function hearAnswer() {
+  if (!$("typed").hidden) return; // they're typing, so don't say we're listening
   setMode("listening");
-  if (!$("typed").hidden) return;
   try { await ear.open(caption); } catch (error) { typing(true); return void ($("talkStatus").textContent = problem(error)); }
   ear.listen();
   const mine = round, turn = talk;

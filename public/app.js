@@ -626,9 +626,13 @@ function typeCall(on, quiet) {
   else if (state === "typing") ear.stream ? hearTurn() : ear.open(callPiece).then(hearTurn, (error) => { $("callTyped").hidden = false; $("callStatus").textContent = problem(error); });
   drawCallActs();
 }
-$("callTyped").onsubmit = (event) => {
+$("callTyped").onsubmit = async (event) => {
   event.preventDefault();
-  const text = $("callText").value.trim();
+  const text = $("callText").value.trim(), mine = round;
+  if (text.length < 2) return;
+  // Sending while it speaks cuts in.
+  if ($("call").dataset.state === "talking") { cutIn(); for (let i = 0; i < 20 && $("call").dataset.state === "talking"; i++) await wait(50); }
+  if (mine !== round) return;
   if (text.length < 2 || $("call").dataset.state !== "typing") return;
   $("callText").value = "";
   $("callYou").textContent = text;

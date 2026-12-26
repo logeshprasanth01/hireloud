@@ -9,12 +9,8 @@ const types = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css",
   ".woff2": "font/woff2", ".svg": "image/svg+xml",
 };
-const routes = {
-  "/api/hear": (await import("./api/hear.js")).default,
-  "/api/turn": (await import("./api/turn.js")).default,
-  "/api/story": (await import("./api/story.js")).default,
-  "/api/say": (await import("./api/say.js")).default,
-};
+const routes = {};
+for (const name of ["warm", "match", "job", "ask", "answer", "ready", "hear", "say"]) routes[`/api/${name}`] = (await import(`./api/${name}.js`)).default;
 
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, "http://localhost");

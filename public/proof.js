@@ -1,0 +1,44 @@
+// What counts as proof. No network and no page code here, so it can be tested alone.
+
+const flat = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{M}\p{N}₹%:.+]+/gu, " ").replace(/\.(?=\s|$)/g, "").replace(/\s+/g, " ").trim();
+// A quote is only used if those words are really there.
+export function grounded(quote, source) {
+  const q = flat(quote);
+  return q && ` ${flat(source)} `.includes(` ${q} `) ? String(quote).trim() : "";
+}
+
+const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, half: 50 };
+const numbers = (text) =>
+  String(text || "").replace(/\p{Nd}/gu, (d) => {
+    const code = d.codePointAt(0);
+    return code < 128 ? d : String(((code - 6) % 16) % 10); // Indian digits
+  }).replace(/(\d),(?=\d)/g, "$1").match(/\d+(?:\.\d+)?/g) || [];
+export function inventedNumbers(written, said) {
+  const known = new Set(numbers(said));
+  for (const word of String(said).toLowerCase().match(/[a-z]+/g) || []) if (WORDS[word]) known.add(String(WORDS[word]));
+  return [...new Set(numbers(written))].filter((n) => !known.has(n));
+}
+
+const chance = (answer, key) => Number(answer?.probabilities?.[key]) || 0;
+export const SURE = 0.7;
+export const isProof = (answer) => chance(answer, "did") >= SURE;
+export function readAnswer(main, shared) {
+  if (Number(shared?.noul) >= 0.65) return "shared"; // "we did it" still needs one more question
+  if (chance(main, "did") >= SURE) return "did";
+  if (chance(main, "no") >= 0.6) return "no";
+  return "vague";
+}
+
+export const count = (job) => job.needs.filter((n) => n.state === "did").length;
+export const nextNeed = (job) => job.needs.find((n) => n.state === "open") || null;
+
+export function ago(iso, now = Date.now()) {
+  if (!iso) return "";
+  const days = Math.max(0, Math.floor((now - Date.parse(iso)) / 864e5));
+  if (days < 1) return "Posted today";
+  if (days < 2) return "Posted yesterday";
+  if (days < 14) return `Posted ${days} days ago`;
+  if (days < 61) return `Posted ${Math.round(days / 7)} weeks ago`;
+  return `Posted ${Math.round(days / 30)} months ago`;
+}
+export const isOld = (iso, now = Date.now()) => Boolean(iso) && now - Date.parse(iso) > 90 * 864e5;

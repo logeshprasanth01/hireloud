@@ -1,0 +1,87 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ago, grounded, inventedNumbers, isOld, readAnswer } from "../public/proof.js";
+import { cityOf, plain, shortlist } from "../lib/jobs.js";
+process.env.SARVAM_API_KEY = "test";
+const real = globalThis.fetch;
+test.after(() => (globalThis.fetch = real));
+const chat = (data) => ({ choices: [{ message: { content: JSON.stringify(data) } }] });
+function fake(map) {
+  globalThis.fetch = async (url) => {
+    const key = Object.keys(map).find((k) => String(url).includes(k));
+    const out = key && (Array.isArray(map[key]) ? map[key].shift() : map[key]);
+    return new Response(JSON.stringify(out ?? {}), { status: out ? 200 : 404 });
+  };
+}
+const run = async (name, body) => {
+  const { default: api } = await import(`../api/${name}.js`);
+  return new Promise((done) => {
+    const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(data) { done({ code: this.code, data }); } };
+    api({ method: "POST", headers: {}, body }, res);
+  });
+};
+const job = (over) => ({ id: "x", title: "Customer Support Associate", company: "A", city: "Chennai", department: "", posted: new Date().toISOString(), remote: false, ...over });
+
+test("quotes must really be there", () => {
+  assert.equal(grounded("wrote the bills by hand", "I wrote the bills by hand."), "wrote the bills by hand");
+  assert.equal(grounded("led a team", "I wrote the bills by hand."), "");
+});
+test("spots numbers nobody said, in any script", () => {
+  assert.deepEqual(inventedNumbers("80 customers in 3 hours", "around eighty customers"), ["3"]);
+  assert.deepEqual(inventedNumbers("80", "८० ௮௦"), []);
+});
+test("'we' is never counted as proof", () => {
+  assert.equal(readAnswer({ probabilities: { did: 0.9 } }, { noul: 0.8 }), "shared");
+  assert.equal(readAnswer({ probabilities: { did: 0.9 } }, { noul: 0.1 }), "did");
+  assert.equal(readAnswer({ probabilities: { no: 0.8 } }, null), "no");
+  assert.equal(readAnswer(undefined, undefined), "vague");
+});
+test("people with little experience aren't sent senior jobs, and one employer can't fill the list", () => {
+  const list = shortlist([job({ title: "Head of Customer Support" }), job({ id: "y" }), ...Array.from({ length: 9 }, (_, i) => job({ id: `z${i}`, company: "B" }))], { terms: ["customer support"], city: "Chennai", years: 1 });
+  assert.ok(!/Head/.test(list[0].title));
+  assert.equal(list.filter((j) => j.company === "B").length, 5);
+});
+test("reads adverts and places cleanly", () => {
+  assert.equal(plain("&lt;p&gt;Handle &amp;amp; help&lt;/p&gt;&lt;li&gt;Calls&lt;/li&gt;"), "Handle & help\nCalls");
+  assert.equal(cityOf("Bangalore - DD"), "Bengaluru");
+});
+test("says how old a job is", () => {
+  const now = Date.parse("2026-12-26T00:00:00Z");
+  assert.equal(ago("2026-12-20T00:00:00Z", now), "Posted 6 days ago");
+  assert.equal(isOld("2026-07-01T00:00:00Z", now), true);
+});
+test("a closed job is reported, not shown", async () => {
+  fake({});
+  const { data } = await run("job", { id: "gh~groww~12345", facts: ["I sold phones"] });
+  assert.equal(data.closed, true);
+});
+test("needs that aren't in the advert are dropped, and no quote means no tick", async () => {
+  const ad = "<p>You will answer customer calls every day and solve their problems. You must speak Tamil well. Other duties apply in this role.</p>";
+  fake({
+    "greenhouse.io": { content: ad },
+    "chat/completions": [
+      chat({ about: "Answers calls", needs: [{ need: "Answer customer calls", from_ad: "answer customer calls every day" }, { need: "Speak Tamil", from_ad: "speak Tamil well" }, { need: "Drive a car", from_ad: "valid driving licence" }] }),
+      chat({ quotes: [{ id: "n1", quote: "I answered calls" }, { id: "n2", quote: "fluent in Tamil" }] }),
+    ],
+    systemone: { answers: { n1: { probabilities: { did: 0.9 } }, n2: { probabilities: { did: 0.9 } } } },
+  });
+  const { data } = await run("job", { id: "gh~groww~12345", facts: ["I answered calls at a clinic"] });
+  assert.deepEqual(data.needs.map((n) => [n.need, n.state]), [["Answer customer calls", "did"], ["Speak Tamil", "open"]]);
+});
+test("one answer can count for other jobs", async () => {
+  fake({
+    systemone: { answers: { main: { probabilities: { did: 0.92 } }, shared: { noul: 0.05 }, o0: { noul: 0.9 }, o1: { noul: 0.3 } } },
+    "chat/completions": chat({ quote: "I calmed him down", credit_word: "", question: "" }),
+  });
+  const { data } = await run("answer", { need: "Handle angry customers", text: "He was shouting and I calmed him down.", others: [{ key: "b|n1", need: "Stay calm" }, { key: "c|n2", need: "Know Excel" }] });
+  assert.deepEqual([data.result, data.quote, data.helps], ["did", "I calmed him down", ["b|n1"]]);
+});
+test("asks once more when the credit goes to 'we'", async () => {
+  fake({
+    systemone: { answers: { main: { probabilities: { did: 0.8 } }, shared: { noul: 0.9 } } },
+    "chat/completions": chat({ quote: "", credit_word: "we", question: "In that rush, which part did you do?" }),
+    "text-to-speech": { audios: ["SUQz"] },
+  });
+  const { data } = await run("answer", { need: "Work under pressure", text: "It was a rush but we managed it." });
+  assert.deepEqual([data.result, data.credit], ["shared", "we"]);
+});

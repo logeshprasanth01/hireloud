@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { keepTrue, wants, saidIt, speakable, tidy, brief, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
+import { aboutWork, keepTrue, wants, saidIt, speakable, tidy, brief, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
 import { cityOf, plain, shortlist, feed, levelOf, titled } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
 const real = globalThis.fetch;
@@ -184,4 +184,10 @@ test("a tool that doesn't fit the question is left out of the answer", async () 
   });
   const { data } = await run("ready", { title: "Editor", company: "A", facts: ["I edit videos and make reels with Photoshop and Premiere Pro"], needs: [{ id: "n1", need: "Use editing software", state: "did", proof: "I edit videos" }], asked: { n1: { ask: "Which video editing software do you use?" } } });
   assert.deepEqual(data.answers, { n1: "I use Premiere Pro." });
+});
+
+test("\"You said\" shows their work, not what they asked the app to do", () => {
+  assert.equal(aboutWork("I sell clothes in a store in Pune. Please find my jobs now Can you find me store jobs in Mumbai instead?"), "I sell clothes in a store in Pune.");
+  assert.equal(aboutWork("I find jobs for students. I show flats to buyers."), "I find jobs for students. I show flats to buyers.");
+  assert.equal(aboutWork("Please find me a job"), "Please find me a job");
 });

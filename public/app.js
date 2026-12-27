@@ -1,4 +1,4 @@
-import { ago, brief, count, isOld, nextNeed, proofs, saidIt, tidy } from "/proof.js";
+import { aboutWork, ago, brief, count, isOld, nextNeed, proofs, saidIt, tidy } from "/proof.js";
 import { ear, hush, loudness, play, playParts, player } from "/ear.js";
 import { startOrb } from "/orb.js";
 import { TOPICS } from "/topics.js";
@@ -286,7 +286,7 @@ function drawFit() {
   $("start").hidden = Boolean(me.said);
   $("fit").hidden = !me.said;
   if (!me.said) return;
-  $("saidText").textContent = brief(tidy(me.said), 110);
+  $("saidText").textContent = brief(aboutWork(me.said), 110);
   $("look2").hidden = searching;
   $("askJobs").hidden = searching || !jobs.length;
   drawRoles();
@@ -1171,7 +1171,7 @@ function drawProof() {
   const told = facts().length > 0;
   $("proofTab").replaceChildren(...[el("h2", { textContent: told ? "What you've told us" : "Nothing here yet" }),
     !told && el("div", { className: "empty" }, el("p", { textContent: "Tell us what work you've done. We'll keep it here and use it to find your jobs." }), button("Start talking", () => startCall(), "main", "mic")),
-    me.said && el("div", { className: "said" }, el("p", {}, el("q", { textContent: tidy(me.said) })), button("Change", tellAgain, "link")),
+    me.said && el("div", { className: "said" }, el("p", {}, el("q", { textContent: aboutWork(me.said) })), button("Change", tellAgain, "link")),
     Object.keys(me.know).length && el("h3", { textContent: "What Hireloud knows about you" }),
     Object.keys(me.know).length && el("dl", { className: "known" }, ...TOPICS.filter(([id]) => me.know[id]).map(([id, label]) => el("div", {}, el("dt", { textContent: label }), el("dd", {}, me.know[id].value, el("q", { textContent: tidy(me.know[id].words) })),
       button("Remove", () => { delete me.know[id]; keep(); drawProof(); $("again").hidden = false; }, "link")))),

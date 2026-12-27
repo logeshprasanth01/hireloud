@@ -77,6 +77,12 @@ export function tidy(text) {
     .replace(/[.!?]\s+(and|but|or|so|because|then)\b/gi, (_, word) => `, ${word.toLowerCase()}`).trim();
   return t && t[0].toUpperCase() + t.slice(1);
 }
+// What they said about their work, without what they asked the app to do. Only for showing: nothing they said is lost.
+export function aboutWork(text) {
+  const parts = tidy(text).split(/(?<=[.!?।])\s+|\s+(?=(?:Please|Can you|Could you|Find me|Show me)\b)/);
+  const kept = parts.filter((part) => !/^(?:please|can you|could you|find|show)\b.*\b(?:jobs?|openings?|vacanc(?:y|ies))\b/i.test(part));
+  return kept.length ? kept.join(" ") : tidy(text);
+}
 // Cut between words, never inside one.
 export const brief = (text, max) => (text.length <= max ? text : `${text.slice(0, max).replace(/[\s,.;:]+\S*$/, "")}…`);
 

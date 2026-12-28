@@ -29,7 +29,7 @@ So here: one short talk brings you to jobs, every job is read from the employer'
 
 | Model | Job |
 | --- | --- |
-| Saaras v4 | Writes down what people say while they are still talking, and notices when they change language. One sentence in another language is understood; a second one moves the call to it, so an accent or a mixed sentence never does |
+| Saaras v4 | Writes down what people say while they are still talking, and notices when they change language, so the reply comes in the language they spoke |
 | Sarvam 105B | Runs the call: understands each answer, notes the details, and replies to any question directly in the person's language. Also works out which jobs to look for, puts adverts into plain words and writes the introduction |
 | Sarvam Prism | Checks every detail the agent notes against what was said, notices when someone asks or skips something. Ranks the shortlist, decides what each answer proves, checks one answer against every other job, and checks the introduction for anything that wasn't said |
 | Bulbul v4 Flash | The agent's voice |

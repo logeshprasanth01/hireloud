@@ -208,12 +208,13 @@ test("the note is written without questions, even when the advert couldn't be re
   assert.deepEqual(data.asked, {});
 });
 
-test("one sentence in another language doesn't change the call, a second one does", () => {
-  assert.deepEqual(settle("te-IN", "en-IN"), { language: "en-IN", lean: "te-IN" });
-  assert.deepEqual(settle("te-IN", "en-IN", { lean: "te-IN" }), { language: "te-IN", lean: "" });
-  assert.deepEqual(settle("ta-IN", "en-IN", { lean: "te-IN" }), { language: "en-IN", lean: "ta-IN" });
-  assert.deepEqual(settle("en-IN", "en-IN", { lean: "te-IN" }), { language: "en-IN", lean: "" });
+test("the call answers in their language at once, and goes to English only on a second turn", () => {
+  assert.deepEqual(settle("ta-IN", "en-IN"), { language: "ta-IN", lean: "" });
+  assert.deepEqual(settle("en-IN", "ta-IN"), { language: "ta-IN", lean: "en-IN" });
+  assert.deepEqual(settle("en-IN", "ta-IN", { lean: "en-IN" }), { language: "en-IN", lean: "" });
+  assert.deepEqual(settle("en-IN", "en-IN", { lean: "ta-IN" }), { language: "en-IN", lean: "" });
 });
-test("once they choose a language, only asking changes it", () => {
-  assert.deepEqual(settle("te-IN", "en-IN", { lean: "te-IN", chosen: true }), { language: "en-IN", lean: "te-IN" });
+test("a language they asked for isn't dropped after one sentence", () => {
+  assert.deepEqual(settle("te-IN", "en-IN", { chosen: true }), { language: "en-IN", lean: "te-IN" });
+  assert.deepEqual(settle("te-IN", "en-IN", { chosen: true, lean: "te-IN" }), { language: "te-IN", lean: "" });
 });

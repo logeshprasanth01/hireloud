@@ -44,7 +44,7 @@ function reading() {
 }
 const ABOUT_ME = /\b(voice agent|woman|AI)\b.*|\bI (help|translate|read|find|reads) (people|open jobs)|career pages|sign.?up|Logesh|Sarvam/;
 // It never tells people which language they would like. It speaks theirs, or changes when they ask.
-const ABOUT_LANGUAGE = /\b(prefer|comfortable|switch|chang|continue|speak|talk|reply)\w*\b.*\b(language|English|Hindi|Tamil|Telugu|Kannada|Malayalam|Bengali|Marathi|Gujarati|Punjabi|Odia)\b/i;
+const ABOUT_LANGUAGE = /\b(prefer|comfortable|switch\w*|chang\w*|continue|(speak|talk|reply|answer) (to you )?in)\b.*\b(language|English|Hindi|Tamil|Telugu|Kannada|Malayalam|Bengali|Marathi|Gujarati|Punjabi|Odia)\b/i;
 // "I know Telugu and English" is a skill, not a wish.
 const OWN_LANGUAGE = /^\W*(i|my|we)\b(?!.*\b(want|like|prefer|please|can you|could you|talk|reply|change|switch)\b)/i;
 const ABROAD = /\b(abroad|aboard|overseas|foreign (country|countries)|outside (of )?india|other countr(y|ies)|another country)\b/i;
@@ -92,7 +92,11 @@ export default handler(async (body, send) => {
   if (body.typed) {
     language = written(last, language);
     const letters = /[a-z]/i.test(last) && !/[\u0900-\u0d7f]/.test(last);
-    if (letters && last.split(/\s+/).length > 2) ({ language, lean } = settle((await spotLanguage(last).catch(() => null)) || language, language, before));
+    if (letters && last.split(/\s+/).length > 2) {
+      // Two models have to agree that it's an Indian language in English letters, so plain English never changes the call.
+      const [spot, roman] = await Promise.all([spotLanguage(last).catch(() => null), decide({ state: { message: last }, questions: { roman: { type: "noul", instructions: "Is this message written in an Indian language, like Hindi, Tamil or Telugu, using English letters? Answer no for English, even simple or broken English with spelling mistakes or Indian names." } } }).then((a) => Number(a?.roman?.noul) || 0, () => 0)]);
+      ({ language, lean } = settle(!spot ? language : spot === "en-IN" || roman >= 0.7 ? spot : "en-IN", language, before));
+    }
   }
   const about = Object.fromEntries(TOPICS.map(([id, , what]) => [id, what])), justAsked = IDS.includes(body.asks) ? body.asks : "";
 
@@ -194,7 +198,7 @@ export default handler(async (body, send) => {
     if (own === "en-IN") return { text: r.english, language: own };
     return { text: r.text && inScript(r.text, own) ? r.text : await translate(r.english, own).catch(() => r.english), language: own };
   };
-  const waffle = (x) => (asksMe ? /^\s*((now|so|okay|anyway),? )?(please )?(tell me|could you tell|don.t worry)\b|your (current|last) (job|work)/i : /^\s*(i (?!see\b|understand\b|get\b|hear\b)|please|tell me|let.?s|you (could|might|may|can|likely|probably)|it can be|it could be|take yesterday)\b|after (this|the) call|noted|keep that in mind|once (we|i)\b|almost done|\bi('ll| will| can)\b.*\b(look|find|search|show|keep)\b/i).test(x);
+  const waffle = (x) => (asksMe ? /^\s*((now|so|okay|anyway),? )?(please )?(tell me|could you tell|don.t worry)\b|your (current|last) (job|work)/i : /^\s*(i (help|find|can|will|cannot|can.t|only|use|compare|explain|read|do not|don.t|am)\b|please|tell me|let.?s|you (could|might|may|can|likely|probably)|it can be|it could be|take yesterday)\b|after (this|the) call|noted|keep that in mind|once (we|i)\b|almost done|\bi('ll| will| can)\b.*\b(look|find|search|show|keep)\b/i).test(x);
   const earlier = turns.filter((t) => t.who === "agent"), repeated = (r) => r.english.length > 25 && earlier.some((t) => t.text.includes(r.text) || t.text.includes(r.english));
   const said = [];
   const saying = (async () => {
@@ -261,6 +265,8 @@ export default handler(async (body, send) => {
 
   if (!said.length && asksMe) voice.say(voiced({ language, english: "I'm not sure about that, so I won't guess." }));
   // Then comes one clear question. A side question doesn't use up its own one. Asked again, the wording changes so it doesn't sound like a machine.
+  // If they asked something in place of an answer, it answers and then listens. The same question isn't pushed at them again.
+  if (asksMe && said.length && !heard.length && todo[0] === justAsked) return finish({ know, asked, heard, asks: justAsked, done: false, work });
   const next = todo[0], again = next && asked[next] > 0;
   if (next) voice.say(line(again && Math.floor(turns.length / 2) % 2 ? `${next}2` : next));
   else if (!said.length && !asksMe) voice.say(line("again"));

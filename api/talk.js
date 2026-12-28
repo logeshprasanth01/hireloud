@@ -1,4 +1,5 @@
 // The agent's turn in the conversation: takes in what was said, notes the details, answers, and asks the next thing.
+import { unnamed } from "../lib/unnamed.js";
 import { grounded, inventedNumbers } from "../public/proof.js";
 import { IDS, TOPICS, left } from "../public/topics.js";
 import { LANGUAGES, SarvamError, decide, inScript, speaker, spotLanguage, think, thinkAloud, translate, written } from "../lib/sarvam.js";
@@ -9,7 +10,6 @@ import { advert } from "../lib/jobs.js";
 
 const clean = (text, max) => String(text || "").replace(/\s+/g, " ").trim().slice(0, max);
 // Nobody is called sir or madam: it can't know which.
-const unnamed = (text) => text.replace(/[,\s]+(sir|madam|ma.?am|సార్|మేడమ్|సర్|మేడం|சார்|மேடம்|सर|मैडम|ಸರ್|ಮೇಡಂ|സർ|മാഡം)(?=\s*[.!?।,]|\s*$)/giu, "");
 const PLAIN = LINES["en-IN"];
 const KEEP = 0.4, CERTAIN = 0.7;
 // How it answers. People ask a voice about anything, so it answers anything, and is honest when it doesn't know.

@@ -229,3 +229,11 @@ test("only forms that allow it open inside Hireloud, and an odd id never becomes
   const jobs = [{ id: "gh~a~1", title: "Cook", company: "A", city: "Chennai", department: "", posted: "" }, { id: "sr~b~2", title: "Cook", company: "B", city: "Chennai", department: "", posted: "" }];
   assert.deepEqual(feed(jobs, { easy: true }).jobs.map((j) => j.id), ["gh~a~1"]);
 });
+
+test("sir and madam are never guessed, at either end of a sentence", async () => {
+  const { unnamed } = await import("../lib/unnamed.js");
+  assert.equal(unnamed("Sir, why do you want this job?"), "Why do you want this job?");
+  assert.equal(unnamed("Got it, madam. Sir, when can you start?"), "Got it. When can you start?");
+  assert.equal(unnamed("I say good evening sir welcome"), "I say good evening sir welcome");
+  assert.equal(unnamed("சரி சார்."), "சரி.");
+});

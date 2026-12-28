@@ -3,6 +3,7 @@ import { inventedNumbers } from "../public/proof.js";
 import { readFacts } from "../lib/person.js";
 import { planFor } from "../lib/plan.js";
 import { LANGUAGES, NAMES, SarvamError, speak, think, translate } from "../lib/sarvam.js";
+import { unnamed } from "../lib/unnamed.js";
 import { handler } from "../lib/http.js";
 
 export default handler(async (body) => {
@@ -25,7 +26,7 @@ export default handler(async (body) => {
     if (["no_key", "bad_key", "no_credits"].includes(error.code)) throw error;
     return {};
   });
-  let question = String(out.question || "").replace(/\s+/g, " ").trim();
+  let question = unnamed(out.question).replace(/\s+/g, " ").trim();
   if (question.length < 6 || question.length > 220 || inventedNumbers(question, `${facts.join(" ")} ${need} ${body.ad}`).length)
     question = await translate(plainAsk, language).catch(() => plainAsk);
   const hints = (Array.isArray(out.hints) ? out.hints : []).map((h) => String(h).replace(/\s+/g, " ").trim()).filter((h) => h && h.length <= 40).slice(0, 4);

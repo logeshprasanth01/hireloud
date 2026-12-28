@@ -284,6 +284,16 @@ dialog{border:0;border-radius:18px;padding:26px 24px 24px;max-width:24rem;width:
 dialog::backdrop{background:#23121a8c}
 dialog h2{font-size:1.625rem;margin-bottom:10px}
 dialog form{display:grid;gap:10px;margin-top:20px}
+#applied .link{display:block;margin:14px auto 0}
+#applyBox{max-width:34rem;max-height:calc(100dvh - 24px);overflow:auto}
+#applyBox h2{padding-right:56px;outline:0}
+#applyClose{position:absolute;top:14px;right:14px;background:none;box-shadow:none}
+#noteBox label{display:block;margin:20px 0 8px;font-weight:600}
+#noteBox textarea{line-height:1.45}
+#noteBox details{margin-top:12px}
+#noteBox details p{margin-top:8px;font-family:var(--serif);font-size:1.125rem;color:var(--ink)}
+#applyBox .go{display:grid;gap:10px;margin-top:20px}
+#applyBox .go>*{white-space:normal;text-align:center}
 
 /* Phone: one thing at a time. */
 @media (max-width:899px){

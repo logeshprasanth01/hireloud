@@ -137,7 +137,10 @@
   </section>
 </div>
 
-<dialog id="applied" aria-labelledby="appliedTitle"><h2 id="appliedTitle"></h2><p>We'll keep it in Saved, so you know what you've sent.</p><form method="dialog"><button class="main" value="yes">Yes, I applied</button><button class="second" value="no">Not yet</button></form></dialog>
+<dialog id="applied" aria-labelledby="appliedTitle"><h2 id="appliedTitle"></h2><p>We'll keep it in Saved, so you know what you've sent.</p><form method="dialog"><button class="main" value="yes">Yes, I applied</button><button class="second" value="no">Not yet</button></form><button type="button" class="link" id="noteAgain" hidden></button></dialog>
+<dialog id="applyBox" aria-labelledby="applyTitle"><button type="button" class="round" id="applyClose"></button><h2 id="applyTitle" tabindex="-1"></h2><p id="applyLine" role="status"></p>
+  <div id="noteBox"><label for="note">Your note</label><textarea id="note" rows="6"></textarea><details id="noteTheirs"><summary></summary><p></p></details></div>
+  <div class="go"><a class="main" id="noteGo" target="_blank" rel="noopener"></a><a class="second" id="noteSkip" target="_blank" rel="noopener"></a></div></dialog>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -86,6 +86,14 @@ export function aboutWork(text) {
 // Cut between words, never inside one.
 export const brief = (text, max) => (text.length <= max ? text : `${text.slice(0, max).replace(/[\s,.;:]+\S*$/, "")}…`);
 
+// The note for the employer's form. The first line is ours and only names the job. The rest is what they said, already checked.
+export function applyNote({ title, company }, english) {
+  const said = String(english || "").split(/(?<=[.!?])\s+/).map((line) => line.trim()).filter(Boolean);
+  // "I would like to do this job" is what the first line already says.
+  if (said.length > 1 && /\b(?:would like|want|would love|hope|keen)\b.*\b(?:job|role|position)\b/i.test(said.at(-1))) said.pop();
+  return [`I'd like to apply for the ${title} ${/\b(?:role|job|position)$/i.test(title) ? "" : "role "}at ${company}.`.replace(/\s+/g, " "), ...said].join(" ");
+}
+
 // Practice: did they get this part across? Most of its own words are enough, in any order.
 const SMALL = new Set("the and for with that this have has been was were are would like also from there their they them you your our its into about work working job".split(" "));
 export function saidIt(line, heard) {

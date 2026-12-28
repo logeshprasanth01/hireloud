@@ -1,4 +1,4 @@
-import { aboutWork, ago, brief, count, isOld, nextNeed, proofs, saidIt, tidy } from "/proof.js";
+import { aboutWork, ago, applyNote, brief, count, isOld, nextNeed, proofs, saidIt, tidy } from "/proof.js";
 import { ear, hush, loudness, play, playParts, player } from "/ear.js";
 import { startOrb } from "/orb.js";
 import { TOPICS } from "/topics.js";
@@ -13,7 +13,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const PATHS = {
   down: "M5 15l7-7 7 7", hang: "M3 14.500c0-5 4-7.500 9-7.500s9 2.500 9 7.500c0 1.300-.8 2-2 1.800l-2.500-.5c-.9-.2-1.500-.9-1.500-1.800v-1.700a11 11 0 0 0-6 0V14c0 .9-.6 1.600-1.500 1.800l-2.500.5c-1.200.2-2-.5-2-1.800z", mic: "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3", go: "M12 20V5M5.500 11.500 12 5l6.500 6.500", back: "M15 5l-7 7 7 7", close: "M6 6l12 12M18 6L6 18",
-  keep: "M6.500 4h11v16.500L12 16.300 6.500 20.500z", jobs: "M4 8h16v11H4zM9 8V5h6v3", proof: "M4 5h16v11h-9l-5 4v-4H4z", tick: "M4.500 12.500l5 5L19.500 7", box: "M5 5h14v14H5z", stop: "M7 7h10v10H7z", dash: "M6 12h12",
+  keep: "M6.500 4h11v16.500L12 16.300 6.500 20.500z", jobs: "M4 8h16v11H4zM9 8V5h6v3", proof: "M4 5h16v11h-9l-5 4v-4H4z", tick: "M4.500 12.500l5 5L19.500 7", box: "M5 5h14v14H5z", stop: "M7 7h10v10H7z", dash: "M6 12h12", close: "M6.500 6.500l11 11M17.500 6.500l-11 11",
   person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500", next: "M9 5l7 7-7 7",
   voice: "M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12", sent: "M4 12l16-8-5 16-3.500-6.500z",
   mute: "M4 4l16 16M9 9v2a3 3 0 0 0 5 2.200M15 10V6a3 3 0 0 0-5.800-1M5 11a7 7 0 0 0 11 5.700M19 11a7 7 0 0 1-.6 2.800M12 18v3", keys: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
@@ -790,12 +790,66 @@ function needRow(job, n) {
 }
 
 // People come back from the employer's page, so that's when to ask.
-let sentTo = null;
-$("apply").onclick = $("apply2").onclick = () => { sentTo = current; };
+let sentTo = null, applying = null;
+// Every employer has its own form, so the part that can be made easy is what to write in it.
+$("apply").onclick = $("apply2").onclick = (e) => {
+  if (!facts().length || me.saved[current.id]?.applied) { sentTo = current; return; }
+  e.preventDefault();
+  openApply(current);
+};
+async function noteFor(job) {
+  const of = [facts().join("|").length, me.language].join(","), had = job.note;
+  if (had && (had.edited || had.of === of)) return;
+  // The interview answer is already written and checked, so its English is used when it's up to date.
+  const ready = job.ready, fresh = ready?.of === madeFrom(job) && !(ready.edited && ready.english);
+  const from = fresh ? ready : await post("ready", { ...readyAsk(job), only: "note" });
+  job.note = { of, text: applyNote(job, from.english || from.pitch), theirs: from.english ? from.pitch : "", unsure: from.unsure };
+  keep();
+}
+async function openApply(job) {
+  applying = job;
+  $("applyTitle").textContent = `Apply to ${job.company}`;
+  $("noteGo").href = $("noteSkip").href = job.url;
+  $("noteGo").textContent = `Copy it and open ${owns(job.company)} site`;
+  const written = (line, ok) => { $("applyLine").textContent = line; $("noteBox").hidden = $("noteGo").hidden = !ok; $("noteSkip").textContent = ok ? "Open the site without it" : `Open ${owns(job.company)} site`; };
+  written("Writing a short note from what you told us.", false);
+  $("applyBox").showModal();
+  $("applyTitle").focus();
+  try {
+    await noteFor(job);
+    if (applying !== job) return;
+    $("note").value = job.note.text;
+    $("noteTheirs").hidden = !job.note.theirs || Boolean(job.note.edited);
+    $("noteTheirs").open = false;
+    $("noteTheirs").firstElementChild.textContent = `Your part in ${$("language").selectedOptions[0].textContent}`;
+    $("noteTheirs").lastElementChild.textContent = job.note.theirs;
+    written(job.note.unsure ? "Read this once before you send it. Some of it may go further than what you said." : "This uses only what you told us. Change anything, then paste it where their form asks about you.", true);
+  } catch (error) { if (applying === job) written(problem(error), false); }
+}
+$("note").oninput = () => { Object.assign(applying.note, { text: $("note").value, edited: true }); $("noteTheirs").hidden = true; keep(); };
+$("applyClose").replaceChildren(icon("close"));
+$("applyClose").ariaLabel = "Close";
+$("applyClose").onclick = () => $("applyBox").close();
+$("applyBox").onclose = () => { applying = null; };
+const copyText = (text) => (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard")));
+$("noteGo").onclick = () => {
+  const job = applying;
+  job.note.copied = false;
+  copyText(job.note.text).then(() => { job.note.copied = true; }, () => {});
+  leaveFor(job);
+};
+$("noteSkip").onclick = () => leaveFor(applying);
+const leaveFor = (job) => { sentTo = job; setTimeout(() => $("applyBox").close()); };
+$("noteAgain").onclick = async () => {
+  try { await copyText(sentTo.note.text); $("noteAgain").textContent = "Copied"; }
+  catch { const job = sentTo; $("applied").close("no"); openApply(job).then(() => $("note").select()); }
+};
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || !sentTo || me.saved[sentTo.id]?.applied) return;
   $("appliedTitle").textContent = `Did you apply to ${sentTo.company}?`;
   $("applied").returnValue = "";
+  $("noteAgain").hidden = !sentTo.note;
+  $("noteAgain").textContent = sentTo.note?.copied === false ? "Your note didn't copy. Copy it now" : "Copy my note again";
   $("applied").showModal();
 });
 $("applied").onclose = () => {
@@ -967,7 +1021,7 @@ async function getReady(job) {
 }
 // What the answers were made from. When that changes, they're made again.
 const madeFrom = (job) => [facts().join("|").length, count(job), Object.keys(job.told || {}).length, me.language].join(",");
-const readyAsk = (job) => ({ title: job.title, company: job.company, needs: job.needs.map((n) => ({ ...n, told: job.told?.[n.id] })), facts: facts(), language: me.language });
+const readyAsk = (job) => ({ title: job.title, company: job.company, needs: (job.needs || []).map((n) => ({ ...n, told: job.told?.[n.id] })), facts: facts(), language: me.language });
 async function writeReady(job) {
   const of = madeFrom(job), old = job.ready, fresh = await post("ready", { ...readyAsk(job), asked: old?.asked });
   // Wording they fixed themselves is theirs, so it stays.

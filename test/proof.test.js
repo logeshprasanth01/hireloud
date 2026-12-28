@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aboutWork, keepTrue, wants, saidIt, speakable, tidy, brief, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
+import { aboutWork, applyNote, keepTrue, wants, saidIt, speakable, tidy, brief, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
 import { cityOf, plain, shortlist, feed, levelOf, titled } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
 const real = globalThis.fetch;
@@ -190,4 +190,19 @@ test("\"You said\" shows their work, not what they asked the app to do", () => {
   assert.equal(aboutWork("I sell clothes in a store in Pune. Please find my jobs now Can you find me store jobs in Mumbai instead?"), "I sell clothes in a store in Pune.");
   assert.equal(aboutWork("I find jobs for students. I show flats to buyers."), "I find jobs for students. I show flats to buyers.");
   assert.equal(aboutWork("Please find me a job"), "Please find me a job");
+});
+
+test("the note for the employer names the job once and adds nothing else", () => {
+  const job = { title: "Graphic Designer", company: "Paytm" };
+  assert.equal(applyNote(job, "I design posters. I would like to do this job."), "I'd like to apply for the Graphic Designer role at Paytm. I design posters.");
+  assert.equal(applyNote(job, "I design posters. I want every poster to be clear."), "I'd like to apply for the Graphic Designer role at Paytm. I design posters. I want every poster to be clear.");
+  assert.equal(applyNote({ title: "Support role", company: "Meesho" }, "I help customers."), "I'd like to apply for the Support role at Meesho. I help customers.");
+});
+
+test("the note is written without questions, even when the advert couldn't be read", async () => {
+  fake({ "chat/completions": [chat({ sentences: [{ english: "I sell clothes in a store." }, { english: "I also do the billing." }] })], systemone: { answers: {} } });
+  const { status, data } = await run("ready", { title: "Store Associate", company: "H&M", facts: ["I sell clothes in a store and also do the billing"], needs: [], only: "note" });
+  assert.equal(status ?? 200, 200);
+  assert.match(data.pitch, /I sell clothes in a store\. I also do the billing\./);
+  assert.deepEqual(data.asked, {});
 });

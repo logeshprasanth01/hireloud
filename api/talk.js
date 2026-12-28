@@ -8,6 +8,8 @@ import { handler, readAudio } from "../lib/http.js";
 import { advert } from "../lib/jobs.js";
 
 const clean = (text, max) => String(text || "").replace(/\s+/g, " ").trim().slice(0, max);
+// Nobody is called sir or madam: it can't know which.
+const unnamed = (text) => text.replace(/[,\s]+(sir|madam|ma.?am|సార్|మేడమ్|సర్|మేడం|சார்|மேடம்|सर|मैडम|ಸರ್|ಮೇಡಂ|സർ|മാഡം)(?=\s*[.!?।,]|\s*$)/giu, "");
 const PLAIN = LINES["en-IN"];
 const KEEP = 0.4, CERTAIN = 0.7;
 // How it answers. People ask a voice about anything, so it answers anything, and is honest when it doesn't know.
@@ -34,7 +36,7 @@ function reading() {
       if (at < 0) return;
       head ??= text.slice(0, at);
       const all = [...text.slice(at).matchAll(SENTENCE)];
-      for (const m of all.slice(got.length)) got.push({ language: m[1], english: clean(JSON.parse(m[2]), 320), text: clean(JSON.parse(m[3]), 420) });
+      for (const m of all.slice(got.length)) got.push({ language: m[1], english: unnamed(clean(JSON.parse(m[2]), 320)), text: unnamed(clean(JSON.parse(m[3]), 420)) });
       wake();
     },
     end() { ended = true; wake(); },
@@ -136,7 +138,7 @@ export default handler(async (body, send) => {
       "Never tell them which language they speak, would like or are comfortable with, and never offer to change it, unless they ask about languages. " +
       "asks_me: true if they asked you anything, or asked you to tell, explain or do something. " +
       "stop: true only if they clearly want to end the call, or ask you to find or show their jobs now. " +
-      "reply: what you say back, one item for each sentence. language: the language of that sentence, normally the one you chose. english: the sentence in simple spoken English. spoken: the same sentence in the language of the item, in its own script, the way people really talk every day, keeping the English words they normally use, like job, salary and interview. Say every number the same way. Always use the respectful form of 'you'. Where verbs show gender, use the feminine form for yourself, but the masculine in Punjabi and Gujarati. If the item is in English, spoken is the same as english. " +
+      "reply: what you say back, one item for each sentence. language: the language of that sentence, normally the one you chose. english: the sentence in simple spoken English. spoken: the same sentence in the language of the item, in its own script, the way people really talk every day, keeping the English words they normally use, like job, salary and interview. Say every number the same way. Always use the respectful form of 'you'. Never call them sir, madam, brother, sister or anything that guesses who they are. Where verbs show gender, use the feminine form for yourself, but the masculine in Punjabi and Gujarati. If the item is in English, spoken is the same as english. " +
       "You can use several languages in one reply. If they ask to hear something in other languages, or in all of them, give one item for each language they asked for, each in its own language, up to eleven, and nothing else. For 'how do I say this in Telugu', spoken is just the phrase itself in Telugu. " + ANSWER +
       (jobs.length
         ? "You have already found the jobs in the list, and you are talking them through. Help them choose: compare jobs, explain what one is like, say how they fit, how to apply, what the interview may ask. " +

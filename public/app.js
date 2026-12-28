@@ -591,7 +591,7 @@ function planFor(now) {
   const work = [now.know.now?.value, now.know.want?.value && `wants: ${now.know.want.value}`].filter(Boolean).join("; "), key = `${work}|${me.language}`;
   if (!now.know.now || now.planned === key || fits().length && now.after) return;
   now.planned = key;
-  post("plan", { work, language: me.language }).then((plan) => { if (now.planned === key) now.plan = plan; }, () => {});
+  post("ask", { work, language: me.language }).then((plan) => { if (now.planned === key) now.plan = plan; }, () => {});
 }
 // How loud the agent is right now, read from the sound that is playing.
 const spoken = () => loudness() || voice?.[Math.floor(player.currentTime * 20)] || 0;

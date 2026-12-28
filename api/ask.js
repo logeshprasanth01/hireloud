@@ -1,10 +1,12 @@
-// Asks about one thing the advert wants, out loud, in the person's language.
+// Asks about one thing the advert wants, out loud, in the person's language. With `work`, it writes the call's questions for that work instead.
 import { inventedNumbers } from "../public/proof.js";
 import { readFacts } from "../lib/person.js";
+import { planFor } from "../lib/plan.js";
 import { LANGUAGES, NAMES, SarvamError, speak, think, translate } from "../lib/sarvam.js";
 import { handler } from "../lib/http.js";
 
 export default handler(async (body) => {
+  if (body.work) return planFor(body);
   const language = LANGUAGES.includes(body.language) ? body.language : "en-IN";
   const need = String(body.need || "").trim().slice(0, 120);
   if (!need) throw new SarvamError("nothing_to_ask", 400);

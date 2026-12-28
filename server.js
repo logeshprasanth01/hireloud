@@ -10,7 +10,7 @@ const types = {
   ".woff2": "font/woff2", ".svg": "image/svg+xml", ".webp": "image/webp", ".mp4": "video/mp4", ".vtt": "text/vtt", ".webmanifest": "application/manifest+json",
 };
 const routes = {};
-for (const name of ["talk", "browse", "logo", "match", "job", "ask", "answer", "ready", "hear", "say", "resume", "form", "plan"]) routes[`/api/${name}`] = (await import(`./api/${name}.js`)).default;
+for (const name of ["talk", "browse", "logo", "match", "job", "ask", "answer", "ready", "hear", "say", "resume", "form"]) routes[`/api/${name}`] = (await import(`./api/${name}.js`)).default;
 
 const server = http.createServer(async (req, res) => {
   const { pathname, searchParams } = new URL(req.url, "http://localhost");

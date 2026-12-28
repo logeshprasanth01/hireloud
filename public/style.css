@@ -156,7 +156,7 @@ textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px
 .sky::before,.sky::after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none;transition:opacity 900ms ease}
 .sky::before{inset:-30% -40% 45%;background:radial-gradient(closest-side,#8a2a52b3,#5a1a3a66 55%,#5a1a3a00);animation:drift 19s ease-in-out infinite alternate}
 .sky::after{inset:58% -50% -45%;background:radial-gradient(closest-side,#e0603eb0,#a8344a66 50%,#a8344a00);animation:drift 23s ease-in-out infinite alternate-reverse}
-.sky:is([data-state=listening],[data-state=typing],[data-mode=listening],[data-mode=typing])::before{opacity:.55}
+.sky:is([data-state=listening],[data-state=hearing],[data-state=typing],[data-mode=listening],[data-mode=typing])::before{opacity:.55}
 @keyframes drift{from{transform:translate3d(-5%,-3%,0) scale(1)}to{transform:translate3d(6%,4%,0) scale(1.12)}}
 .sky :focus-visible{outline-color:var(--white)}
 .sky .status{color:#ffd0d8;text-align:center;font-weight:400}

@@ -46,6 +46,8 @@ So here: one short talk brings you to jobs, every job is read from the employer'
 
 Measured on the live server on 26 December 2026, with one spoken question in each language: from the recording arriving to the first sound going back took 0.54 to 0.64 seconds in 10 languages, and 1.4 seconds in Kannada. The pause that shows someone has finished, and the phone's own connection, come on top.
 
+You can cut in while it talks. It stops, listens from your first word, and answers that. If the sound was only a cough, it picks up from the same sentence.
+
 One reply can hold several languages. Ask for "good morning in all your languages", and each one is spoken in its own voice.
 
 ## Keeping it honest

@@ -45,7 +45,9 @@ function reading() {
 const ABOUT_ME = /\b(voice agent|woman|AI)\b.*|\bI (help|translate|read|find|reads) (people|open jobs)|career pages|sign.?up|Logesh|Sarvam/;
 // It never tells people which language they would like. It speaks theirs, or changes when they ask.
 const ABOUT_LANGUAGE = /\b(prefer|comfortable|switch|chang|continue|speak|talk|reply)\w*\b.*\b(language|English|Hindi|Tamil|Telugu|Kannada|Malayalam|Bengali|Marathi|Gujarati|Punjabi|Odia)\b/i;
-const ABROAD = /\b(abroad|overseas|foreign (country|countries)|outside (of )?india|other countr(y|ies)|another country)\b/i;
+// "I know Telugu and English" is a skill, not a wish.
+const OWN_LANGUAGE = /^\W*(i|my|we)\b(?!.*\b(want|like|prefer|please|can you|could you|talk|reply|change|switch)\b)/i;
+const ABROAD = /\b(abroad|aboard|overseas|foreign (country|countries)|outside (of )?india|other countr(y|ies)|another country)\b/i;
 const ONLY_INDIA = "I only have jobs in India for now, but some are at global companies. Which city should I look in, or should I look for work from home?";
 const ALL_INDIA = "Okay, then I'll look all over India for now.";
 const soon = (promise, ms) => Promise.race([promise, new Promise((done) => setTimeout(done, ms, ""))]);
@@ -84,7 +86,9 @@ export default handler(async (body, send) => {
     for (const key of jobs.length ? ["back"] : ["hello", "now"]) voice.say(line(key));
     return finish({ know, asked: { ...asked, ...(jobs.length ? {} : { now: 1 }) }, asks: jobs.length ? "" : "now", done: false, work: false });
   }
-  const last = turns.findLast((t) => t.who === "person")?.text || "";
+  // If they spoke again before it could answer, both parts are answered together.
+  const from = turns.findLastIndex((t) => t.who === "agent") + 1;
+  const last = clean((turns.slice(from).some((t) => t.who === "person") ? turns.slice(from) : turns.filter((t) => t.who === "person").slice(-1)).map((t) => t.text).join(" "), 900);
   if (body.typed) {
     language = written(last, language);
     const letters = /[a-z]/i.test(last) && !/[\u0900-\u0d7f]/.test(last);
@@ -105,7 +109,7 @@ export default handler(async (body, send) => {
       ...Object.fromEntries(TOPICS.map(([id, , what]) => [id, { type: "noul", instructions: `Does the person's reply tell us ${id === "done" ? "any task or activity they do at work" : what}?` }])),
       asks: { type: "noul", instructions: "Is the person asking Hireloud a question of their own?" },
       self: { type: "noul", instructions: "Is the person asking about Hireloud itself: who or what it is, who made it, what it can do or which languages it speaks?" },
-      change: { type: "noul", instructions: "Is the person asking Hireloud to speak in a certain language, to change the language, whether it can speak one, or how to say something in another language?" },
+      change: { type: "noul", instructions: "Is the person asking Hireloud to speak in a certain language, to change the language, whether it can speak one, or how to say something in another language? Answer no if they only say which languages they know or speak, like 'I speak Telugu', or where they are from." },
       ...(jobs.length ? { listed: { type: "noul", instructions: "Is the person asking about one of the jobs that were found, like its pay, place, work or what it wants?" } } : {}),
       abroad: { type: "noul", instructions: "Is the person saying they want to work in another country, outside India, or asking for jobs there?" },
       skip: { type: "noul", instructions: "Is the person refusing to answer, saying they don't know, or asking to skip the question?" },
@@ -124,7 +128,7 @@ export default handler(async (body, send) => {
   let full = false; // set when enough has been said
   const talking = thinkAloud({
     system: RULES +
-      "language: the language you speak from now on. It is current_language, unless they ask for another one. 'Can you speak Malayalam?' or 'Hindi please' means you change to it now. " +
+      "language: the language you speak from now on. It is current_language, unless they ask for another one. 'Can you speak Malayalam?' or 'Hindi please' means you change to it now. 'I speak Telugu' or 'I am from Andhra' only tells you about them, so you don't change. " +
       "Never tell them which language they speak, would like or are comfortable with, and never offer to change it, unless they ask about languages. " +
       "asks_me: true if they asked you anything, or asked you to tell, explain or do something. " +
       "stop: true only if they clearly want to end the call, or ask you to find or show their jobs now. " +
@@ -135,7 +139,7 @@ export default handler(async (body, send) => {
           "Anything you say about a listed job must come from its facts or advert. If the advert doesn't say, tell them so and suggest asking the employer. Never read a list of more than three things. Often end with one short, natural question that moves things on, but never one you already asked in this conversation. " +
           "action: 'search' if they want other jobs, another place, another kind of work, or ask whether there are any there. You can look yourself, right away, so then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see or apply for a job now. 'save' if they want to keep one. 'end' if they are finished. For open, save and end the reply is one short sentence.  Otherwise 'none'. " +
           "job: the number of the job you are both talking about, or 0. 'The first one' and 'the second one' always mean the jobs with number 1 and number 2, in that order. "
-        : "The next question is added after your reply by itself, so never ask for or mention their work, their last job or what comes next. If they asked nothing, show you understood in under 12 words, using what they said. Don't praise them, don't guess what they can do, and don't suggest jobs. Then the reply is about them and what they just said, like 'So you study and build apps on the side.', and never about you. " +
+        : "The next question is added after your reply by itself, so never ask for or mention their work, their last job or what comes next. If they asked nothing, show you understood in under 12 words, using what they said. Don't praise them, don't guess what they can do, and don't suggest jobs. Then the reply is only about what is new in latest_message, and never about you. " +
           "You have not looked for jobs yet. Only if they ask which jobs they could get, name two or three kinds of work that usually fit someone like them. If they don't want to answer something, say that's fine. ") +
       FACTS,
     user: JSON.stringify({ ...seen, already_known: Object.fromEntries(Object.entries(know).map(([k, v]) => [k, v.value])), ...(jobs.length ? { jobs, talking_about: Number(body.job) || 1 } : {}), conversation: turns.slice(-10), latest_message: last }),
@@ -174,7 +178,7 @@ export default handler(async (body, send) => {
   const [head, checked] = await Promise.all([read.head(), soon(checking, 1200)]), sure = (id) => (checked ? Number(checked[id]?.noul) || 0 : 0.5);
   if (!head) await talking; // it said nothing at all, so say why
   const turn = { language: value(head, "language"), asks_me: value(head, "asks_me") === "true", stop: value(head, "stop") === "true", action: value(head, "action") || "none", job: Number(value(head, "job")) || 0 };
-  const changing = sure("change") >= 0.5;
+  const changing = sure("change") >= (OWN_LANGUAGE.test(last) ? 0.9 : 0.5);
   if (LANGUAGES.includes(turn.language) && turn.language !== language && changing) { language = turn.language; lean = ""; chosen = true; }
   // A detail is kept only if Prism agrees it was said. The note is always in English, so jobs can be matched to it.
   const asksMe = (turn.asks_me && sure("asks") >= 0.2) || sure("asks") >= CERTAIN || changing || /[?？]\s*$/.test(last);

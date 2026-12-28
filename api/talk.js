@@ -47,6 +47,7 @@ const ABOUT_ME = /\b(voice agent|woman|AI)\b.*|\bI (help|translate|read|find|rea
 const ABOUT_LANGUAGE = /\b(prefer|comfortable|switch|chang|continue|speak|talk|reply)\w*\b.*\b(language|English|Hindi|Tamil|Telugu|Kannada|Malayalam|Bengali|Marathi|Gujarati|Punjabi|Odia)\b/i;
 const ABROAD = /\b(abroad|overseas|foreign (country|countries)|outside (of )?india|other countr(y|ies)|another country)\b/i;
 const ONLY_INDIA = "I only have jobs in India for now, but some are at global companies. Which city should I look in, or should I look for work from home?";
+const ALL_INDIA = "Okay, then I'll look all over India for now.";
 const soon = (promise, ms) => Promise.race([promise, new Promise((done) => setTimeout(done, ms, ""))]);
 
 export default handler(async (body, send) => {
@@ -134,7 +135,7 @@ export default handler(async (body, send) => {
           "Anything you say about a listed job must come from its facts or advert. If the advert doesn't say, tell them so and suggest asking the employer. Never read a list of more than three things. Often end with one short, natural question that moves things on, but never one you already asked in this conversation. " +
           "action: 'search' if they want other jobs, another place, another kind of work, or ask whether there are any there. You can look yourself, right away, so then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see or apply for a job now. 'save' if they want to keep one. 'end' if they are finished. For open, save and end the reply is one short sentence.  Otherwise 'none'. " +
           "job: the number of the job you are both talking about, or 0. 'The first one' and 'the second one' always mean the jobs with number 1 and number 2, in that order. "
-        : "The next question is added after your reply by itself, so never ask for or mention their work, their last job or what comes next. If they asked nothing, show you understood in under 12 words, using what they said. Don't praise them, don't guess what they can do, and don't suggest jobs. " +
+        : "The next question is added after your reply by itself, so never ask for or mention their work, their last job or what comes next. If they asked nothing, show you understood in under 12 words, using what they said. Don't praise them, don't guess what they can do, and don't suggest jobs. Then the reply is about them and what they just said, like 'So you study and build apps on the side.', and never about you. " +
           "You have not looked for jobs yet. Only if they ask which jobs they could get, name two or three kinds of work that usually fit someone like them. If they don't want to answer something, say that's fine. ") +
       FACTS,
     user: JSON.stringify({ ...seen, already_known: Object.fromEntries(Object.entries(know).map(([k, v]) => [k, v.value])), ...(jobs.length ? { jobs, talking_about: Number(body.job) || 1 } : {}), conversation: turns.slice(-10), latest_message: last }),
@@ -189,11 +190,12 @@ export default handler(async (body, send) => {
     if (own === "en-IN") return { text: r.english, language: own };
     return { text: r.text && inScript(r.text, own) ? r.text : await translate(r.english, own).catch(() => r.english), language: own };
   };
-  const waffle = (x) => (asksMe ? /^\s*((now|so|okay|anyway),? )?(please )?(tell me|could you tell|don.t worry)\b|your (current|last) (job|work)/i : /^\s*(please|tell me|let.?s|you (could|might|may|can|likely|probably)|it can be|it could be|take yesterday)\b|after (this|the) call|noted|keep that in mind|once (we|i)\b|almost done|\bi('ll| will| can)\b.*\b(look|find|search|show|keep)\b/i).test(x);
+  const waffle = (x) => (asksMe ? /^\s*((now|so|okay|anyway),? )?(please )?(tell me|could you tell|don.t worry)\b|your (current|last) (job|work)/i : /^\s*(i (?!see\b|understand\b|get\b|hear\b)|please|tell me|let.?s|you (could|might|may|can|likely|probably)|it can be|it could be|take yesterday)\b|after (this|the) call|noted|keep that in mind|once (we|i)\b|almost done|\bi('ll| will| can)\b.*\b(look|find|search|show|keep)\b/i).test(x);
   const earlier = turns.filter((t) => t.who === "agent"), repeated = (r) => r.english.length > 25 && earlier.some((t) => t.text.includes(r.text) || t.text.includes(r.english));
   const said = [];
   const saying = (async () => {
     if (tellIndia) { full = true; said.push(ONLY_INDIA); voice.say(voiced({ language, english: ONLY_INDIA })); return; }
+    if (abroad && !jobs.length && !asksMe) { full = true; said.push(ALL_INDIA); voice.say(voiced({ language, english: ALL_INDIA })); return; }
     for (let i = 0, r; (r = await read.at(i)); i++) {
       if (!r.english) continue;
       const question = /[?？]["'”]?$/.test(r.english), last = question && !(await read.at(i + 1));

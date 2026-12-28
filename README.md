@@ -14,7 +14,7 @@ Job sites make people search, filter and fill in forms, again on every site. Hir
 2. **Your jobs.** It stays on the call: tells you what it found, answers questions from the adverts, and looks again if you ask for another place or another kind of work. Hang up to see the jobs that fit, each showing what the advert asks for next to what you've already done.
    One question appears below the jobs. Answer it out loud, and it counts for every other job on your list too.
 3. **Get ready.** Get your "tell me about yourself" and an answer for each question you're ready for, built only from what you said. Where you haven't told it enough to answer, it says what's missing instead. Hear them, or say them yourself and see which parts you got across.
-4. **Apply.** Every employer has its own form, so Hireloud writes the part people get stuck on: a short note about you, in English, using only what you said. One tap copies it and opens the employer's own page. When you come back, it asks if you applied and keeps track.
+4. **Apply.** Hireloud reads the employer's own form (Greenhouse makes its questions public), writes every answer it can from what you said, and asks for the rest one at a time, by voice if you like. You copy the answers across and press send. That last tap stays yours: job sites only let an app send applications when the employer has given it a key.
 
 Built for the Sarvam Year-End Hackathon, December 2026. Open Initiative track.
 
@@ -33,6 +33,7 @@ So here: one short talk brings you to jobs, every job is read from the employer'
 | Sarvam 105B | Runs the call: understands each answer, notes the details, and replies to any question directly in the person's language. Also works out which jobs to look for, puts adverts into plain words and writes the introduction |
 | Sarvam Prism | Checks every detail the agent notes against what was said, notices when someone asks or skips something. Ranks the shortlist, decides what each answer proves, checks one answer against every other job, and checks the introduction for anything that wasn't said |
 | Bulbul v4 Flash | The agent's voice |
+| Sarvam Vision (Document AI) | Reads a resume from a PDF, a Word file or a phone photo, so people don't have to type it in |
 | Mayura | Puts job results into everyday spoken language, and notes into English so jobs can be matched |
 
 ## Fast enough to feel like a call
@@ -64,7 +65,7 @@ One reply can hold several languages. Ask for "good morning in all your language
 
 ## Where the jobs come from
 
-The public job boards of 86 employers hiring in India (Greenhouse, Lever, Ashby, SmartRecruiters and Workable). Nothing is scraped, and applying always happens on the employer's page.
+The public job boards of 86 employers hiring in India (Greenhouse, Lever, Ashby, SmartRecruiters and Workable), and work-from-home jobs open to India from the public feeds of [Himalayas](https://himalayas.app) and [Jobicy](https://jobicy.com), each named on the job. Nothing is scraped, and applying always happens on the employer's page or the board that lists it.
 
 They include shops (H&M), hotels (Accor), support centres (Sutherland, WNS), labs (Eurofins) and technology companies. When an employer posts the same job many times, only the newest is shown.
 

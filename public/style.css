@@ -32,10 +32,21 @@
 .steps b{min-width:16px;display:grid;place-items:center start}
 .steps b svg{width:16px;height:16px;stroke-width:2}
 
+/* Two facts about them: their work, and their resume */
+#you{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 26px}
+.fact{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:var(--white);box-shadow:inset 0 0 0 1px var(--edge);border-radius:14px;padding:12px;min-height:72px}
+.fact[data-done]{box-shadow:none;background:var(--wash)}
+.fact span{min-width:0;display:grid}
+.fact b{font-weight:500}
+.fact small{font-size:.875rem;font-weight:400;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fact>svg:last-child{width:18px;height:18px}
+.fact[data-done]>svg:last-child{stroke-width:2.2}
+.fact[disabled]{opacity:1}
+.fact[disabled]>svg:last-child{animation:breathe 700ms ease-in-out infinite alternate}
+@media (max-width:420px){.fact{grid-template-columns:auto minmax(0,1fr)}.fact>svg:last-child{display:none}}
+.or{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center}
 .said{display:flex;gap:16px;justify-content:space-between;align-items:center;margin:16px 0 26px;padding-bottom:18px;border-bottom:1px solid var(--rule)}
-.said p{display:grid;gap:2px;min-width:0}
-.said span{color:var(--soft);font-size:.9375rem}
-.said q{font-family:var(--serif);font-size:1.1875rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.said q{font-family:var(--serif);font-size:1.1875rem;line-height:1.35}
 #fitNote{color:var(--soft);margin:6px 0 8px}
 #look2{margin-top:24px}
 
@@ -57,8 +68,20 @@ button.chip[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--wine);font-wei
 .title{font-size:1.1875rem;font-weight:450;line-height:1.28;letter-spacing:-.018em;text-wrap:balance}
 .row>.title~*{margin-top:2px}
 .row .place{color:var(--soft)}
-.row>.why{margin-top:9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.row>.strokes{margin-top:10px}
+/* Three short facts under a job, each with its own sign */
+.tags{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--soft)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:.9375rem}
+.tag svg{width:16px;height:16px}
+a.tag{text-underline-offset:4px;text-decoration-thickness:1px}
+.row>.tags{margin-top:7px}
+.row.fits{grid-template-columns:48px minmax(0,1fr) 58px;padding-right:0;align-items:start}
+.match{grid-area:1/3/9/4!important;position:relative;width:58px;height:58px;align-self:center;justify-self:end;display:grid;place-items:center}
+.match svg{position:absolute;inset:0;fill:none;stroke:var(--pale);stroke-width:4.500;stroke-linecap:round}
+.match .on{stroke:var(--wine)}
+.match b{font-weight:600;font-size:1rem;letter-spacing:-.02em}
+.match.busy svg{animation:turn 1.4s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}
+.none{padding:22px 0;display:grid;gap:12px;justify-items:start}
 .keep{position:absolute;right:-14px;top:14px;width:48px;padding:0}
 .keep[aria-pressed=true] svg,#save[aria-pressed=true] svg{fill:currentColor}
 li.wait .title,li.wait .place{background:var(--wash);color:transparent;border-radius:4px}
@@ -67,15 +90,19 @@ li.wait .title,li.wait .place{background:var(--wash);color:transparent;border-ra
 
 /* One question, on its own below the list */
 #lessSure{margin-top:20px}
-#askBox{background:var(--wash);border-radius:14px;padding:24px 20px;margin-top:28px;display:grid;gap:10px}
-#askBox h3{font-size:1.5rem;font-weight:400;letter-spacing:-.03em;line-height:1.15}
-#askBox .what{font-size:1.125rem;line-height:1.4;font-weight:500}
-#askBox .from{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;color:var(--soft)}
-#askBox .tile{width:30px;height:30px;border-radius:7px;font-size:.9375rem}
-#askBox .tile img{padding:4px}
-#askBox .do{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-#askBox .yes{background:var(--wine);color:var(--white);flex:1 1 100%}
-#askBox .no{background:var(--white);box-shadow:inset 0 0 0 1px var(--edge);flex:1;padding-inline:12px}
+#askBox{background:var(--wash);border-radius:16px;padding:20px;margin-top:28px;display:grid;gap:14px}
+#askBox h3{font-size:1.375rem;font-weight:400;letter-spacing:-.025em;line-height:1.25}
+#askBox h3:focus{outline:0}
+.dots{display:flex;gap:5px}
+.dots i{height:4px;flex:1;border-radius:2px;background:var(--pale)}
+.dots .on{background:var(--wine)}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.picks:empty{display:none}
+.pick{min-height:44px;padding:8px 16px;border-radius:99px;font-weight:400;background:var(--white);box-shadow:inset 0 0 0 1px var(--edge)}
+.pick[aria-pressed=true]{background:var(--marker);box-shadow:inset 0 0 0 1.5px var(--wine);font-weight:500}
+#askBox .do{display:flex;gap:8px}
+#askBox .yes{background:var(--wine);color:var(--white);flex:2}
+#askBox .no{flex:1;padding-inline:8px;white-space:nowrap}
 
 #tabs{position:fixed;inset:auto 0 0;background:var(--white);border-top:1px solid var(--rule);display:flex;padding:0 8px env(safe-area-inset-bottom);z-index:2}
 #tabs button{flex:1;flex-direction:column;gap:3px;min-height:62px;font-size:.875rem;font-weight:400;color:var(--soft);border-radius:0;padding:9px 4px 7px;position:relative}
@@ -94,10 +121,16 @@ li.wait .title,li.wait .place{background:var(--wash);color:transparent;border-ra
 .jobhead .tile img{padding:11px}
 .jobhead h2{font-size:clamp(2rem,8.4vw,2.5rem);font-weight:350;letter-spacing:-.042em;margin-bottom:4px}
 #company,#readyFor{font-weight:500;font-size:1.0625rem}
-#facts{color:var(--soft)}
+#facts{margin-top:6px}
 #about{font-size:1.125rem}
 #about:empty{display:none}
 #needsTitle{font-size:1.375rem;font-weight:400;letter-spacing:-.025em}
+/* What the job wants, as tiles: yellow is theirs already */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-top:14px}
+.tiles>*{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;min-height:60px;padding:10px 14px;border-radius:12px;font-weight:500;line-height:1.25}
+.have{background:var(--marker)}
+.have svg{stroke-width:2.2}
+.miss{background:var(--white);box-shadow:inset 0 0 0 1px var(--edge);font-weight:400}
 .need{padding:14px 0;border-bottom:1px solid var(--rule);display:grid;gap:4px;justify-items:start}
 .ask{font-size:1.0625rem;font-weight:500;line-height:1.38;display:flex;gap:11px}
 .ask svg{margin-top:2px}
@@ -147,8 +180,11 @@ textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px
 .say{font-family:var(--serif);font-size:1.25rem;line-height:1.45}
 .say[data-now]{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
 .small{min-height:44px;padding:9px 16px;font-size:.9375rem;margin-top:4px}
-#gaps li{gap:8px;padding:16px 0}
-#gaps .ask{font-weight:400}
+.asked .do{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.hint{display:flex;gap:9px;background:var(--wash);border-radius:12px;padding:12px 14px}
+.hint svg{margin-top:2px}
+.asked small{color:var(--soft);font-size:.875rem;display:block}
+.full{border-left:3px solid var(--gold);padding-left:14px}
 .flag{background:var(--wash);border-left:2px solid var(--wine);padding:14px 16px}
 
 /* The sky: where people talk. A phone call with one living gradient in it. */
@@ -288,12 +324,27 @@ dialog form{display:grid;gap:10px;margin-top:20px}
 #applyBox{max-width:34rem;max-height:calc(100dvh - 24px);overflow:auto}
 #applyBox h2{padding-right:56px;outline:0}
 #applyClose{position:absolute;top:14px;right:14px;background:none;box-shadow:none}
-#noteBox label{display:block;margin:20px 0 8px;font-weight:600}
-#noteBox textarea{line-height:1.45}
-#noteBox details{margin-top:12px}
-#noteBox details p{margin-top:8px;font-family:var(--serif);font-size:1.125rem;color:var(--ink)}
-#applyBox .go{display:grid;gap:10px;margin-top:20px}
-#applyBox .go>*{white-space:normal;text-align:center}
+#applyBar{height:4px;border-radius:2px;background:var(--rule);overflow:hidden;margin:4px 48px 24px 0}
+#applyBar i{display:block;height:100%;background:var(--wine);scale:0 1;transform-origin:left;transition:scale 320ms var(--out)}
+#applyLine{color:var(--soft)}
+#applyBody{margin-top:18px}
+#applyBody form{margin:0;gap:12px}
+#applyBody input{width:100%;min-height:56px;border:1px solid var(--edge);border-radius:12px;padding:12px 16px;font-size:1.1875rem;background:var(--white)}
+#applyBody textarea{font-family:var(--sans);font-size:1.125rem}
+#applyBody .go{display:grid;gap:10px}
+#applyBody .go>*{white-space:normal;text-align:center;min-height:54px}
+#applyBody .link{justify-self:start}
+.options{display:grid;gap:8px}
+.options .second{white-space:normal;justify-content:flex-start;text-align:left}
+.sheet{margin-top:18px}
+.sheet li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--rule)}
+.sheet small{color:var(--soft);font-size:.875rem;display:block}
+.sheet b{font-weight:500;overflow-wrap:anywhere}
+.sheet .todo{padding:12px 0;color:var(--soft)}
+.copy{flex:1;min-width:0;background:none;padding:12px 0;border-radius:6px;justify-content:space-between;text-align:left;font-weight:400}
+.copy span{min-width:0}
+.copy[data-copied] svg{stroke-width:2.4}
+.copy[data-copied] b{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:4px}
 
 /* Phone: one thing at a time. */
 @media (max-width:899px){
@@ -324,7 +375,6 @@ dialog form{display:grid;gap:10px;margin-top:20px}
   button.ask{flex-wrap:nowrap}
   button.ask>span:nth-child(2){flex:1}
   button.ask>.tell{margin-left:12px}
-  #gaps li{grid-template-columns:1fr auto;gap:20px;align-items:center}
   .jobhead h2{font-size:3rem}
   #blank{display:grid;gap:8px;align-content:center;justify-items:center;text-align:center}
   #blank p{color:var(--soft)}

@@ -1,4 +1,4 @@
-import { aboutWork, ago, applyNote, brief, count, isOld, nextNeed, proofs, saidIt, tidy } from "/proof.js";
+import { aboutWork, ago, brief, count, isOld, nextNeed, proofs, saidIt, tidy } from "/proof.js";
 import { ear, hush, loudness, play, playParts, player } from "/ear.js";
 import { startOrb } from "/orb.js";
 import { TOPICS } from "/topics.js";
@@ -16,6 +16,7 @@ const PATHS = {
   keep: "M6.500 4h11v16.500L12 16.300 6.500 20.500z", jobs: "M4 8h16v11H4zM9 8V5h6v3", proof: "M4 5h16v11h-9l-5 4v-4H4z", tick: "M4.500 12.500l5 5L19.500 7", box: "M5 5h14v14H5z", stop: "M7 7h10v10H7z", dash: "M6 12h12", close: "M6.500 6.500l11 11M17.500 6.500l-11 11",
   person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500", next: "M9 5l7 7-7 7",
   voice: "M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12", sent: "M4 12l16-8-5 16-3.500-6.500z",
+  pin: "M12 21s-6.500-5.700-6.500-11a6.500 6.500 0 0 1 13 0c0 5.300-6.500 11-6.500 11zM12 12.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400z", home: "M4 11.500 12 5l8 6.500V20h-5.500v-5h-5v5H4z", clock: "M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM12 7.500V12l3 2", doc: "M6.500 3.500h7l4 4v13h-11zM13.500 3.500v4h4M9.500 12.500h5M9.500 16h5", plus: "M12 5.500v13M5.500 12h13", pay: "M8 6h8M8 10h8M8 6c6 0 6 7.500 0 7.500l6 5.500", bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 3z", copy: "M9 9h10v11H9zM5 15V4h10", out: "M14 5h5v5M19 5l-8 8M17 14v5H5V7h5",
   mute: "M4 4l16 16M9 9v2a3 3 0 0 0 5 2.200M15 10V6a3 3 0 0 0-5.800-1M5 11a7 7 0 0 0 11 5.700M19 11a7 7 0 0 1-.6 2.800M12 18v3", keys: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
 };
 const icon = (name) => { const t = document.createElement("template"); t.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`; return t.content.firstChild; };
@@ -24,7 +25,7 @@ const LANGUAGES = {
   "bn-IN": "বাংলা", "mr-IN": "मराठी", "gu-IN": "ગુજરાતી", "pa-IN": "ਪੰਜਾਬੀ", "od-IN": "ଓଡ଼ିଆ",
 };
 const ERRORS = {
-  no_key: "The voice and matching aren't switched on yet. You can still browse and open every job.", bad_key: "Sarvam didn't accept the key on the server.", no_credits: "The Sarvam credits have run out. You can still browse the jobs.",
+  no_key: "The voice and matching aren't switched on yet. You can still browse and open every job.", file_kind: "That kind of file can't be read. Use a PDF, a Word file or a photo.", file_big: "That file is too big. Try a photo of it, or a PDF under 3 MB.", unreadable_file: "Your resume couldn't be read. Try a clearer photo or a PDF.", bad_key: "Sarvam didn't accept the key on the server.", no_credits: "The Sarvam credits have run out. You can still browse the jobs.",
   busy: "Too many requests just now. Wait a minute and try again.", not_heard: "Nothing was heard. Try again, or type it.",
   mic: "The microphone is blocked. Allow it in your browser settings, or type it.", no_jobs: "The employers' pages didn't answer. Try again in a minute.",
   no_advert: "This advert couldn't be read here. Open it on the employer's page.", unclear: "Some of your words didn't come through clearly. Answer one more question about your work, then try again.", too_little: "Answer one question first, so there is something to work with.",
@@ -55,19 +56,21 @@ async function* stream(path, body, signal) {
 /* ---------- What we know, kept on this device ---------- */
 
 const KEY = "hireloud-1";
-const NEW = { language: "en-IN", said: "", answers: [], jobs: {}, fit: [], weak: false, saved: {}, roles: [], role: "", lists: {}, know: {} };
+const NEW = { language: "en-IN", said: "", answers: [], jobs: {}, fit: [], weak: false, saved: {}, roles: [], role: "", lists: {}, know: {}, near: [], details: {}, resume: null };
 let me = structuredClone(NEW);
 try { me = { ...me, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* a new visitor */ }
 // A new visitor starts in the language their phone is in, if Hireloud speaks it.
 try { if (!localStorage.getItem(KEY)) me.language = Object.keys(LANGUAGES).find((l) => navigator.language.toLowerCase().startsWith(l.slice(0, 2).replace("od", "or"))) || me.language; } catch { /* English */ }
 for (const job of Object.values(me.jobs)) delete job.busy;
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* still works until the page closes */ } };
-const facts = () => [me.said, ...me.answers].filter(Boolean);
+const facts = () => [me.said, ...(me.resume?.said?.length ? [me.resume.said.join(" ")] : []), ...me.answers].filter(Boolean);
 const known = (job) => (me.jobs[job.id] ??= { ...job });
 const fits = () => me.fit.map((id) => me.jobs[id]).filter((j) => j && !j.closed);
-const matched = (job) => `${count(job)} of ${job.needs.length} skills matched`; // said the same way everywhere
+const matched = (job) => `You have ${count(job)} of ${job.needs.length}`; // said the same way everywhere
 const owns = (name) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
-const place = (job) => [job.remote ? `${job.city}, remote` : job.city, ago(job.posted).toLowerCase()].filter(Boolean).join(", ");
+const spot = (job) => (job.remote ? "From home" : job.city);
+const tag = (name, text) => el("span", { className: "tag" }, icon(name), text);
+const tagsOf = (job) => [tag(job.remote ? "home" : "pin", spot(job)), job.pay && tag("pay", job.pay), job.posted && tag("clock", ago(job.posted))].filter(Boolean);
 
 /* ---------- Moving around ---------- */
 
@@ -175,10 +178,11 @@ $("look").onclick = $("look2").onclick = () => openTab("jobs");
 
 /* ---------- Pieces used everywhere ---------- */
 
-function logo(company) {
+function logo(of) {
+  const company = of.company ?? of, own = of.logo;
   const tile = el("span", { className: "tile", textContent: company[0] });
   tile.setAttribute("aria-hidden", "true");
-  const picture = el("img", { src: `/api/logo?of=${encodeURIComponent(company)}`, alt: "", loading: "lazy" });
+  const picture = el("img", { src: own || `/api/logo?of=${encodeURIComponent(company)}`, referrerPolicy: "no-referrer", alt: "", loading: "lazy" });
   picture.onerror = () => picture.remove(); // the first letter stays
   tile.append(picture);
   return tile;
@@ -198,18 +202,21 @@ function keepButton(job, button = el("button", { type: "button", className: "kee
   };
   return button;
 }
-function strokes(job) {
+// How much of the job they already have, seen before it's read: one arc for each thing the job wants.
+function ring(job) {
   if (job.failed || job.trouble) return null;
-  if (!job.needs) return el("span", { className: "strokes" }, el("span", { textContent: "Checking how you fit" }));
-  return el("span", { className: "strokes" }, ...job.needs.map((n) => el("i", { className: n.state === "did" ? "on" : "" })), el("span", { textContent: matched(job) }));
+  const of = job.needs?.length || 5, on = job.needs ? count(job) : 0, gap = 9, size = 360 / of - gap;
+  const at = (deg) => { const a = ((deg - 90) * Math.PI) / 180; return `${(24 + 20 * Math.cos(a)).toFixed(2)} ${(24 + 20 * Math.sin(a)).toFixed(2)}`; };
+  const t = document.createElement("template");
+  t.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${Array.from({ length: of }, (_, i) => { const a = i * (360 / of) + gap / 2; return `<path d="M${at(a)}A20 20 0 0 1 ${at(a + size)}"${i < on ? ' class="on"' : ""}/>`; }).join("")}</svg>`;
+  const node = el("span", { className: `match${job.needs ? "" : " busy"}` }, t.content.firstChild, el("b", { ariaHidden: "true", textContent: job.needs ? `${on}/${of}` : "" }), el("span", { className: "hide", textContent: job.needs ? matched(job) : "Checking how you fit" }));
+  return node;
 }
 const listed = new Map(); // the jobs shown on the page, by id
 function row(job, fitted, extra) {
   listed.set(job.id, job);
-  const best = fitted && job.needs?.filter((n) => n.state === "did").sort((a, b) => b.proof.length - a.proof.length)[0];
-  const item = el("li", {}, el("button", { type: "button", className: "row", onclick: () => openJob(job) },
-    logo(job.company), el("span", { className: "title", textContent: job.title }), el("span", { textContent: job.company }), el("span", { className: "place", textContent: place(job) }),
-    best && el("span", { className: "why" }, el("mark", { textContent: brief(tidy(best.proof), 84) })), fitted && strokes(job), extra), keepButton(job));
+  const item = el("li", {}, el("button", { type: "button", className: `row${fitted ? " fits" : ""}`, onclick: () => openJob(job) },
+    logo(job), el("span", { className: "title", textContent: job.title }), el("span", { className: "by", textContent: job.company }), el("span", { className: "tags" }, ...tagsOf(job)), extra, fitted && ring(job)), !fitted && keepButton(job));
   item.toggleAttribute("data-on", view !== "list" && current?.id === job.id);
   item.dataset.id = job.id;
   return item;
@@ -243,7 +250,7 @@ async function browse(reset = true) {
     from += page.jobs.length;
     $("more").hidden = from >= page.total;
     if (document.body.dataset.tab === "jobs") openTop();
-    $("allNote").textContent = page.total ? `Read from ${page.employers} employers' own career pages. You always apply with them directly.` : "Nothing open here today. Try another place or kind of work.";
+    $("allNote").textContent = page.total ? `Read from employers' own career pages. Work-from-home jobs also come from Himalayas and Jobicy.` : "Nothing open here today. Try another place or kind of work.";
   } catch (error) {
     if (reset) $("allList").replaceChildren();
     if (!$("nowList").querySelector("[data-id]")) $("now").hidden = true;
@@ -286,7 +293,7 @@ function drawFit() {
   $("start").hidden = Boolean(me.said);
   $("fit").hidden = !me.said;
   if (!me.said) return;
-  $("saidText").textContent = brief(aboutWork(me.said), 110);
+  drawYou();
   $("look2").hidden = searching;
   $("askJobs").hidden = searching || !jobs.length;
   drawRoles();
@@ -295,34 +302,119 @@ function drawFit() {
     showAll = false;
     $("fitTitle").textContent = "Finding jobs that fit you";
     $("fitNote").textContent = "This takes a few seconds.";
+    $("where").replaceChildren();
     return void $("fitList").replaceChildren(...waiting(3));
   }
   const sure = jobs.filter((j) => j.needs && count(j) / j.needs.length >= 0.4).length, checking = jobs.some((j) => !j.needs && !j.failed && !j.trouble);
   $("fitTitle").textContent = !jobs.length ? "No match yet" : checking ? `Checking ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} for you` : sure ? `${sure} ${sure === 1 ? "job fits" : "jobs fit"} you` : me.weak ? "No close match yet" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} close to your work`;
   $("fitNote").textContent = !jobs.length ? "Tap Change and say a little more: where you worked, and what you did each day." : !checking && !sure ? !me.weak && !me.role ? "Tell Hireloud more about your work to see how well you fit." : me.role ? "You haven't told us what these jobs want yet. Open one, and tell us what you've done." : me.roles.length ? "Nothing is close enough at the employers we read. Try one of these roles, or talk to Hireloud again." : "Nothing is close enough at the employers we read. Tell us more about your work, or open the nearest ones below." : wide.matches ? (fits().length > 1 ? "Your best match is open. Pick another to compare." : "It's open beside this list.") : "Open a job to see why it fits.";
+  // Near them, from home, or everything: one tap instead of a search.
+  const here = me.near?.[0], near = (j) => !j.remote && me.near?.includes(j.city), groups = [["", "All", jobs], here && ["near", me.near.length > 1 ? "Your cities" : here, jobs.filter(near)], ["home", "From home", jobs.filter((j) => j.remote)]].filter(Boolean);
+  if (!groups.some(([id]) => id === only)) only = "";
+  $("where").replaceChildren(...(jobs.length ? groups.map(([id, text, list]) => { const b = el("button", { type: "button", className: "chip", onclick: () => { only = id; showAll = false; drawFit(); $("where").querySelector("[aria-pressed=true]").focus(); } }, id && icon(id === "home" ? "home" : "pin"), text, el("span", { textContent: list.length })); b.setAttribute("aria-pressed", id === only); return b; }) : []));
+  const shown = groups.find(([id]) => id === only)?.[2] || jobs;
   // The list holds the jobs that fit. The ones they've shown little for wait behind one button.
-  const rest = sure && !checking && !showAll ? jobs.length - sure : 0;
-  $("fitList").replaceChildren(...jobs.slice(0, jobs.length - rest).map((job) => row(job, true)));
+  const some = shown.filter((j) => j.needs && count(j) / j.needs.length >= 0.4).length, rest = !only && some && !checking && !showAll ? shown.length - some : 0;
+  $("fitList").replaceChildren(...(only || showAll || !some || checking ? shown : shown.filter((j) => j.needs && count(j) / j.needs.length >= 0.4)).map((job) => row(job, true)),
+    ...(only && !shown.length ? [el("li", { className: "none" }, el("p", { textContent: only === "home" ? "No work-from-home job is close to your work today." : `No open job in ${here} is close to your work today.` }), button("See all jobs there", () => { $("city").value = only === "home" ? "remote" : here; openTab("jobs"); browse(); }, "second small"))] : []));
   $("lessSure").hidden = !rest;
-  $("lessSure").textContent = `Show ${rest} more, with fewer skills matched`;
+  $("lessSure").textContent = `Show ${rest} more to try for`;
   drawAsk();
+}
+let only = "";
+// Who they are, in two glances: their work, and their resume.
+function drawYou() {
+  const fact = (id, name, top, line, done) => { $(id).replaceChildren(icon(name), el("span", {}, el("b", { textContent: top }), el("small", { textContent: line })), icon(done ? "tick" : "plus")); $(id).toggleAttribute("data-done", done); };
+  fact("change", "mic", "Your work", brief(me.know.now?.value || me.resume?.headline || aboutWork(me.said), 44), true);
+  fact("addResume", "doc", reading2 ? "Reading your resume" : me.resume ? "Your resume" : "Add your resume", reading2 ? "About 10 seconds" : me.resume ? brief(me.resume.headline || me.resume.name, 40) : "PDF or photo", Boolean(me.resume));
+  $("addResume").disabled = reading2;
 }
 function drawAsk() {
   const jobs = fits(), checking = jobs.some((j) => !j.needs && !j.failed && !j.trouble);
   // What the open job wants is already there to tick, so the card asks about something else.
   const shown = wide.matches && (view === "job" || view === "ready") ? new Set((current?.needs || []).map((n) => n.need)) : new Set();
   const asking = jobs.flatMap((job) => (job.needs || []).filter((n) => n.state === "open" && !shown.has(n.need) && !skipped.has(`${job.id}|${n.id}`)).map((need) => ({ job, need })))[0];
-  $("askBox").hidden = !asking || searching || reading || checking;
-  $("askBox").replaceChildren(...(asking ? askCard(asking) : []));
+  const off = !asking || searching || reading || checking || quick >= QUICK;
+  $("askBox").hidden = off;
+  if (!off && $("askBox").dataset.for !== `${asking.job.id}|${asking.need.id}`) askCard(asking);
 }
+const QUICK = 3; // three at a time is enough for one sitting
+let quick = 0;
 const waiting = (n) => Array.from({ length: n }, () => el("li", { className: "wait" }, el("div", { className: "row" }, el("span", { className: "tile" }), el("span", { className: "title", textContent: "Finding open jobs" }), el("span", { className: "place", textContent: "One moment" }))));
-function askCard({ job, need }) {
-  const status = el("p", { className: "status", role: "status" });
-  const yes = button("Yes, I'll tell you about it", () => askNeed(job, need, { status, pressed: yes }), "yes", "mic");
-  return [el("h3", { textContent: "Have you done this?" }), el("p", { className: "what", textContent: need.need }),
-    el("p", { className: "from" }, logo(job.company), `${job.company} asks for it. Your answer can count for other jobs too.`),
-    el("div", { className: "do" }, yes, button("No, I haven't", () => { settle(job, need, { result: "no" }); }, "no"), button("Ask me later", () => { skipped.add(`${job.id}|${need.id}`); drawFit(); }, "no")), status];
+// One easy question about their own kind of work. The examples can be tapped, so nobody has to find the words.
+async function askCard({ job, need }) {
+  const box = $("askBox"), key = `${job.id}|${need.id}`, status = el("p", { className: "status", role: "status" });
+  box.dataset.for = key;
+  const steps = el("div", { className: "dots", ariaHidden: "true" }, ...Array.from({ length: QUICK }, (_, i) => el("i", { className: i <= quick ? "on" : "" })));
+  const next = () => { quick++; delete box.dataset.for; drawFit(); if (!$("askBox").hidden) $("askBox").querySelector("h3")?.focus({ preventScroll: true }); };
+  const title = el("h3", { tabIndex: -1, textContent: need.q?.question || `Have you done this: ${(need.short || need.need).toLowerCase()}?` });
+  const picks = el("div", { className: "picks" }), chosen = new Set();
+  const say = button("Answer", () => askNeed(job, need, { status, pressed: say, then: next }), "yes", "mic");
+  const pick = (hint) => { const b = button(hint, () => { chosen.has(hint) ? chosen.delete(hint) : chosen.add(hint); b.setAttribute("aria-pressed", chosen.has(hint)); label(say, chosen.size ? "tick" : "mic", chosen.size ? "Done" : "Answer"); say.onclick = chosen.size ? tapped : () => askNeed(job, need, { status, pressed: say, then: next }); }, "pick"); b.setAttribute("aria-pressed", "false"); return b; };
+  const tapped = async () => {
+    say.disabled = true;
+    const text = `${title.textContent} I have done this: ${[...chosen].join(", ")}.`;
+    try {
+      const out = await post("answer", { need: need.need, question: title.textContent, text, language: me.language, last: true, others: otherNeeds(job) });
+      me.answers = [...me.answers, text].slice(-17);
+      settle(job, need, out);
+      next();
+    } catch (error) { status.textContent = problem(error); say.disabled = false; }
+  };
+  box.replaceChildren(steps, title, picks, el("div", { className: "do" }, say, button("I haven't", () => { settle(job, need, { result: "no" }); next(); }, "no"), button("Skip", () => { skipped.add(key); next(); }, "no")), status);
+  if (!need.q || need.q.language !== me.language) {
+    try { const q = await post("ask", { need: need.need, ad: need.ad, title: job.title, facts: facts(), language: me.language, silent: true }); need.q = { ...q, language: me.language }; keep(); } catch { return; }
+    if (box.dataset.for !== key) return;
+    title.textContent = need.q.question;
+  }
+  picks.replaceChildren(...(need.q.hints || []).map(pick));
 }
+const otherNeeds = (job) => Object.values(me.jobs).filter((j) => j !== job && j.needs && !j.closed).flatMap((j) => j.needs.filter((n) => n.state === "open").map((n) => ({ key: `${j.id}|${n.id}`, need: n.need })))
+  .sort((a, b) => me.fit.includes(b.key.split("|")[0]) - me.fit.includes(a.key.split("|")[0])).slice(0, 30);
+
+/* ---------- The resume ---------- */
+
+let reading2 = false;
+$("startResume").append(icon("doc"), "Upload my resume");
+$("startResume").onclick = $("addResume").onclick = () => $("resumeFile").click();
+$("resumeFile").onchange = () => { const file = $("resumeFile").files[0]; $("resumeFile").value = ""; if (file) addResume(file); };
+const base64 = (blob) => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(r.result.split(",")[1]); r.onerror = fail; r.readAsDataURL(blob); });
+// A phone photo is far bigger than it needs to be, so it's made smaller here first.
+async function smaller(file) {
+  if (!/^image\//.test(file.type)) return file;
+  const picture = await createImageBitmap(file).catch(() => { throw new Error("file_kind"); }), scale = Math.min(1, 2000 / Math.max(picture.width, picture.height));
+  const canvas = el("canvas", { width: Math.round(picture.width * scale), height: Math.round(picture.height * scale) });
+  canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.86));
+}
+async function addResume(file) {
+  if (reading2) return;
+  const status = me.said ? $("resumeStatus") : $("startStatus"), first = !me.said;
+  status.textContent = "";
+  reading2 = true;
+  label($("startResume"), "doc", "Reading your resume");
+  $("startResume").disabled = true;
+  if (!first) drawYou();
+  try {
+    const blob = await smaller(file), mime = blob.type || (/\.docx$/i.test(file.name) ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/pdf");
+    if (blob.size > 3_200_000) throw new Error("file_big");
+    const { job } = await post("resume", { file: await base64(blob), mime });
+    let out = { reading: true };
+    for (let i = 0; i < 40 && out.reading; i++) { await wait(i < 4 ? 1500 : 2500); out = await post("resume", { job }); }
+    if (out.reading) throw new Error("unreadable_file");
+    me.resume = { name: file.name.slice(0, 80), at: Date.now(), headline: out.headline, skills: out.skills, said: out.said };
+    me.details = { ...Object.fromEntries(Object.entries(out.details).filter(([, v]) => v)), ...me.details };
+    me.know = { ...(out.headline ? { now: { value: out.headline, words: "" } } : {}), ...(out.years !== null ? { years: { value: `${out.years} years`, words: "" } } : {}), ...(out.skills.length ? { tools: { value: out.skills.join(", ").slice(0, 150), words: "" } } : {}), ...me.know };
+    quick = 0;
+    keep();
+  } catch (error) { status.textContent = problem(error); }
+  reading2 = false;
+  $("startResume").disabled = false;
+  label($("startResume"), "doc", "Upload my resume");
+  if (status.textContent) return void (first || drawYou());
+  search(first ? out0() : me.said);
+}
+const out0 = () => me.resume.said.join(" ").slice(0, 3900);
 
 // Two adverts at a time, top of the list first.
 let reading = false;
@@ -332,7 +424,7 @@ async function readAdverts() {
   reading = true;
   const unread = () => fits().find((j) => !j.needs && !j.failed && !j.trouble && !j.busy);
   const worker = async () => { for (let job; (job = unread()); ) await readAdvert(job); };
-  await Promise.all([worker(), worker()]);
+  await Promise.all([worker(), worker(), worker()]);
   reading = false;
   // A title can promise one job and the advert describe another, so the closest adverts go first.
   me.fit = me.fit.map((id, i) => ({ id, i, n: me.jobs[id]?.needs ? count(me.jobs[id]) / Math.max(4, me.jobs[id].needs.length) : 0 })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.id);
@@ -374,9 +466,10 @@ $("change").onclick = tellAgain;
 
 const wants = () => Object.fromEntries(["want", "place", "years"].map((id) => [id, me.know[id]?.value || ""]));
 let searching = false, tellResult = false;
+const withResume = (text) => [text, ...(me.resume?.said || []).filter((l) => !text.includes(l))].join(" ").slice(0, 3900);
 function takeJobs(out, stay) {
   for (const job of [...(out.roles || []).flatMap((r) => r.jobs), ...out.jobs]) if (job.id !== stay) me.jobs[job.id] = { ...job }; // read again, now that we know more
-  Object.assign(me, { fit: out.jobs.map((j) => j.id), weak: out.weak, roles: (out.roles || []).map((r) => ({ name: r.name, count: r.jobs.length })), role: "", lists: Object.fromEntries((out.roles || []).map((r) => [r.name, { fit: r.jobs.map((j) => j.id), weak: false }])) });
+  Object.assign(me, { fit: out.jobs.map((j) => j.id), weak: out.weak, near: out.near || [], roles: (out.roles || []).map((r) => ({ name: r.name, count: r.jobs.length })), role: "", lists: Object.fromEntries((out.roles || []).map((r) => [r.name, { fit: r.jobs.map((j) => j.id), weak: false }])) });
 }
 async function search(text) {
   if (searching) return;
@@ -393,7 +486,8 @@ async function search(text) {
   render(stay ? "job" : "list");
   if (stay) readAdvert(stay);
   try {
-    const out = await post("match", { text, language: me.language, city: "", wants: wants() });
+    quick = 0; only = "";
+    const out = await post("match", { text: withResume(text), language: me.language, city: "", wants: wants() });
     takeJobs(out, stay?.id);
     searching = false;
     keep();
@@ -473,7 +567,7 @@ function muteCall(on) {
 }
 async function startCall(after = false) {
   const mine = ++round;
-  call = { turns: [], know: after ? { ...me.know } : {}, asked: {}, work: [], after, at: Date.now(), piece: Promise.resolve(), parts: [], writing: 0, muted: false, job: after ? 1 : 0, heardOf: new Set(after ? me.fit : []) };
+  call = { turns: [], know: after ? { ...me.know } : me.resume ? Object.fromEntries(["now", "years", "tools"].filter((id) => me.know[id]).map((id) => [id, me.know[id]])) : {}, asked: {}, work: [], after, at: Date.now(), piece: Promise.resolve(), parts: [], writing: 0, muted: false, job: after ? 1 : 0, heardOf: new Set(after ? me.fit : []) };
   $("callSay").textContent = $("callYou").textContent = $("callStatus").textContent = "";
   $("callTyped").hidden = true;
   show("call");
@@ -491,6 +585,13 @@ function tick(mine) {
   const s = Math.floor((Date.now() - call.at) / 1000);
   $("clock").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   setTimeout(() => tick(mine), 1000);
+}
+// As soon as it knows their work, the next questions are written for that work.
+function planFor(now) {
+  const work = [now.know.now?.value, now.know.want?.value && `wants: ${now.know.want.value}`].filter(Boolean).join("; "), key = `${work}|${me.language}`;
+  if (!now.know.now || now.planned === key || fits().length && now.after) return;
+  now.planned = key;
+  post("plan", { work, language: me.language }).then((plan) => { if (now.planned === key) now.plan = plan; }, () => {});
 }
 // How loud the agent is right now, read from the sound that is playing.
 const spoken = () => loudness() || voice?.[Math.floor(player.currentTime * 20)] || 0;
@@ -532,7 +633,7 @@ function follow(path, body) {
   run.sound = async function* (line) { for (let i = 0; ; i++) { await until(() => line.parts.length > i || line.over); if (i >= line.parts.length) return; yield line.parts[i]; } };
   return run;
 }
-const sendTurn = (now, turns, more = {}) => follow("talk", { language: me.language, turns, know: now.know, asked: now.asked, asks: now.asks, lean: now.lean, chosen: now.chosen, ...more,
+const sendTurn = (now, turns, more = {}) => follow("talk", { language: me.language, turns, know: now.know, asked: now.asked, asks: now.asks, lean: now.lean, chosen: now.chosen, plan: now.plan, ...more,
   job: now.job, jobs: now.after ? fits().map((j) => ({ id: j.id, about: j.about, advert: adverts.get(j.id), title: j.title, company: j.company, place: place(j), needs: j.needs?.map(({ need, state }) => ({ need, state })) })) : [] });
 async function agentTurn({ typed = false, run } = {}) {
   const mine = round, now = call;
@@ -544,6 +645,7 @@ async function agentTurn({ typed = false, run } = {}) {
   const noted = run.notes().then((out) => {
     if (mine !== round || !out) return out;
     Object.assign(now, { know: out.know, asked: out.asked, asks: out.asks, lean: out.lean, chosen: out.chosen });
+  planFor(now);
     speakIn(out.language);
     if (out.work && said()) now.work.push(said());
     if (out.job) now.job = out.job;
@@ -568,6 +670,7 @@ async function agentTurn({ typed = false, run } = {}) {
   const go = async () => {
     if (out.action === "end" && !ear.cut) return hangUp();
     if (out.action === "open" && job) { stopCall(); return openJob(job); }
+    if (out.action === "apply" && job) { stopCall(); openJob(job); return openApply(job); }
     if (finding) return tellJobs(await finding);
     yourTurn();
   };
@@ -611,7 +714,7 @@ async function agentSays(run, from = null) {
   return turn.text;
 }
 // The work they talked about, and where to look. The last two questions don't change it, so the search can start early.
-const matchBody = (know, text, skip = []) => ({ text, language: me.language, city: "", wants: Object.fromEntries(["want", "place", "years"].map((id) => [id, know[id]?.value || ""])), skip });
+const matchBody = (know, text, skip = []) => ({ text: withResume(text), language: me.language, city: "", wants: Object.fromEntries(["want", "place", "years"].map((id) => [id, know[id]?.value || ""])), skip });
 const toldIn = (now) => (now.work.length ? now.work : now.turns.filter((t) => t.who === "person").map((t) => t.text)).join(" ").slice(0, 3900);
 function early(now) {
   const body = matchBody(now.know, toldIn(now)), key = JSON.stringify({ ...body, language: "" });
@@ -625,6 +728,7 @@ async function findOnCall() {
   const told = now.work.length || now.after ? now.work.splice(0) : now.turns.filter((t) => t.who === "person").map((t) => t.text);
   const text = [now.after && me.said, ...told].filter(Boolean).join(" ").slice(0, 3900);
   me.know = now.know;
+  quick = 0; only = "";
   if (!now.after) me.answers = [];
   me.said = text;
   searching = true;
@@ -778,44 +882,49 @@ function openJob(job, how) {
 }
 const checkedAt = (iso) => {
   const at = new Date(iso), today = at.toDateString() === new Date().toDateString();
-  return `${today ? "today" : at.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} at ${at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+  return today ? "today" : `on ${at.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`;
 };
 function drawJob() {
   const job = current, told = facts().length > 0;
-  $("jobLogo").replaceChildren(logo(job.company));
+  $("jobLogo").replaceChildren(logo(job));
   $("title").textContent = job.title;
   $("company").textContent = job.company;
-  $("facts").textContent = [`${job.city}${job.remote ? ", remote" : ""}.`, job.posted && `Posted ${ago(job.posted).toLowerCase()}.`,
-    job.closed ? "" : job.checked && `Still open when we checked, ${checkedAt(job.checked)}.`, isOld(job.posted) && "It has been up a long time, so replies may be slow."].filter(Boolean).join(" ");
+  $("facts").replaceChildren(...[...tagsOf(job), !job.closed && job.checked && tag("tick", `Open ${checkedAt(job.checked)}`), isOld(job.posted) && tag("clock", "Up a long time, replies may be slow"),
+    job.via && el("a", { className: "tag", href: job.url, target: "_blank", rel: "noopener" }, icon("out"), `From ${job.via}`)].filter(Boolean).map((t) => el("li", {}, t)));
   $("about").textContent = (job.about || "").replace(/^This person\b/, "The person in this job");
-  $("apply").href = $("apply2").href = job.url;
   $("apply").hidden = Boolean(job.closed);
   $("apply").className = told || !job.needs?.length ? "main" : "second"; // before we know their work, seeing if they fit comes first
   $("ready1").className = told ? "second" : "main";
-  $("apply2").textContent = `Apply on ${owns(job.company)} site`;
-  $("apply").textContent = me.saved[job.id]?.applied ? "Applied" : "Apply now";
+  $("apply").textContent = $("apply2").textContent = me.saved[job.id]?.applied ? "Applied" : "Apply with Hireloud";
   drawSteps();
   keepButton(job, $("save"));
   $("ready1").hidden = job.closed || !job.needs?.length;
   $("ready1").disabled = false;
-  $("ready1").textContent = told ? "Get ready" : "See if I fit";
+  $("ready1").textContent = told ? "Practise" : "See if I fit";
   $("ready1").onclick = () => (told ? getReady(job) : startCall());
   $("needsTitle").textContent = job.closed ? "This job has closed" : !job.needs ? "About this job" : told ? matched(job) : "What they want";
-  $("needsNote").textContent = job.closed || !job.needs ? "" : !told ? "Tell us about your work to see what you've already done." : nextNeed(job) ? "Tap anything else you've done, and tell us about it." : "You've answered everything here.";
+  $("needsNote").textContent = job.closed || !job.needs ? "" : !told ? "Tell us about your work to see what you already have." : nextNeed(job) ? "Done one of the others? Tap it." : "You have all of it.";
   $("needs").replaceChildren(...(job.closed ? [el("p", { textContent: `${job.company} has taken it down since we last looked.` })]
     : job.text ? [job.trouble !== "no_key" && el("p", { className: "status", textContent: problem(new Error(job.trouble)) }), el("p", { className: "advert", textContent: job.text })].filter(Boolean)
     : job.failed ? [el("p", { textContent: problem(new Error(job.failed)) })]
     : !job.needs ? [el("p", { className: "note", textContent: `Reading it on ${owns(job.company)} own page.` })]
-    : job.needs.map((n) => needRow(job, n))));
+    : $("needs").hasAttribute("data-ads") && drawn === job.id ? job.needs.map((n) => needRow(job, n)) : [el("div", { className: "tiles" }, ...[...job.needs].sort((a, b) => (b.state === "did") - (a.state === "did")).map((n) => needTile(job, n))), el("p", { className: "status", id: "tileStatus", role: "status" })]));
   const quoted = !job.closed && !job.text && job.needs?.some((n) => n.ad);
   $("adWords").hidden = !quoted;
   if (drawn !== job.id) { drawn = job.id; $("needs").removeAttribute("data-ads"); }
-  $("adWords").textContent = $("needs").hasAttribute("data-ads") ? "Hide the advert's words" : "Compare with the advert's words";
+  $("adWords").textContent = $("needs").hasAttribute("data-ads") ? "Show less" : "See my words and the advert's";
   $("adWords").setAttribute("aria-expanded", $("needs").hasAttribute("data-ads"));
   if (wide.matches && me.said && document.body.dataset.tab === "for") drawAsk();
 }
 let drawn = "";
 $("adWords").onclick = () => { $("needs").toggleAttribute("data-ads"); drawJob(); };
+// Read at a glance: yellow is yours, the rest is a tap away.
+function needTile(job, n) {
+  const text = n.short || n.need, name = n.state === "did" ? "tick" : n.state === "no" ? "dash" : "plus", inside = [icon(name), el("span", { textContent: text })];
+  if (n.state === "did") return el("div", { className: "have", title: n.need }, ...inside);
+  const b = el("button", { type: "button", className: "miss", title: n.need, ariaLabel: `I've done this: ${n.need}`, onclick: () => askNeed(job, n, { status: $("tileStatus"), pressed: b }) }, ...inside);
+  return b;
+}
 function needRow(job, n) {
   const status = el("p", { className: "status", role: "status" });
   // The box is the control. Ticking it means telling us about it.
@@ -827,69 +936,134 @@ function needRow(job, n) {
 }
 
 // People come back from the employer's page, so that's when to ask.
-let sentTo = null, applying = null;
-// Every employer has its own form, so the part that can be made easy is what to write in it.
-$("apply").onclick = $("apply2").onclick = (e) => {
-  if (!facts().length || me.saved[current.id]?.applied) { sentTo = current; return; }
-  e.preventDefault();
-  openApply(current);
-};
-async function noteFor(job) {
-  const of = [facts().join("|").length, me.language].join(","), had = job.note;
-  if (had && (had.edited || had.of === of)) return;
-  // The interview answer is already written and checked, so its English is used when it's up to date.
-  const ready = job.ready, fresh = ready?.of === madeFrom(job) && !(ready.edited && ready.english);
-  const from = fresh ? ready : await post("ready", { ...readyAsk(job), only: "note" });
-  job.note = { of, text: applyNote(job, from.english || from.pitch), theirs: from.english ? from.pitch : "", unsure: from.unsure };
-  keep();
+let sentTo = null;
+$("apply").onclick = $("apply2").onclick = () => openApply(current);
+/* Hireloud does the whole form: it reads it, writes what it can from their words, and asks for the rest one at a time.
+   Employers only take applications on their own page, so pressing send is the one thing left to the person. */
+const DETAILS = [
+  { key: "name", label: "Full name", ask: "What's your full name?", kind: "name", test: (v) => v.length > 1 },
+  { key: "phone", label: "Phone", ask: "What's your phone number?", kind: "tel", test: (v) => v.replace(/\D/g, "").length >= 10 },
+  { key: "email", label: "Email", ask: "What's your email?", kind: "email", test: (v) => /^\S+@\S+\.\S+$/.test(v) },
+  { key: "city", label: "City", ask: "Which city do you live in?", kind: "address-level2", test: (v) => v.length > 1 },
+];
+const nameParts = () => { const [first, ...rest] = (me.details.name || "").split(/\s+/); return { first_name: first || "", last_name: rest.join(" "), preferred_name: first || "" }; };
+// Every line of the form with what goes in it, in the form's own order.
+function answersFor(job) {
+  const mine = me.details, form = job.form, parts = nameParts(), byName = { ...parts, email: mine.email, phone: mine.phone };
+  if (!form.own) return [...DETAILS.map((d) => ({ label: d.label, answer: mine[d.key] || "", detail: d })), ...form.fields.filter((f) => f.answer).map((f) => ({ label: f.label, answer: f.answer, field: f })), { label: "Resume", file: true }];
+  return form.fields.map((f) => f.type === "file" ? (f.required || /resume|cv/i.test(f.label) ? { label: f.label, file: true } : null) : f.name in byName ? { label: f.label, answer: byName[f.name] || "", detail: DETAILS.find((d) => d.key === (/name/.test(f.name) ? "name" : f.name)) }
+    : f.only === "consent" ? (f.required ? { label: brief(f.label, 90), yours: true } : null) : f.answer ? { label: f.label, answer: f.answer, field: f } : f.required ? { label: f.label, answer: "", field: f } : null).filter(Boolean);
 }
+const bar = (part) => { $("applyBar").firstElementChild.style.scale = `${part} 1`; };
 async function openApply(job) {
   applying = job;
-  $("applyTitle").textContent = `Apply to ${job.company}`;
-  $("noteGo").href = $("noteSkip").href = job.url;
-  $("noteGo").textContent = `Copy it and open ${owns(job.company)} site`;
-  const written = (line, ok) => { $("applyLine").textContent = line; $("noteBox").hidden = $("noteGo").hidden = !ok; $("noteSkip").textContent = ok ? "Open the site without it" : `Open ${owns(job.company)} site`; };
-  written("Writing a short note from what you told us.", false);
+  $("applyTitle").textContent = `Applying to ${job.company}`;
+  $("applyLine").textContent = "Reading their form and writing your answers.";
+  $("applyBody").replaceChildren();
+  bar(0.06);
   $("applyBox").showModal();
   $("applyTitle").focus();
+  const of = [facts().join("|").length, me.language].join(",");
   try {
-    await noteFor(job);
-    if (applying !== job) return;
-    $("note").value = job.note.text;
-    $("noteTheirs").hidden = !job.note.theirs || Boolean(job.note.edited);
-    $("noteTheirs").open = false;
-    $("noteTheirs").firstElementChild.textContent = `Your part in ${$("language").selectedOptions[0].textContent}`;
-    $("noteTheirs").lastElementChild.textContent = job.note.theirs;
-    written(job.note.unsure ? "Read this once before you send it. Some of it may go further than what you said." : "This uses only what you told us. Change anything, then paste it where their form asks about you.", true);
-  } catch (error) { if (applying === job) written(problem(error), false); }
+    if (job.form?.of !== of) {
+      const old = job.form, form = await post("form", { id: job.id, title: job.title, company: job.company, facts: facts(), language: me.language });
+      for (const f of form.fields) { const had = old?.fields.find((x) => x.name === f.name && x.label === f.label && x.theirs); if (had) Object.assign(f, { answer: had.answer, theirs: true }); }
+      job.form = { ...form, of };
+      keep();
+    }
+    if (applying === job) askNextPart(job);
+  } catch (error) { if (applying === job) { $("applyLine").textContent = problem(error); $("applyBody").replaceChildren(el("div", { className: "go" }, button("Try again", () => { $("applyBox").close(); openApply(job); }), openTheirs(job, `Open ${owns(job.company)} page`, "second"))); } }
 }
-$("note").oninput = () => { Object.assign(applying.note, { text: $("note").value, edited: true }); $("noteTheirs").hidden = true; keep(); };
+let passed = new Set(); // questions they chose to leave for the form itself
+function askNextPart(job) {
+  const parts = [...DETAILS.filter((d) => !d.test(me.details[d.key] || "")).map((d) => ({ d })), ...job.form.fields.filter((f) => f.type !== "file" && f.only !== "consent" && !f.answer && !passed.has(`${job.id}|${f.id}`) && !/^(first_name|last_name|preferred_name|email|phone)$/.test(f.name) && (f.required || (!job.form.own && f.ask))).map((f) => ({ f }))];
+  const all = DETAILS.length + job.form.fields.length;
+  bar(Math.max(0.12, 1 - parts.length / all));
+  if (!parts.length) return showReady(job);
+  askPart(job, parts[0], parts.length);
+}
+function askPart(job, { d, f }, left, value = "") {
+  const text = d ? d.ask : f.ask || f.label, long = f?.type === "long", choice = f?.type === "choice";
+  $("applyTitle").textContent = text;
+  $("applyLine").textContent = left ? `${left} ${left === 1 ? "thing" : "things"} left to fill in` : "";
+  const status = el("p", { className: "status", role: "status" });
+  const save = (answer) => {
+    if (d) { if (!d.test(answer)) return void (status.textContent = { phone: "That needs 10 digits.", email: "That doesn't look like an email." }[d.key] || "Please fill this in."); me.details[d.key] = answer; }
+    else Object.assign(f, { answer, theirs: true });
+    keep();
+    stopDictating();
+    askNextPart(job);
+  };
+  const skip = f && button("I'll fill this in there", () => { stopDictating(); passed.add(`${job.id}|${f.id}`); askNextPart(job); }, "link");
+  if (choice) return void $("applyBody").replaceChildren(f.ask && f.ask !== f.label ? el("p", { className: "note", textContent: f.label }) : "", el("div", { className: "options" }, ...f.options.map((o) => button(o, () => save(o), "second"))), status, skip);
+  const input = el(long ? "textarea" : "input", { value, ...(long ? { rows: 4 } : { type: d && d.key !== "name" && d.key !== "city" ? d.kind : "text", autocomplete: d?.kind || "off" }), ariaLabel: text });
+  const mic = (!d || ["name", "city"].includes(d.key)) && button("Say it", () => dictate(input, mic, status), "second", "mic");
+  const form = el("form", { onsubmit: (e) => { e.preventDefault(); const v = input.value.trim(); v ? save(v) : input.focus(); } }, f?.ask && f.ask !== f.label && me.language !== "en-IN" ? el("p", { className: "note", textContent: f.label }) : "", input, status, el("div", { className: "go" }, el("button", { className: "main", textContent: "Next" }), mic || ""), skip || "");
+  $("applyBody").replaceChildren(form);
+  input.focus();
+}
+// Speaking instead of typing. It lands in the box, in English when the form needs it, so they can check it first.
+let dictating = null;
+function stopDictating() { if (dictating) { dictating = null; ear.close(); } }
+async function dictate(input, node, status) {
+  if (dictating) return void (dictating.done = true);
+  const mine = dictating = { done: false, waits: [], said: [] };
+  status.textContent = "";
+  label(node, "stop", "Listening. Tap when done");
+  try {
+    await ear.open((piece) => mine.waits.push(post("hear", { ...piece, language: me.language, english: true }).then(({ text }) => { if (text) mine.said.push(text); })));
+    ear.listen();
+    while (dictating === mine && !mine.done && !(ear.spoken && ear.quiet >= 1800)) await wait(100);
+    if (dictating !== mine) return;
+    label(node, "mic", "Writing it down");
+    await ear.flush();
+    ear.close();
+    await Promise.all(mine.waits);
+    if (dictating !== mine) return;
+    const text = mine.said.join(" ").trim();
+    if (text) { input.value = [input.value.trim(), text].filter(Boolean).join(" "); input.focus(); } else status.textContent = ERRORS.not_heard;
+  } catch (error) { status.textContent = problem(error); ear.close(); }
+  if (dictating === mine) dictating = null;
+  label(node, "mic", "Say it");
+}
+const openTheirs = (job, text, className = "main") => el("a", { className, href: job.url, target: "_blank", rel: "noopener", onclick: () => { sentTo = job; } }, icon("out"), text);
+function showReady(job) {
+  const list = answersFor(job), has = list.filter((x) => x.answer);
+  bar(1);
+  $("applyTitle").textContent = "Your application is ready";
+  $("applyLine").textContent = `Open ${owns(job.company)} form, tap each answer to copy it, paste, and press send there. Employers only take it on their own page.`;
+  const status = el("p", { className: "hide", role: "status" });
+  const item = (x) => {
+    if (x.file) return el("li", { className: "todo" }, icon("doc"), el("span", {}, el("small", { textContent: x.label }), el("b", { textContent: "Attach your resume there" })));
+    if (x.yours || !x.answer) return el("li", { className: "todo" }, icon("dash"), el("span", {}, el("small", { textContent: x.label }), el("b", { textContent: x.yours ? "Read and tick this there yourself" : "Fill this in there" })));
+    const b = el("button", { type: "button", className: "copy", onclick: async () => { try { await copyText(x.answer); b.dataset.copied = ""; b.lastElementChild.replaceWith(icon("tick")); status.textContent = `${x.label} copied`; } catch { getSelection().selectAllChildren(b.querySelector("b")); } } }, el("span", {}, el("small", { textContent: brief(x.label, 80) }), el("b", { textContent: x.answer })), icon("copy"));
+    const change = button("Edit", () => askPart(job, x.detail ? { d: x.detail } : { f: x.field }, 0, x.detail ? me.details[x.detail.key] : x.answer), "link");
+    change.ariaLabel = `Edit ${x.label}`;
+    return el("li", {}, b, change);
+  };
+  $("applyBody").replaceChildren(el("div", { className: "go" }, openTheirs(job, `Open ${owns(job.company)} form`)), el("ol", { className: "sheet" }, ...list.map(item)), status);
+  if (!has.length) $("applyLine").textContent = `Open ${owns(job.company)} form to apply.`;
+}
+let applying = null;
 $("applyClose").replaceChildren(icon("close"));
 $("applyClose").ariaLabel = "Close";
 $("applyClose").onclick = () => $("applyBox").close();
-$("applyBox").onclose = () => { applying = null; };
+$("applyBox").onclose = () => { applying = null; stopDictating(); if (sentTo && !me.saved[sentTo.id]?.applied) setTimeout(() => sentTo && !$("applyBox").open && askApplied(), 200); };
 const copyText = (text) => (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard")));
-$("noteGo").onclick = () => {
-  const job = applying;
-  job.note.copied = false;
-  copyText(job.note.text).then(() => { job.note.copied = true; }, () => {});
-  leaveFor(job);
-};
-$("noteSkip").onclick = () => leaveFor(applying);
-const leaveFor = (job) => { sentTo = job; setTimeout(() => $("applyBox").close()); };
-$("noteAgain").onclick = async () => {
-  try { await copyText(sentTo.note.text); $("noteAgain").textContent = "Copied"; }
-  catch { const job = sentTo; $("applied").close("no"); openApply(job).then(() => $("note").select()); }
-};
+$("noteAgain").onclick = () => { const job = sentTo; $("applied").close("no"); openApply(job); };
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden || !sentTo || me.saved[sentTo.id]?.applied) return;
+  // While the answers are open they're still copying, so it waits until they close them.
+  if (document.hidden || !sentTo || $("applyBox").open || me.saved[sentTo.id]?.applied) return;
+  askApplied();
+});
+function askApplied() {
   $("appliedTitle").textContent = `Did you apply to ${sentTo.company}?`;
   $("applied").returnValue = "";
-  $("noteAgain").hidden = !sentTo.note;
-  $("noteAgain").textContent = sentTo.note?.copied === false ? "Your note didn't copy. Copy it now" : "Copy my note again";
+  $("noteAgain").hidden = !sentTo.form;
   $("applied").showModal();
-});
+}
 $("applied").onclose = () => {
+  if (!sentTo) return;
   if ($("applied").returnValue === "yes") me.saved[sentTo.id] = { at: Date.now(), applied: Date.now() };
   sentTo = null;
   keep();
@@ -979,15 +1153,17 @@ function endTalk() { round++; busy = false; hush(); ear.close(); }
 const leaveTalk = () => { endTalk(); render(talk.from, false); };
 $("leave").onclick = leaveTalk;
 
-async function askNeed(job, need, { status, pressed } = {}) {
+async function askNeed(job, need, { status, pressed, then } = {}) {
   if (pressed) pressed.disabled = true;
   if (status) status.textContent = "";
   try {
-    const { question, audio } = await post("ask", { need: need.need, ad: need.ad, title: job.title, facts: facts(), language: me.language });
+    const ready = need.q?.language === me.language ? need.q : null;
+    const { question, hints = [], audio } = ready ? { ...ready, ...(await post("say", { text: ready.question, language: me.language }).catch(() => ({}))) } : await post("ask", { need: need.need, ad: need.ad, title: job.title, facts: facts(), language: me.language });
     if ((view === "job" || view === "ready") && job !== current) return; // they've moved on
     const heard = { asked: question, all: [], follow: false };
     heard.run = (q, sound, credit) => {
-      talkAbout({ question: q, audio: sound, job, onDone: (text) => judge(job, need, heard, text), cannot: () => { endTalk(); settle(job, need, { result: "no" }); } });
+      talkAbout({ question: q, hint: hints.length && !credit ? `For example: ${hints.join(", ")}` : "", audio: sound, job, onDone: (text) => judge(job, need, heard, text), cannot: () => { endTalk(); settle(job, need, { result: "no" }); then?.(); } });
+      heard.then = then;
       if (credit) { $("credit").hidden = false; $("credit").querySelector("s").textContent = credit; }
     };
     heard.run(question, audio);
@@ -997,14 +1173,14 @@ async function askNeed(job, need, { status, pressed } = {}) {
 async function judge(job, need, heard, text) {
   const mine = round;
   heard.all.push(text);
-  const others = Object.values(me.jobs).filter((j) => j !== job && j.needs && !j.closed).flatMap((j) => j.needs.filter((n) => n.state === "open").map((n) => ({ key: `${j.id}|${n.id}`, need: n.need })))
-    .sort((a, b) => me.fit.includes(b.key.split("|")[0]) - me.fit.includes(a.key.split("|")[0])).slice(0, 30);
+  const others = otherNeeds(job);
   try {
     const out = await post("answer", { need: need.need, question: heard.asked, text: heard.all.join(" "), language: me.language, last: heard.follow, others });
     if (mine !== round) return;
     if (out.question) { heard.follow = true; return void heard.run(out.question, out.audio, out.credit); }
-    me.answers = [...me.answers, heard.all.join(" ")].slice(-19);
+    me.answers = [...me.answers, heard.all.join(" ")].slice(-17);
     settle(job, need, out);
+    heard.then?.();
   } catch (error) {
     if (mine !== round) return;
     heard.all.pop();
@@ -1054,7 +1230,7 @@ async function getReady(job) {
     if (current === job && view === "job") render("ready");
   } catch (error) { $("jobStatus").textContent = problem(error); }
   $("ready1").disabled = false;
-  $("ready1").textContent = "Get ready";
+  $("ready1").textContent = "Practise";
 }
 // What the answers were made from. When that changes, they're made again.
 const madeFrom = (job) => [facts().join("|").length, count(job), Object.keys(job.told || {}).length, me.language].join(",");
@@ -1088,9 +1264,9 @@ async function tellMore(job, need, pressed) {
     const { text, audio } = await post("say", { text: job.ready.asked[need.id].ask, english: true, language: me.language });
     if (view !== "ready" || job !== current) return;
     const back = () => { endTalk(); render("ready", false); };
-    talkAbout({ question: text, audio, job, button: "I'm done", cannot: back, onDone: (said) => {
+    talkAbout({ question: text, hint: job.ready.asked[need.id].hint && `Hint: ${job.ready.asked[need.id].hint}`, audio, job, button: "I'm done", cannot: back, onDone: (said) => {
       job.told = { ...job.told, [need.id]: said };
-      me.answers = [...me.answers, said].slice(-19);
+      me.answers = [...me.answers, said].slice(-17);
       keep();
       back();
     } });
@@ -1100,7 +1276,7 @@ async function tellMore(job, need, pressed) {
 function drawReady(job) {
   const { pitch, english, unsure } = job.ready;
   resetScript();
-  $("readyLogo").replaceChildren(logo(job.company));
+  $("readyLogo").replaceChildren(logo(job));
   $("readyFor").textContent = `${job.title}, ${job.company}`;
   drawPitch(pitch);
   $("englishBox").hidden = !english;
@@ -1110,23 +1286,26 @@ function drawReady(job) {
   drawAsked(job);
   if (job.ready.of !== madeFrom(job)) freshen(job);
 }
+// One question at a time: try it first, with a hint if they want one. The full answer comes after, so it's practice and not reading.
+const opened = new Set();
 function drawAsked(job) {
-  const { asked, questions = {}, answers = {} } = job.ready;
-  const ask = (n) => el("p", { className: "ask", textContent: asked?.[n.id]?.ask || questions[n.id] || n.need });
-  const can = job.needs.filter((n) => n.state === "did"), gaps = job.needs.filter((n) => n.state !== "did");
-  $("canBox").hidden = !can.length;
-  $("gapBox").hidden = !gaps.length;
-  $("askedNote").textContent = "You've done these. Here is what you could say.";
-  $("can").replaceChildren(...can.map((n) => {
-    const say = answers[n.id], text = el("p", { className: "say", textContent: say || "" });
-    if (say) return el("li", {}, ask(n), text, hearButton(() => [text], "second small"));
-    // An answer that misses the question is worse than none, so it says what's missing.
-    const tell = asked?.[n.id]?.tell, more = button("Tell us now", () => tellMore(job, n, more), "second small", "mic");
-    return el("li", {}, ask(n), el("p", { textContent: `You haven't told us ${tell || "enough to answer this"}.` }), asked?.[n.id] && more);
-  }));
-  $("gaps").replaceChildren(...gaps.map((n) => {
-    const done = button("I've done this", () => askNeed(job, n, { status: $("readyStatus"), pressed: done }), "second small", "mic");
-    return el("li", {}, ask(n), done);
+  const { asked, questions = {}, answers = {} } = job.ready, needs = [...job.needs].sort((a, b) => (b.state === "did") - (a.state === "did"));
+  const tried = needs.filter((n) => job.told?.[n.id]).length;
+  $("askedNote").textContent = tried ? `${tried} of ${needs.length} answered` : "Answer first. Then see a full answer made from your own words.";
+  $("can").replaceChildren(...needs.map((n) => {
+    const q = asked?.[n.id], told = job.told?.[n.id], say = answers[n.id], key = `${job.id}|${n.id}`, shown = say && (told || opened.has(key));
+    const hint = q?.hint && el("p", { className: "hint", hidden: true }, icon("bulb"), q.hint);
+    const show = hint && button("Hint", () => { hint.hidden = !hint.hidden; show.setAttribute("aria-expanded", !hint.hidden); }, "second small", "bulb");
+    show && show.setAttribute("aria-expanded", "false");
+    const answer = button(told ? "Answer again" : "Answer", () => tellMore(job, n, answer), told ? "second small" : "main small", "mic");
+    const full = el("p", { className: "say", textContent: say || "" });
+    const item = el("li", {}, el("p", { className: "ask", textContent: q?.ask || questions[n.id] || n.need }), hint || null,
+      told && el("div", { className: "mine" }, el("small", { textContent: "You said" }), el("p", {}, el("mark", { textContent: tidy(brief(told, 260)) }))),
+      shown && el("div", { className: "full" }, el("small", { textContent: "A full answer" }), full),
+      told && !say && el("p", { className: "note", textContent: updating === job ? "Writing a full answer from what you said." : `Say a little more: ${q?.tell || "one real example"}.` }),
+      el("div", { className: "do" }, q && answer, show || null, shown && hearButton(() => [full], "second small"), say && !shown && button("Show a full answer", () => { opened.add(key); drawAsked(job); }, "link")));
+    item.toggleAttribute("data-done", Boolean(told));
+    return item;
   }));
 }
 

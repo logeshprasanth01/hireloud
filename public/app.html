@@ -30,7 +30,7 @@
         <h1>Find a job by talking about your work</h1>
         <p class="lead">Hireloud asks about your work, what you want next and where. Then it finds open jobs that fit, and talks them through with you. Ask it anything, in any of 11 languages.</p>
         <button type="button" id="speak"></button>
-        <button type="button" class="link" id="type">Type instead</button>
+        <div class="or"><button type="button" class="second" id="startResume"></button><button type="button" class="link" id="type">Type instead</button></div>
         <p class="free">Free, with no sign-up. Your answers stay on this device.</p>
         <p class="status" id="startStatus" role="status"></p>
       </div>
@@ -41,11 +41,13 @@
     </div>
     <div id="fit" hidden>
       <div class="steps" data-steps="2"></div>
-      <div class="said"><p><span>You said</span><q id="saidText"></q></p><button type="button" class="link" id="change">Change</button></div>
+      <div id="you"><button type="button" class="fact" id="change"></button><button type="button" class="fact" id="addResume"></button></div>
+      <p class="status" id="resumeStatus" role="status"></p>
       <h2 id="fitTitle"></h2>
       <p id="fitNote"></p>
       <button type="button" class="link" id="best" hidden>Back to your best matches</button>
       <p class="status" id="fitStatus" role="status"></p>
+      <div class="chips" id="where" role="group" aria-label="Where"></div>
       <ol class="rows" id="fitList"></ol>
       <button type="button" class="second wide" id="lessSure" hidden></button>
       <section id="askBox" aria-label="A quick question" hidden></section>
@@ -57,7 +59,7 @@
   <section id="jobsTab" hidden>
     <h2 id="allTitle">All jobs</h2>
     <div class="chips" role="group" aria-label="Filter jobs">
-      <label class="chip"><span class="hide">Where</span><select id="city"><option value="">All of India</option></select></label>
+      <label class="chip"><span class="hide">Where</span><select id="city"><option value="">All of India</option><option value="remote">Work from home</option></select></label>
       <label class="chip"><span class="hide">Kind of work</span><select id="field"><option value="">All kinds of work</option></select></label>
       <label class="chip"><span class="hide">Level</span><select id="level"><option value="">Any level</option></select></label>
     </div>
@@ -75,11 +77,11 @@
   <article id="job" hidden>
     <div class="bar"><button type="button" class="back" id="jobBack"></button><button type="button" class="round" id="save"></button></div>
     <div class="steps" data-steps="2"></div>
-    <div class="jobhead"><span id="jobLogo"></span><h2 id="title" tabindex="-1"></h2><p id="company"></p><p id="facts"></p></div>
+    <div class="jobhead"><span id="jobLogo"></span><h2 id="title" tabindex="-1"></h2><p id="company"></p><ul id="facts" class="tags"></ul></div>
     <p id="about"></p>
     <div id="needsBox"><h3 id="needsTitle"></h3><p id="needsNote"></p><div id="needs"></div><button type="button" class="link" id="adWords" aria-controls="needs" hidden></button></div>
     <p class="status" id="jobStatus" role="status"></p>
-    <div class="dock"><button type="button" class="second" id="ready1"></button><a class="main" id="apply" target="_blank" rel="noopener">Apply now</a></div>
+    <div class="dock"><button type="button" class="second" id="ready1"></button><button type="button" class="main" id="apply">Apply with Hireloud</button></div>
   </article>
 
   <article id="ready" hidden>
@@ -96,9 +98,8 @@
     </div>
     <details id="englishBox" hidden><summary>The same in English</summary><p id="english"></p></details>
     <p class="status" id="readyStatus" role="status"></p>
-    <section class="asked" id="canBox"><h3>They'll probably ask</h3><p class="note" id="askedNote" role="status"></p><ol id="can"></ol></section>
-    <section class="asked" id="gapBox"><h3>Prepare for these too</h3><p class="note">You haven't shown these yet. If they ask, say so, then say how you'd learn it.</p><ol id="gaps"></ol></section>
-    <div class="dock"><a class="main" id="apply2" target="_blank" rel="noopener">Apply</a></div>
+    <section class="asked" id="canBox"><h3>Practise their questions</h3><p class="note" id="askedNote" role="status"></p><ol id="can"></ol></section>
+    <div class="dock"><button type="button" class="main" id="apply2">Apply with Hireloud</button></div>
   </article>
 
   <section id="call" class="sky" data-state="thinking" hidden>
@@ -137,10 +138,10 @@
   </section>
 </div>
 
-<dialog id="applied" aria-labelledby="appliedTitle"><h2 id="appliedTitle"></h2><p>We'll keep it in Saved, so you know what you've sent.</p><form method="dialog"><button class="main" value="yes">Yes, I applied</button><button class="second" value="no">Not yet</button></form><button type="button" class="link" id="noteAgain" hidden></button></dialog>
-<dialog id="applyBox" aria-labelledby="applyTitle"><button type="button" class="round" id="applyClose"></button><h2 id="applyTitle" tabindex="-1"></h2><p id="applyLine" role="status"></p>
-  <div id="noteBox"><label for="note">Your note</label><textarea id="note" rows="6"></textarea><details id="noteTheirs"><summary></summary><p></p></details></div>
-  <div class="go"><a class="main" id="noteGo" target="_blank" rel="noopener"></a><a class="second" id="noteSkip" target="_blank" rel="noopener"></a></div></dialog>
+<dialog id="applied" aria-labelledby="appliedTitle"><h2 id="appliedTitle"></h2><p>We'll keep it in Saved, so you know what you've sent.</p><form method="dialog"><button class="main" value="yes">Yes, I applied</button><button class="second" value="no">Not yet</button></form><button type="button" class="link" id="noteAgain" hidden>Show my answers again</button></dialog>
+<dialog id="applyBox" aria-labelledby="applyTitle"><button type="button" class="round" id="applyClose"></button><div id="applyBar" aria-hidden="true"><i></i></div><h2 id="applyTitle" tabindex="-1"></h2><p id="applyLine" role="status"></p>
+  <div id="applyBody"></div></dialog>
+<input type="file" id="resumeFile" accept=".pdf,.docx,image/*,application/pdf" hidden>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

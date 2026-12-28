@@ -15,7 +15,7 @@ const KEEP = 0.4, CERTAIN = 0.7;
 // How it answers. People ask a voice about anything, so it answers anything, and is honest when it doesn't know.
 const ANSWER = "If they asked something, answer it first and properly, whatever the subject: work, pay, interviews, a resume, a city, science, history, maths, cooking, a word they don't know, a joke, or anything else. Up to three short spoken sentences, under 45 words in all. The first one is the answer itself, in under 12 words, like 'Usually around 15,000 to 20,000 rupees a month.' or 'India became independent in 1947.' For steps, give them in the right order. A joke is short, clean and kind, and told in full. " +
   "Use your general knowledge. For pay and prices say 'usually' or 'around'. Don't dodge, and never say you can only talk about jobs. Say no only to something harmful, and don't recite existing poems or songs. ";
-const FACTS = "Facts about you, only for when they ask about you: You are an AI voice agent, not a person. You can find open jobs, compare them, explain them, help with a resume and interviews, and answer questions about other things. You have no live weather, news or sports scores. Hireloud was made by Logesh Prasanth and uses Sarvam AI's voice and language models. It is free, needs no sign-up, has jobs in India only and none in other countries, reads open jobs from employers' own career pages, keeps their details on their own device, and people apply on the employer's site. You speak English, Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi and Odia, and you change language whenever they do or ask you to. If they ask for a language you don't speak, say which ones you do. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
+const FACTS = "Facts about you, only for when they ask about you: You are an AI voice agent, not a person. You can find open jobs, compare them, explain them, help with a resume and interviews, and answer questions about other things. You have no live weather, news or sports scores. Hireloud was made by Logesh Prasanth and uses Sarvam AI's voice and language models. It is free, needs no sign-up, has jobs in India only and none in other countries, reads open jobs from employers' own career pages and two remote job boards, keeps their details on their own device, and people apply on the employer's site. You speak English, Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi and Odia, and you change language whenever they do or ask you to. If they ask for a language you don't speak, say which ones you do. You can get a whole application ready: you ask for what is missing and write every answer, and then they press send on the employer's own form, because employers only take it there. You can read their resume if they upload it in the app. You cannot press send for them or promise a job. Never invent a company, a job, or what an advert says. ";
 const sentences = (text) => String(text || "").match(/[^.!?]+(?:[.!?](?=\d)[^.!?]+)*[.!?]+|[^.!?]+$/g) || [];
 // A number nobody gave is dropped when it is about pay, openings or a listed job, unless it is openly an estimate.
 // In an answer about anything else, like history or maths, the number is the answer.
@@ -59,7 +59,9 @@ export default handler(async (body, send) => {
   let language = LANGUAGES.includes(body.language) ? body.language : "en-IN";
   const voice = speaker(send);
   // One of the lines it always says, in the person's language.
-  const line = (key) => ({ text: LINES[language][key], language, fixed: true });
+  // Questions written for this person's own work take the place of the general ones.
+  const plan = body.plan?.language === language ? body.plan.lines || {} : {};
+  const line = (key) => { const own = ["done", "proud", "tools"].includes(key) ? clean(plan[key], 260) : ""; return own ? { text: own, language } : { text: LINES[language][key], language, fixed: true }; };
   const before = { lean: LANGUAGES.includes(body.lean) ? body.lean : "", chosen: body.chosen === true };
   let lean = before.lean, chosen = before.chosen;
   const finish = (meta) => { send({ language, lean, chosen, ...meta }); return voice.done(); };
@@ -108,7 +110,8 @@ export default handler(async (body, send) => {
     questions: {
       ...(jobs.length ? {
         search: { type: "noul", instructions: "Is the person asking for other jobs, a different place or a different kind of work?" },
-        open: { type: "noul", instructions: "Is the person asking to see, open or apply for one of the jobs now?" },
+        open: { type: "noul", instructions: "Is the person asking to see or open one of the jobs now?" },
+        apply: { type: "noul", instructions: "Is the person asking to apply for one of the jobs now, or asking you to apply for them?" },
         save: { type: "noul", instructions: "Is the person asking to save or keep one of the jobs for later?" },
         end: { type: "noul", instructions: "Is the person saying goodbye, or that they are finished with the call?" },
       } : {}),
@@ -143,7 +146,7 @@ export default handler(async (body, send) => {
       (jobs.length
         ? "You have already found the jobs in the list, and you are talking them through. Help them choose: compare jobs, explain what one is like, say how they fit, how to apply, what the interview may ask. " +
           "Anything you say about a listed job must come from its facts or advert. If the advert doesn't say, tell them so and suggest asking the employer. Never read a list of more than three things. Often end with one short, natural question that moves things on, but never one you already asked in this conversation. " +
-          "action: 'search' if they want other jobs, another place, another kind of work, or ask whether there are any there. You can look yourself, right away, so then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see or apply for a job now. 'save' if they want to keep one. 'end' if they are finished. For open, save and end the reply is one short sentence.  Otherwise 'none'. " +
+          "action: 'search' if they want other jobs, another place, another kind of work, or ask whether there are any there. You can look yourself, right away, so then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see a job now. 'apply' if they want to apply, or want you to apply for them: say you'll get the application ready and they only check it and press send. 'save' if they want to keep one. 'end' if they are finished. For open, apply, save and end the reply is one short sentence.  Otherwise 'none'. " +
           "job: the number of the job you are both talking about, or 0. 'The first one' and 'the second one' always mean the jobs with number 1 and number 2, in that order. "
         : "The next question is added after your reply by itself, so never ask for or mention their work, their last job or what comes next. If they asked nothing, show you understood in under 12 words, using what they said. Don't praise them, don't guess what they can do, and don't suggest jobs. Then the reply is only about what is new in latest_message, and never about you. " +
           "You have not looked for jobs yet. Only if they ask which jobs they could get, name two or three kinds of work that usually fit someone like them. If they don't want to answer something, say that's fine. ") +
@@ -153,7 +156,7 @@ export default handler(async (body, send) => {
       type: "object",
       properties: {
         language: { type: "string", enum: LANGUAGES }, asks_me: { type: "boolean" }, stop: { type: "boolean" },
-        ...(jobs.length ? { action: { type: "string", enum: ["none", "search", "open", "save", "end"] }, job: { type: "integer" } } : {}),
+        ...(jobs.length ? { action: { type: "string", enum: ["none", "search", "open", "apply", "save", "end"] }, job: { type: "integer" } } : {}),
         reply: { type: "array", maxItems: 12, items: { type: "object", properties: { language: { type: "string", enum: LANGUAGES }, english: { type: "string" }, spoken: { type: "string" } }, required: ["language", "english", "spoken"], additionalProperties: false } },
       },
       required: ["language", "asks_me", "stop", ...(jobs.length ? ["action", "job"] : []), "reply"],

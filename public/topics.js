@@ -6,7 +6,7 @@ export const TOPICS = [
   ["years", "Experience", "how long they have done this kind of work"],
   ["tools", "Skills and tools", "the skills, tools, machines, software or languages they use well"],
   ["want", "The role you want", "the kind of job they want next, or what they would like to do more of"],
-  ["place", "Where", "where they want to work next: a city, or from home. Not where they work now"],
+  ["place", "Where", "where they want to work next: a city, another country, or from home. Not where they work now"],
   ["pay", "Pay", "the pay they hope for, which they can skip"],
   ["start", "When you can start", "how soon they could start a new job"],
 ];

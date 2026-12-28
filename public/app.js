@@ -528,7 +528,7 @@ function follow(path, body) {
   run.sound = async function* (line) { for (let i = 0; ; i++) { await until(() => line.parts.length > i || line.over); if (i >= line.parts.length) return; yield line.parts[i]; } };
   return run;
 }
-const sendTurn = (now, turns, more = {}) => follow("talk", { language: me.language, turns, know: now.know, asked: now.asked, asks: now.asks, ...more,
+const sendTurn = (now, turns, more = {}) => follow("talk", { language: me.language, turns, know: now.know, asked: now.asked, asks: now.asks, lean: now.lean, chosen: now.chosen, ...more,
   job: now.job, jobs: now.after ? fits().map((j) => ({ id: j.id, about: j.about, advert: adverts.get(j.id), title: j.title, company: j.company, place: place(j), needs: j.needs?.map(({ need, state }) => ({ need, state })) })) : [] });
 async function agentTurn({ typed = false, run } = {}) {
   const mine = round, now = call;
@@ -539,7 +539,7 @@ async function agentTurn({ typed = false, run } = {}) {
   // The notes can arrive while it is already speaking.
   const noted = run.notes().then((out) => {
     if (mine !== round || !out) return out;
-    Object.assign(now, { know: out.know, asked: out.asked, asks: out.asks });
+    Object.assign(now, { know: out.know, asked: out.asked, asks: out.asks, lean: out.lean, chosen: out.chosen });
     speakIn(out.language);
     if (out.work && said()) now.work.push(said());
     if (out.job) now.job = out.job;
@@ -636,6 +636,7 @@ async function hearTurn() {
   const mine = round, now = call, turn = now.turns.length;
   now.parts = [];
   now.run = null;
+  now.leaning = undefined;
   ear.gap = 400;
   ear.listen();
   ear.muted = now.muted;
@@ -645,7 +646,7 @@ async function hearTurn() {
   while (mine === round && turn === now.turns.length && $("call").dataset.state === "listening") {
     const text = now.parts.join(" ").trim(), on = ear.voiced >= 200;
     if (now.run && on) { now.run.stop(); now.run = null; }
-    if (!now.run && !on && !now.writing && ear.quiet >= ear.gap && text.length > 1) now.run = Object.assign(sendTurn(now, [...now.turns, { who: "person", text }]), { text });
+    if (!now.run && !on && !now.writing && ear.quiet >= ear.gap && text.length > 1) now.run = Object.assign(sendTurn(now, [...now.turns, { who: "person", text }], { lean: now.leaning ?? now.lean }), { text });
     const enough = UNFINISHED.test(text) ? 2200 : now.run?.ready ? (/[.?!।]$/.test(text) ? 800 : 1100) : 1500;
     if (ear.spoken && ear.quiet >= enough) return endTurn();
     if (!ear.spoken && !now.muted && Date.now() - since > 14000) $("callStatus").textContent = "Take your time. If I can't hear you, use the keyboard.";
@@ -661,6 +662,7 @@ function callPiece(piece) {
     const run = sendTurn(now, now.turns, { ...piece, said: now.parts.join(" ") }), out = await run.heard();
     if (mine !== round || !out?.heard) return run.stop();
     speakIn(out.language); // they changed language, so Hireloud does too
+    now.leaning = out.lean;
     now.parts.push(out.heard);
     now.run?.stop();
     now.run = Object.assign(run, { text: now.parts.join(" ").trim() });

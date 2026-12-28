@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { aboutWork, applyNote, keepTrue, wants, saidIt, speakable, tidy, brief, ago, grounded, inventedNumbers, isOld, readAnswer, proofs, fromAdvert } from "../public/proof.js";
 import { cityOf, plain, shortlist, feed, levelOf, titled } from "../lib/jobs.js";
 process.env.SARVAM_API_KEY = "test";
+const { settle } = await import("../lib/hear.js");
 const real = globalThis.fetch;
 test.after(() => (globalThis.fetch = real));
 const chat = (data) => ({ choices: [{ message: { content: JSON.stringify(data) } }] });
@@ -205,4 +206,14 @@ test("the note is written without questions, even when the advert couldn't be re
   assert.equal(status ?? 200, 200);
   assert.match(data.pitch, /I sell clothes in a store\. I also do the billing\./);
   assert.deepEqual(data.asked, {});
+});
+
+test("one sentence in another language doesn't change the call, a second one does", () => {
+  assert.deepEqual(settle("te-IN", "en-IN"), { language: "en-IN", lean: "te-IN" });
+  assert.deepEqual(settle("te-IN", "en-IN", { lean: "te-IN" }), { language: "te-IN", lean: "" });
+  assert.deepEqual(settle("ta-IN", "en-IN", { lean: "te-IN" }), { language: "en-IN", lean: "ta-IN" });
+  assert.deepEqual(settle("en-IN", "en-IN", { lean: "te-IN" }), { language: "en-IN", lean: "" });
+});
+test("once they choose a language, only asking changes it", () => {
+  assert.deepEqual(settle("te-IN", "en-IN", { lean: "te-IN", chosen: true }), { language: "en-IN", lean: "te-IN" });
 });

@@ -2,7 +2,7 @@
 import { grounded, inventedNumbers } from "../public/proof.js";
 import { IDS, TOPICS, left } from "../public/topics.js";
 import { LANGUAGES, SarvamError, decide, inScript, speaker, spotLanguage, think, thinkAloud, translate, written } from "../lib/sarvam.js";
-import { hearIn } from "../lib/hear.js";
+import { hearIn, settle } from "../lib/hear.js";
 import { LINES } from "../lib/lines.js";
 import { handler, readAudio } from "../lib/http.js";
 import { advert } from "../lib/jobs.js";
@@ -13,7 +13,7 @@ const KEEP = 0.4, CERTAIN = 0.7;
 // How it answers. People ask a voice about anything, so it answers anything, and is honest when it doesn't know.
 const ANSWER = "If they asked something, answer it first and properly, whatever the subject: work, pay, interviews, a resume, a city, science, history, maths, cooking, a word they don't know, a joke, or anything else. Up to three short spoken sentences, under 45 words in all. The first one is the answer itself, in under 12 words, like 'Usually around 15,000 to 20,000 rupees a month.' or 'India became independent in 1947.' For steps, give them in the right order. A joke is short, clean and kind, and told in full. " +
   "Use your general knowledge. For pay and prices say 'usually' or 'around'. Don't dodge, and never say you can only talk about jobs. Say no only to something harmful, and don't recite existing poems or songs. ";
-const FACTS = "Facts about you, only for when they ask about you: You are an AI voice agent, not a person. You can find open jobs, compare them, explain them, help with a resume and interviews, and answer questions about other things. You have no live weather, news or sports scores. Hireloud was made by Logesh Prasanth and uses Sarvam AI's voice and language models. It is free, needs no sign-up, reads open jobs from employers' own career pages, keeps their details on their own device, and people apply on the employer's site. You speak English, Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi and Odia, and you change language whenever they do or ask you to. If they ask for a language you don't speak, say which ones you do. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
+const FACTS = "Facts about you, only for when they ask about you: You are an AI voice agent, not a person. You can find open jobs, compare them, explain them, help with a resume and interviews, and answer questions about other things. You have no live weather, news or sports scores. Hireloud was made by Logesh Prasanth and uses Sarvam AI's voice and language models. It is free, needs no sign-up, has jobs in India only and none in other countries, reads open jobs from employers' own career pages, keeps their details on their own device, and people apply on the employer's site. You speak English, Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi and Odia, and you change language whenever they do or ask you to. If they ask for a language you don't speak, say which ones you do. You cannot apply for them or promise a job. Never invent a company, a job, or what an advert says. ";
 const sentences = (text) => String(text || "").match(/[^.!?]+(?:[.!?](?=\d)[^.!?]+)*[.!?]+|[^.!?]+$/g) || [];
 // A number nobody gave is dropped when it is about pay, openings or a listed job, unless it is openly an estimate.
 // In an answer about anything else, like history or maths, the number is the answer.
@@ -43,6 +43,10 @@ function reading() {
   };
 }
 const ABOUT_ME = /\b(voice agent|woman|AI)\b.*|\bI (help|translate|read|find|reads) (people|open jobs)|career pages|sign.?up|Logesh|Sarvam/;
+// It never tells people which language they would like. It speaks theirs, or changes when they ask.
+const ABOUT_LANGUAGE = /\b(prefer|comfortable|switch|chang|continue|speak|talk|reply)\w*\b.*\b(language|English|Hindi|Tamil|Telugu|Kannada|Malayalam|Bengali|Marathi|Gujarati|Punjabi|Odia)\b/i;
+const ABROAD = /\b(abroad|overseas|foreign (country|countries)|outside (of )?india|other countr(y|ies)|another country)\b/i;
+const ONLY_INDIA = "I only have jobs in India for now, but some are at global companies. Which city should I look in, or should I look for work from home?";
 const soon = (promise, ms) => Promise.race([promise, new Promise((done) => setTimeout(done, ms, ""))]);
 
 export default handler(async (body, send) => {
@@ -51,11 +55,14 @@ export default handler(async (body, send) => {
   const voice = speaker(send);
   // One of the lines it always says, in the person's language.
   const line = (key) => ({ text: LINES[language][key], language, fixed: true });
-  const finish = (meta) => { send({ language, ...meta }); return voice.done(); };
+  const before = { lean: LANGUAGES.includes(body.lean) ? body.lean : "", chosen: body.chosen === true };
+  let lean = before.lean, chosen = before.chosen;
+  const finish = (meta) => { send({ language, lean, chosen, ...meta }); return voice.done(); };
   const know = {};
   for (const id of IDS) if (body.know?.[id]?.value) know[id] = { value: clean(body.know[id].value, 160), words: clean(body.know[id].words, 300) };
   const asked = {};
   for (const id of IDS) asked[id] = Math.min(9, Number(body.asked?.[id]) || 0);
+  if (body.asked?.abroad) asked.abroad = 1; // they've been told once that the jobs are in India
   const turns = (Array.isArray(body.turns) ? body.turns : []).slice(-14).map((t) => ({ who: t?.who === "agent" ? "agent" : "person", text: clean(t?.text, 900) })).filter((t) => t.text);
   const jobs = (Array.isArray(body.jobs) ? body.jobs : []).slice(0, 6).map((j, i) => ({
     number: i + 1, id: clean(j?.id, 120), advert: clean(j?.advert, 1800), about: clean(j?.about, 200), title: clean(j?.title, 100), company: clean(j?.company, 50), place: clean(j?.place, 60),
@@ -65,10 +72,10 @@ export default handler(async (body, send) => {
   // Their voice comes straight here, so hearing it and answering it take one trip.
   const recording = readAudio(body);
   if (recording) {
-    const heard = await hearIn(recording, language);
-    send({ heard: heard.text, language: heard.language });
+    const heard = await hearIn(recording, language, before);
+    send({ heard: heard.text, language: heard.language, lean: heard.lean });
     if (!heard.text) return;
-    language = heard.language;
+    ({ language, lean } = heard);
     turns.push({ who: "person", text: clean([body.said, heard.text].filter(Boolean).join(" "), 900) });
   }
 
@@ -80,7 +87,7 @@ export default handler(async (body, send) => {
   if (body.typed) {
     language = written(last, language);
     const letters = /[a-z]/i.test(last) && !/[\u0900-\u0d7f]/.test(last);
-    if (letters && last.split(/\s+/).length > 2) language = (await spotLanguage(last).catch(() => null)) || language;
+    if (letters && last.split(/\s+/).length > 2) ({ language, lean } = settle((await spotLanguage(last).catch(() => null)) || language, language, before));
   }
   const about = Object.fromEntries(TOPICS.map(([id, , what]) => [id, what])), justAsked = IDS.includes(body.asks) ? body.asks : "";
 
@@ -99,6 +106,7 @@ export default handler(async (body, send) => {
       self: { type: "noul", instructions: "Is the person asking about Hireloud itself: who or what it is, who made it, what it can do or which languages it speaks?" },
       change: { type: "noul", instructions: "Is the person asking Hireloud to speak in a certain language, to change the language, whether it can speak one, or how to say something in another language?" },
       ...(jobs.length ? { listed: { type: "noul", instructions: "Is the person asking about one of the jobs that were found, like its pay, place, work or what it wants?" } } : {}),
+      abroad: { type: "noul", instructions: "Is the person saying they want to work in another country, outside India, or asking for jobs there?" },
       skip: { type: "noul", instructions: "Is the person refusing to answer, saying they don't know, or asking to skip the question?" },
     },
   }).catch(() => null);
@@ -116,6 +124,7 @@ export default handler(async (body, send) => {
   const talking = thinkAloud({
     system: RULES +
       "language: the language you speak from now on. It is current_language, unless they ask for another one. 'Can you speak Malayalam?' or 'Hindi please' means you change to it now. " +
+      "Never tell them which language they speak, would like or are comfortable with, and never offer to change it, unless they ask about languages. " +
       "asks_me: true if they asked you anything, or asked you to tell, explain or do something. " +
       "stop: true only if they clearly want to end the call, or ask you to find or show their jobs now. " +
       "reply: what you say back, one item for each sentence. language: the language of that sentence, normally the one you chose. english: the sentence in simple spoken English. spoken: the same sentence in the language of the item, in its own script, the way people really talk every day, keeping the English words they normally use, like job, salary and interview. Say every number the same way. Always use the respectful form of 'you'. Where verbs show gender, use the feminine form for yourself, but the masculine in Punjabi and Gujarati. If the item is in English, spoken is the same as english. " +
@@ -125,7 +134,7 @@ export default handler(async (body, send) => {
           "Anything you say about a listed job must come from its facts or advert. If the advert doesn't say, tell them so and suggest asking the employer. Never read a list of more than three things. Often end with one short, natural question that moves things on, but never one you already asked in this conversation. " +
           "action: 'search' if they want other jobs, another place, another kind of work, or ask whether there are any there. You can look yourself, right away, so then the reply only says what you will look for, in under 14 words, with no question. 'open' if they want to see or apply for a job now. 'save' if they want to keep one. 'end' if they are finished. For open, save and end the reply is one short sentence.  Otherwise 'none'. " +
           "job: the number of the job you are both talking about, or 0. 'The first one' and 'the second one' always mean the jobs with number 1 and number 2, in that order. "
-        : "The next question is added after your reply by itself, so never ask for or mention their work, their last job or what comes next. If they asked nothing, show you understood in under 12 words, using what they said. Don't praise them. " +
+        : "The next question is added after your reply by itself, so never ask for or mention their work, their last job or what comes next. If they asked nothing, show you understood in under 12 words, using what they said. Don't praise them, don't guess what they can do, and don't suggest jobs. " +
           "You have not looked for jobs yet. Only if they ask which jobs they could get, name two or three kinds of work that usually fit someone like them. If they don't want to answer something, say that's fine. ") +
       FACTS,
     user: JSON.stringify({ ...seen, already_known: Object.fromEntries(Object.entries(know).map(([k, v]) => [k, v.value])), ...(jobs.length ? { jobs, talking_about: Number(body.job) || 1 } : {}), conversation: turns.slice(-10), latest_message: last }),
@@ -165,11 +174,13 @@ export default handler(async (body, send) => {
   if (!head) await talking; // it said nothing at all, so say why
   const turn = { language: value(head, "language"), asks_me: value(head, "asks_me") === "true", stop: value(head, "stop") === "true", action: value(head, "action") || "none", job: Number(value(head, "job")) || 0 };
   const changing = sure("change") >= 0.5;
-  if (LANGUAGES.includes(turn.language) && turn.language !== language && changing) language = turn.language;
+  if (LANGUAGES.includes(turn.language) && turn.language !== language && changing) { language = turn.language; lean = ""; chosen = true; }
   // A detail is kept only if Prism agrees it was said. The note is always in English, so jobs can be matched to it.
   const asksMe = (turn.asks_me && sure("asks") >= 0.2) || sure("asks") >= CERTAIN || changing || /[?？]\s*$/.test(last);
+  // There are no jobs in other countries here, so it says so once and asks where in India to look.
+  const abroad = sure("abroad") >= CERTAIN || (ABROAD.test(last) && sure("abroad") >= KEEP), tellIndia = abroad && !asked.abroad;
   // Moving someone off the call, or searching again, needs both models to agree.
-  const action = !jobs.length ? "" : turn.action !== "none" && sure(turn.action) >= KEEP ? turn.action : sure("search") >= 0.85 ? "search" : sure("end") >= 0.9 ? "end" : "none";
+  const action = !jobs.length ? "" : tellIndia ? "none" : turn.action !== "none" && sure(turn.action) >= KEEP ? turn.action : sure("search") >= 0.85 ? "search" : sure("end") >= 0.9 ? "end" : "none";
 
   // Each sentence is checked and spoken as it arrives. One in the wrong letters, or in a language nobody asked for, is put right.
   const known = `${turns.map((t) => t.text).join(" ")} ${JSON.stringify(jobs)} ${JSON.stringify(know)}`, general = asksMe && (!jobs.length || sure("listed") < 0.5);
@@ -178,15 +189,17 @@ export default handler(async (body, send) => {
     if (own === "en-IN") return { text: r.english, language: own };
     return { text: r.text && inScript(r.text, own) ? r.text : await translate(r.english, own).catch(() => r.english), language: own };
   };
-  const waffle = (x) => (asksMe ? /^\s*((now|so|okay|anyway),? )?(please )?(tell me|could you tell|don.t worry)\b|your (current|last) (job|work)/i : /^\s*(please|tell me|let.?s|it can be|it could be|take yesterday)\b|after (this|the) call|noted|keep that in mind|once (we|i)\b|almost done|\bi('ll| will| can)\b.*\b(look|find|search|show|keep)\b/i).test(x);
+  const waffle = (x) => (asksMe ? /^\s*((now|so|okay|anyway),? )?(please )?(tell me|could you tell|don.t worry)\b|your (current|last) (job|work)/i : /^\s*(please|tell me|let.?s|you (could|might|may|can|likely|probably)|it can be|it could be|take yesterday)\b|after (this|the) call|noted|keep that in mind|once (we|i)\b|almost done|\bi('ll| will| can)\b.*\b(look|find|search|show|keep)\b/i).test(x);
   const earlier = turns.filter((t) => t.who === "agent"), repeated = (r) => r.english.length > 25 && earlier.some((t) => t.text.includes(r.text) || t.text.includes(r.english));
   const said = [];
   const saying = (async () => {
+    if (tellIndia) { full = true; said.push(ONLY_INDIA); voice.say(voiced({ language, english: ONLY_INDIA })); return; }
     for (let i = 0, r; (r = await read.at(i)); i++) {
       if (!r.english) continue;
       const question = /[?？]["'”]?$/.test(r.english), last = question && !(await read.at(i + 1));
       if (!honest(r.english, known, asksMe, general)) continue;
       if (ABOUT_ME.test(r.english) && sure("self") < 0.3) continue; // it talks about itself only when asked
+      if (!changing && sure("self") < 0.3 && !asksMe && ABOUT_LANGUAGE.test(r.english)) continue;
       if (jobs.length) {
         if (action === "search" && /can.?t|cannot|tell me|\?/i.test(r.english)) continue;
         // The same closing question twice sounds like a machine, so the second one is left out.
@@ -197,7 +210,7 @@ export default handler(async (body, send) => {
       if (said.length >= (changing ? 12 : asksMe || jobs.length ? 4 : 1)) { full = true; break; }
     }
   })();
-  const heard = [], local = (text) => /[\u0900-\u0d7f]/.test(text);
+  const heard = [], placeBefore = know.place, local = (text) => /[\u0900-\u0d7f]/.test(text);
   const note = async (id, value, words) => {
     let text = clean(value, 160);
     if (local(text) || (!local(last) && inventedNumbers(text, last).length)) text = words;
@@ -211,6 +224,12 @@ export default handler(async (body, send) => {
   const kept = notes.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && !/^(not |no detail|none|n\/a|unknown|unspecified)/i.test(d.value) && all.findIndex((x) => x.value === d.value) === i && sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
   await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
   if (justAsked && !know[justAsked] && sure(justAsked) >= CERTAIN) await note(justAsked, last, last);
+  if (abroad) {
+    // Told once, they may still name a place here. If they hold on to abroad, all of India is searched.
+    asked.abroad = 1;
+    if (tellIndia) { if (placeBefore) know.place = placeBefore; else delete know.place; if (heard.includes("place")) heard.splice(heard.indexOf("place"), 1); }
+    else know.place = { value: "Abroad, or anywhere in India", words: last };
+  }
   if (justAsked && !know[justAsked]) {
     if (sure("skip") >= CERTAIN && !asksMe) asked[justAsked] = 9; // otherwise it is asked once more
   }
@@ -227,6 +246,7 @@ export default handler(async (body, send) => {
   // What someone hopes for is not work they have done, so it never counts as experience.
   const HOPES = ["want", "place", "pay", "start"];
   const work = notes.work && !HOPES.includes(justAsked) && !(heard.length && heard.every((id) => HOPES.includes(id)));
+  if (tellIndia) { await saying; asked.place = Math.max(1, asked.place); return finish({ know, asked, heard, asks: "place", done: false, work }); }
   const people = turns.filter((t) => t.who === "person").length;
   const todo = left(know, asked);
   const done = turn.stop || (!asksMe && (!todo.length || people >= 14));

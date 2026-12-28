@@ -634,7 +634,7 @@ function follow(path, body) {
   return run;
 }
 const sendTurn = (now, turns, more = {}) => follow("talk", { language: me.language, turns, know: now.know, asked: now.asked, asks: now.asks, lean: now.lean, chosen: now.chosen, plan: now.plan, ...more,
-  job: now.job, jobs: now.after ? fits().map((j) => ({ id: j.id, about: j.about, advert: adverts.get(j.id), title: j.title, company: j.company, place: place(j), needs: j.needs?.map(({ need, state }) => ({ need, state })) })) : [] });
+  job: now.job, jobs: now.after ? fits().map((j) => ({ id: j.id, about: j.about, advert: adverts.get(j.id), title: j.title, company: j.company, place: j.remote ? "From home" : j.city || "India", needs: j.needs?.map(({ need, state }) => ({ need, state })) })) : [] });
 async function agentTurn({ typed = false, run } = {}) {
   const mine = round, now = call;
   setCall("thinking");
@@ -952,6 +952,7 @@ function answersFor(job) {
   const mine = me.details, form = job.form, parts = nameParts(), byName = { ...parts, email: mine.email, phone: mine.phone };
   if (!form.own) return [...DETAILS.map((d) => ({ label: d.label, answer: mine[d.key] || "", detail: d })), ...form.fields.filter((f) => f.answer).map((f) => ({ label: f.label, answer: f.answer, field: f })), { label: "Resume", file: true }];
   return form.fields.map((f) => f.type === "file" ? (f.required || /resume|cv/i.test(f.label) ? { label: f.label, file: true } : null) : f.name in byName ? { label: f.label, answer: byName[f.name] || "", detail: DETAILS.find((d) => d.key === (/name/.test(f.name) ? "name" : f.name)) }
+    : /linkedin/i.test(f.label) && mine.link ? { label: f.label, answer: mine.link }
     : f.only === "consent" ? (f.required ? { label: brief(f.label, 90), yours: true } : null) : f.answer ? { label: f.label, answer: f.answer, field: f } : f.required ? { label: f.label, answer: "", field: f } : null).filter(Boolean);
 }
 const bar = (part) => { $("applyBar").firstElementChild.style.scale = `${part} 1`; };
@@ -976,7 +977,7 @@ async function openApply(job) {
 }
 let passed = new Set(); // questions they chose to leave for the form itself
 function askNextPart(job) {
-  const parts = [...DETAILS.filter((d) => !d.test(me.details[d.key] || "")).map((d) => ({ d })), ...job.form.fields.filter((f) => f.type !== "file" && f.only !== "consent" && !f.answer && !passed.has(`${job.id}|${f.id}`) && !/^(first_name|last_name|preferred_name|email|phone)$/.test(f.name) && (f.required || (!job.form.own && f.ask))).map((f) => ({ f }))];
+  const parts = [...DETAILS.filter((d) => !d.test(me.details[d.key] || "")).map((d) => ({ d })), ...job.form.fields.filter((f) => f.type !== "file" && f.only !== "consent" && !f.answer && !(/linkedin/i.test(f.label) && me.details.link) && !passed.has(`${job.id}|${f.id}`) && !/^(first_name|last_name|preferred_name|email|phone)$/.test(f.name) && (f.required || (!job.form.own && f.ask))).map((f) => ({ f }))];
   const all = DETAILS.length + job.form.fields.length;
   bar(Math.max(0.12, 1 - parts.length / all));
   if (!parts.length) return showReady(job);

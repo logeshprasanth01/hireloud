@@ -1,6 +1,7 @@
 import { aboutWork, ago, brief, count, isOld, nextNeed, proofs, saidIt, tidy } from "/proof.js";
 import { ear, hush, loudness, play, playParts, player } from "/ear.js";
 import { startOrb } from "/orb.js";
+import { inside } from "/send.js";
 import { TOPICS } from "/topics.js";
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +17,7 @@ const PATHS = {
   keep: "M6.500 4h11v16.500L12 16.300 6.500 20.500z", jobs: "M4 8h16v11H4zM9 8V5h6v3", proof: "M4 5h16v11h-9l-5 4v-4H4z", tick: "M4.500 12.500l5 5L19.500 7", box: "M5 5h14v14H5z", stop: "M7 7h10v10H7z", dash: "M6 12h12", close: "M6.500 6.500l11 11M17.500 6.500l-11 11",
   person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500", next: "M9 5l7 7-7 7",
   voice: "M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12", sent: "M4 12l16-8-5 16-3.500-6.500z",
-  pin: "M12 21s-6.500-5.700-6.500-11a6.500 6.500 0 0 1 13 0c0 5.300-6.500 11-6.500 11zM12 12.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400z", home: "M4 11.500 12 5l8 6.500V20h-5.500v-5h-5v5H4z", clock: "M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM12 7.500V12l3 2", doc: "M6.500 3.500h7l4 4v13h-11zM13.500 3.500v4h4M9.500 12.500h5M9.500 16h5", plus: "M12 5.500v13M5.500 12h13", pay: "M8 6h8M8 10h8M8 6c6 0 6 7.500 0 7.500l6 5.500", bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 3z", copy: "M9 9h10v11H9zM5 15V4h10", out: "M14 5h5v5M19 5l-8 8M17 14v5H5V7h5",
+  bolt: "M13 3 5 13.500h6L10.500 21 19 10.500h-6z", pin: "M12 21s-6.500-5.700-6.500-11a6.500 6.500 0 0 1 13 0c0 5.300-6.500 11-6.500 11zM12 12.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400z", home: "M4 11.500 12 5l8 6.500V20h-5.500v-5h-5v5H4z", clock: "M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM12 7.500V12l3 2", doc: "M6.500 3.500h7l4 4v13h-11zM13.500 3.500v4h4M9.500 12.500h5M9.500 16h5", plus: "M12 5.500v13M5.500 12h13", pay: "M8 6h8M8 10h8M8 6c6 0 6 7.500 0 7.500l6 5.500", bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 3z", copy: "M9 9h10v11H9zM5 15V4h10", out: "M14 5h5v5M19 5l-8 8M17 14v5H5V7h5",
   mute: "M4 4l16 16M9 9v2a3 3 0 0 0 5 2.200M15 10V6a3 3 0 0 0-5.800-1M5 11a7 7 0 0 0 11 5.700M19 11a7 7 0 0 1-.6 2.800M12 18v3", keys: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
 };
 const icon = (name) => { const t = document.createElement("template"); t.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`; return t.content.firstChild; };
@@ -70,7 +71,7 @@ const matched = (job) => `You have ${count(job)} of ${job.needs.length}`; // sai
 const owns = (name) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
 const spot = (job) => (job.remote ? "From home" : job.city);
 const tag = (name, text) => el("span", { className: "tag" }, icon(name), text);
-const tagsOf = (job) => [tag(job.remote ? "home" : "pin", spot(job)), job.pay && tag("pay", job.pay), job.posted && tag("clock", ago(job.posted))].filter(Boolean);
+const tagsOf = (job) => [tag(job.remote ? "home" : "pin", spot(job)), job.pay && tag("pay", job.pay), inside(job) && tag("bolt", "Easy apply"), job.posted && tag("clock", ago(job.posted))].filter(Boolean);
 
 /* ---------- Moving around ---------- */
 
@@ -228,20 +229,20 @@ const button = (text, onclick, className = "main", name) => el("button", { type:
 let from = 0;
 async function browse(reset = true) {
   if (reset) { from = 0; $("allList").replaceChildren(...waiting(5)); }
-  const city = $("city").value, field = $("field").value, level = $("level").value;
+  const city = $("city").value, field = $("field").value, level = $("level").value, easy = $("easy").getAttribute("aria-pressed") === "true" ? "1" : "";
   for (const id of ["city", "field", "level"]) $(id).classList.toggle("set", Boolean($(id).value));
   $("more").hidden = true;
   $("allNote").textContent = "";
   try {
-    const response = await fetch(`/api/browse?${new URLSearchParams({ city, field, level, from })}`);
+    const response = await fetch(`/api/browse?${new URLSearchParams({ city, field, level, easy, from })}`);
     if (!response.ok) throw new Error("no_jobs");
     const page = await response.json();
-    if (city !== $("city").value || field !== $("field").value || level !== $("level").value) return;
+    if (city !== $("city").value || field !== $("field").value || level !== $("level").value || Boolean(easy) !== ($("easy").getAttribute("aria-pressed") === "true")) return;
     if (!page.all) throw new Error("no_jobs");
     fill("city", page.cities); fill("field", page.fields); fill("level", page.levels);
     if (reset) $("allList").replaceChildren();
     $("allTitle").textContent = `${page.total.toLocaleString("en-IN")} open ${page.total === 1 ? "job" : "jobs"}`;
-    if (!city && !field && !level) {
+    if (!city && !field && !level && !easy) {
       $("look").textContent = `Browse all ${page.all.toLocaleString("en-IN")} jobs`;
       const firsts = new Set(); // the newest one from each employer, for someone who hasn't talked yet
       if (reset) $("nowList").replaceChildren(...page.jobs.filter((j) => !firsts.has(j.company) && firsts.add(j.company)).slice(0, wide.matches ? 5 : 4).map((job) => row(me.jobs[job.id] ?? job, false)));
@@ -259,6 +260,8 @@ async function browse(reset = true) {
   }
 }
 const fill = (id, names) => { if ($(id).length === 1) $(id).append(...names.map((n) => el("option", { value: n, textContent: n }))); };
+$("easy").append(icon("bolt"), "Easy apply");
+$("easy").onclick = () => { $("easy").setAttribute("aria-pressed", $("easy").getAttribute("aria-pressed") !== "true"); browse(); };
 $("city").onchange = $("field").onchange = $("level").onchange = () => browse();
 $("more").onclick = () => browse(from === 0);
 
@@ -892,15 +895,16 @@ function drawJob() {
   $("facts").replaceChildren(...[...tagsOf(job), !job.closed && job.checked && tag("tick", `Open ${checkedAt(job.checked)}`), isOld(job.posted) && tag("clock", "Up a long time, replies may be slow"),
     job.via && el("a", { className: "tag", href: job.url, target: "_blank", rel: "noopener" }, icon("out"), `From ${job.via}`)].filter(Boolean).map((t) => el("li", {}, t)));
   $("about").textContent = (job.about || "").replace(/^This person\b/, "The person in this job");
-  $("apply").hidden = Boolean(job.closed);
+  $("apply").hidden = $("site").hidden = Boolean(job.closed);
+  for (const id of ["site", "site2"]) Object.assign($(id), { href: job.url, onclick: () => { sentTo = job; } });
   $("apply").className = told || !job.needs?.length ? "main" : "second"; // before we know their work, seeing if they fit comes first
-  $("ready1").className = told ? "second" : "main";
+  $("ready1").className = told ? "second wide" : "main wide";
   $("apply").textContent = $("apply2").textContent = me.saved[job.id]?.applied ? "Applied" : "Apply with Hireloud";
   drawSteps();
   keepButton(job, $("save"));
   $("ready1").hidden = job.closed || !job.needs?.length;
   $("ready1").disabled = false;
-  $("ready1").textContent = told ? "Practise" : "See if I fit";
+  $("ready1").textContent = told ? "Practise their questions" : "See if I fit";
   $("ready1").onclick = () => (told ? getReady(job) : startCall());
   $("needsTitle").textContent = job.closed ? "This job has closed" : !job.needs ? "About this job" : told ? matched(job) : "What they want";
   $("needsNote").textContent = job.closed || !job.needs ? "" : !told ? "Tell us about your work to see what you already have." : nextNeed(job) ? "Done one of the others? Tap it." : "You have all of it.";
@@ -937,6 +941,7 @@ function needRow(job, n) {
 
 // People come back from the employer's page, so that's when to ask.
 let sentTo = null;
+for (const id of ["site", "site2"]) $(id).append(icon("out"), "Company site");
 $("apply").onclick = $("apply2").onclick = () => openApply(current);
 /* Hireloud does the whole form: it reads it, writes what it can from their words, and asks for the rest one at a time.
    Employers only take applications on their own page, so pressing send is the one thing left to the person. */
@@ -1027,34 +1032,63 @@ async function dictate(input, node, status) {
   if (dictating === mine) dictating = null;
   label(node, "mic", "Say it");
 }
-const openTheirs = (job, text, className = "main") => el("a", { className, href: job.url, target: "_blank", rel: "noopener", onclick: () => { sentTo = job; } }, icon("out"), text);
+const openTheirs = (job, text, className = "main") => el("a", { className, href: job.url, target: "_blank", rel: "noopener", onclick: (event) => { sentTo = job; beside(job, event); } }, icon("out"), text);
+// On a laptop their page opens next to Hireloud, so the answers stay in sight.
+function beside(job, event) {
+  if (!wide.matches || screen.availWidth < 1100) return;
+  const width = Math.round(screen.availWidth / 2), left = (screen.availLeft || 0) + screen.availWidth - width;
+  event.preventDefault();
+  window.open(job.url, "_blank", `popup,noopener,width=${width},height=${screen.availHeight},left=${left},top=${screen.availTop || 0}`);
+  $("applyBox").toggleAttribute("data-beside", true);
+}
+function answerItem(x, status, done) {
+  if (x.file) return el("li", { className: "todo" }, icon("doc"), el("span", {}, el("small", { textContent: x.label }), el("b", { textContent: "Attach your resume there" })));
+  if (x.yours || !x.answer) return el("li", { className: "todo" }, icon("dash"), el("span", {}, el("small", { textContent: brief(x.label, 80) }), el("b", { textContent: x.yours ? "Read and tick this there yourself" : "Fill this in there" })));
+  const b = el("button", { type: "button", className: "copy", onclick: async () => { try { await copyText(x.answer); b.dataset.copied = ""; b.lastElementChild.replaceWith(icon("tick")); status.textContent = `${x.label} copied`; done?.(b.parentElement); } catch { getSelection().selectAllChildren(b.querySelector("b")); } } }, el("span", {}, el("small", { textContent: brief(x.label, 80) }), el("b", { textContent: x.answer })), icon("copy"));
+  return el("li", {}, b);
+}
 function showReady(job) {
-  const list = answersFor(job), has = list.filter((x) => x.answer);
+  const list = answersFor(job), here = inside(job), status = el("p", { className: "hide", role: "status" });
   bar(1);
   $("applyTitle").textContent = "Your application is ready";
-  $("applyLine").textContent = `Open ${owns(job.company)} form, tap each answer to copy it, paste, and press send there. Employers only take it on their own page.`;
-  const status = el("p", { className: "hide", role: "status" });
-  const item = (x) => {
-    if (x.file) return el("li", { className: "todo" }, icon("doc"), el("span", {}, el("small", { textContent: x.label }), el("b", { textContent: "Attach your resume there" })));
-    if (x.yours || !x.answer) return el("li", { className: "todo" }, icon("dash"), el("span", {}, el("small", { textContent: x.label }), el("b", { textContent: x.yours ? "Read and tick this there yourself" : "Fill this in there" })));
-    const b = el("button", { type: "button", className: "copy", onclick: async () => { try { await copyText(x.answer); b.dataset.copied = ""; b.lastElementChild.replaceWith(icon("tick")); status.textContent = `${x.label} copied`; } catch { getSelection().selectAllChildren(b.querySelector("b")); } } }, el("span", {}, el("small", { textContent: brief(x.label, 80) }), el("b", { textContent: x.answer })), icon("copy"));
-    const change = button("Edit", () => askPart(job, x.detail ? { d: x.detail } : { f: x.field }, 0, x.detail ? me.details[x.detail.key] : x.answer), "link");
-    change.ariaLabel = `Edit ${x.label}`;
-    return el("li", {}, b, change);
-  };
-  $("applyBody").replaceChildren(el("div", { className: "go" }, openTheirs(job, `Open ${owns(job.company)} form`)), el("ol", { className: "sheet" }, ...list.map(item)), status);
-  if (!has.length) $("applyLine").textContent = `Open ${owns(job.company)} form to apply.`;
+  $("applyLine").textContent = here ? "Check your answers. The next step is their form, right here in Hireloud." : `${job.via || job.company} doesn't allow its form inside other apps, so it opens ${wide.matches ? "next to this" : "in a new tab"}. Tap an answer to copy it, then paste it there.`;
+  const next = here ? button("Go to the form", () => openSend(job)) : openTheirs(job, `Open ${owns(job.via || job.company)} page`);
+  $("applyBody").replaceChildren(el("div", { className: "go" }, next), el("ol", { className: "sheet" }, ...list.map((x) => {
+    const li = answerItem(x, status);
+    if (x.answer && (x.detail || x.field)) { const change = button("Edit", () => askPart(job, x.detail ? { d: x.detail } : { f: x.field }, 0, x.detail ? me.details[x.detail.key] : x.answer), "link"); change.ariaLabel = `Edit ${x.label}`; li.append(change); }
+    return li;
+  })), status);
 }
+// The employer's own form, inside Hireloud. What's typed there goes straight to them: this page can't read it.
+function openSend(job) {
+  sentTo = job;
+  const frame = el("iframe", { src: inside(job), title: `${owns(job.company)} application form` }), wait = el("p", { className: "note", textContent: `Opening ${owns(job.company)} form` });
+  frame.onload = () => wait.remove();
+  $("sendTitle").textContent = `Apply to ${job.company}`;
+  $("sendLine").textContent = "Their own form. Press send when you're done.";
+  $("sendOut").href = job.url;
+  $("sendList").replaceChildren(...answersFor(job).map((x) => answerItem(x, $("sendStatus"), (li) => li.nextElementSibling?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "nearest", inline: "start" }))));
+  $("sendFrame").replaceChildren(wait, frame);
+  handing = true;
+  $("applyBox").close();
+  $("sendBox").showModal();
+  $("sendList").scrollTo(0, 0);
+}
+let handing = false; // moving on to the form isn't the same as closing it
+$("sendOut").append(icon("out")); $("sendOut").ariaLabel = "Open this form in a new tab"; $("sendOut").title = "Open in a new tab";
+$("sendClose").append(icon("close")); $("sendClose").ariaLabel = "Close";
+$("sendClose").onclick = () => $("sendBox").close();
+$("sendBox").onclose = () => { $("sendFrame").replaceChildren(); if (sentTo && !me.saved[sentTo.id]?.applied) askApplied(); };
 let applying = null;
 $("applyClose").replaceChildren(icon("close"));
 $("applyClose").ariaLabel = "Close";
 $("applyClose").onclick = () => $("applyBox").close();
-$("applyBox").onclose = () => { applying = null; stopDictating(); if (sentTo && !me.saved[sentTo.id]?.applied) setTimeout(() => sentTo && !$("applyBox").open && askApplied(), 200); };
+$("applyBox").onclose = () => { applying = null; stopDictating(); $("applyBox").removeAttribute("data-beside"); if (handing) return void (handing = false); if (sentTo && !me.saved[sentTo.id]?.applied) setTimeout(() => sentTo && !$("applyBox").open && askApplied(), 200); };
 const copyText = (text) => (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard")));
 $("noteAgain").onclick = () => { const job = sentTo; $("applied").close("no"); openApply(job); };
 document.addEventListener("visibilitychange", () => {
   // While the answers are open they're still copying, so it waits until they close them.
-  if (document.hidden || !sentTo || $("applyBox").open || me.saved[sentTo.id]?.applied) return;
+  if (document.hidden || !sentTo || $("applyBox").open || $("sendBox").open || me.saved[sentTo.id]?.applied) return;
   askApplied();
 });
 function askApplied() {

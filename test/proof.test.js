@@ -218,3 +218,14 @@ test("a language they asked for isn't dropped after one sentence", () => {
   assert.deepEqual(settle("te-IN", "en-IN", { chosen: true }), { language: "en-IN", lean: "te-IN" });
   assert.deepEqual(settle("te-IN", "en-IN", { chosen: true, lean: "te-IN" }), { language: "te-IN", lean: "" });
 });
+
+test("only forms that allow it open inside Hireloud, and an odd id never becomes an address", async () => {
+  const { inside } = await import("../public/send.js");
+  assert.equal(inside({ id: "gh~stripe~123" }), "https://job-boards.greenhouse.io/embed/job_app?for=stripe&token=123");
+  assert.equal(inside({ id: "lever~paytm~ab-1", url: "https://jobs.lever.co/paytm/ab-1" }), "https://jobs.lever.co/paytm/ab-1/apply");
+  assert.equal(inside({ id: "lever~paytm~ab-1", url: "https://evil.example/x" }), "https://jobs.lever.co/paytm/ab-1/apply");
+  assert.equal(inside({ id: "workable~apna~66AF" }), "https://apply.workable.com/apna/j/66AF/apply/");
+  for (const id of ["sr~AccorHotel~1", "ashby~sarvam~1", "hw~in~abc", "gh~a/b~1", "gh~a~1&x=2", "", undefined]) assert.equal(inside({ id }), "");
+  const jobs = [{ id: "gh~a~1", title: "Cook", company: "A", city: "Chennai", department: "", posted: "" }, { id: "sr~b~2", title: "Cook", company: "B", city: "Chennai", department: "", posted: "" }];
+  assert.deepEqual(feed(jobs, { easy: true }).jobs.map((j) => j.id), ["gh~a~1"]);
+});

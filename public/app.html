@@ -62,6 +62,7 @@
       <label class="chip"><span class="hide">Where</span><select id="city"><option value="">All of India</option><option value="remote">Work from home</option></select></label>
       <label class="chip"><span class="hide">Kind of work</span><select id="field"><option value="">All kinds of work</option></select></label>
       <label class="chip"><span class="hide">Level</span><select id="level"><option value="">Any level</option></select></label>
+      <button type="button" class="chip" id="easy" aria-pressed="false"></button>
     </div>
     <ol class="rows" id="allList"></ol>
     <p class="note" id="allNote" role="status"></p>
@@ -81,7 +82,8 @@
     <p id="about"></p>
     <div id="needsBox"><h3 id="needsTitle"></h3><p id="needsNote"></p><div id="needs"></div><button type="button" class="link" id="adWords" aria-controls="needs" hidden></button></div>
     <p class="status" id="jobStatus" role="status"></p>
-    <div class="dock"><button type="button" class="second" id="ready1"></button><button type="button" class="main" id="apply">Apply with Hireloud</button></div>
+    <button type="button" class="second wide" id="ready1"></button>
+    <div class="dock"><a class="second" id="site" target="_blank" rel="noopener"></a><button type="button" class="main" id="apply">Apply with Hireloud</button></div>
   </article>
 
   <article id="ready" hidden>
@@ -99,7 +101,7 @@
     <details id="englishBox" hidden><summary>The same in English</summary><p id="english"></p></details>
     <p class="status" id="readyStatus" role="status"></p>
     <section class="asked" id="canBox"><h3>Practise their questions</h3><p class="note" id="askedNote" role="status"></p><ol id="can"></ol></section>
-    <div class="dock"><button type="button" class="main" id="apply2">Apply with Hireloud</button></div>
+    <div class="dock"><a class="second" id="site2" target="_blank" rel="noopener"></a><button type="button" class="main" id="apply2">Apply with Hireloud</button></div>
   </article>
 
   <section id="call" class="sky" data-state="thinking" hidden>
@@ -141,6 +143,12 @@
 <dialog id="applied" aria-labelledby="appliedTitle"><h2 id="appliedTitle"></h2><p>We'll keep it in Saved, so you know what you've sent.</p><form method="dialog"><button class="main" value="yes">Yes, I applied</button><button class="second" value="no">Not yet</button></form><button type="button" class="link" id="noteAgain" hidden>Show my answers again</button></dialog>
 <dialog id="applyBox" aria-labelledby="applyTitle"><button type="button" class="round" id="applyClose"></button><div id="applyBar" aria-hidden="true"><i></i></div><h2 id="applyTitle" tabindex="-1"></h2><p id="applyLine" role="status"></p>
   <div id="applyBody"></div></dialog>
+<dialog id="sendBox" aria-labelledby="sendTitle">
+  <header><div><h2 id="sendTitle" tabindex="-1"></h2><p id="sendLine"></p></div><a class="round" id="sendOut" target="_blank" rel="noopener"></a><button type="button" class="round" id="sendClose"></button></header>
+  <aside><p id="sendHow">Tap an answer to copy it, then paste it in the form.</p><ol class="sheet" id="sendList"></ol></aside>
+  <div id="sendFrame"></div>
+  <p class="hide" id="sendStatus" role="status"></p>
+</dialog>
 <input type="file" id="resumeFile" accept=".pdf,.docx,image/*,application/pdf" hidden>
 <script type="module" src="/app.js"></script>
 </body>

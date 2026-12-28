@@ -59,6 +59,7 @@ button.chip{flex:none;min-height:44px;padding:8px 14px;border-radius:10px;box-sh
 button.chip span{color:var(--soft)}
 button.chip[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--wine);font-weight:500}
 .chip select{min-height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--white);padding:8px 10px;max-width:13rem}
+button.chip svg{width:18px;height:18px}
 .chip select.set{border-color:var(--wine);box-shadow:inset 0 0 0 1px var(--wine)}
 .rows>li{border-bottom:1px solid var(--rule);position:relative}
 .row{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 14px;justify-items:start;text-align:left;padding:20px 48px 20px 0;border-radius:0;font-weight:400;align-items:start;line-height:1.45}
@@ -151,7 +152,9 @@ details{font-size:.9375rem;color:var(--soft)}
 summary{cursor:pointer;min-height:34px;display:flex;align-items:center;width:max-content;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--edge);text-decoration-thickness:1px}
 .advert{white-space:pre-line;color:var(--soft)}
 .dock{position:sticky;bottom:0;background:linear-gradient(transparent,var(--white) 18px);padding:26px 0 max(12px,env(safe-area-inset-bottom));display:flex;gap:10px}
-.dock>*{flex:1;min-height:54px}
+.dock>*{flex:1 1 auto;min-height:54px;min-width:0;padding-inline:12px;white-space:nowrap}
+@media (max-width:350px){.dock{gap:8px}.dock>*{padding-inline:8px;font-size:.9375rem;gap:6px}.dock svg{width:17px;height:17px}}
+#ready1{margin-top:22px;min-height:52px}
 #ready .dock{position:static;background:none;padding-top:8px} /* applying comes after practising, so it never covers it */
 textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px 16px;background:var(--white);font-family:var(--serif);font-size:1.1875rem;line-height:1.5;field-sizing:content;min-height:110px;resize:vertical}
 
@@ -345,6 +348,37 @@ dialog form{display:grid;gap:10px;margin-top:20px}
 .copy span{min-width:0}
 .copy[data-copied] svg{stroke-width:2.4}
 .copy[data-copied] b{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:4px}
+
+/* The employer's form, inside Hireloud: their page fills the space, your answers stay beside it. */
+#sendBox{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border-radius:0;overflow:hidden}
+#sendBox[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+#sendBox header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:max(12px,env(safe-area-inset-top)) 14px 12px 20px;border-bottom:1px solid var(--rule)}
+#sendBox h2{font-size:1.25rem;font-weight:450;margin:0;outline:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sendLine{color:var(--soft);font-size:.9375rem}
+#sendBox .round{height:48px;display:grid;place-items:center;color:inherit}
+#sendFrame{position:relative;background:var(--white);overflow:hidden}
+#sendFrame iframe{position:relative;display:block;width:100%;height:100%;border:0}
+#sendFrame .note{position:absolute;inset:0;display:grid;place-items:center}
+#sendBox aside{grid-row:3;min-width:0;background:var(--wash);border-top:1px solid var(--rule);padding:12px 0 max(12px,env(safe-area-inset-bottom))}
+#sendHow{padding:0 20px 8px;color:var(--soft);font-size:.9375rem}
+#sendList{margin:0;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:20px;padding:0 20px;scrollbar-width:none}
+#sendList li{flex:none;width:min(72vw,280px);height:76px;padding:0 14px;border:0;border-radius:12px;background:var(--white);box-shadow:inset 0 0 0 1px var(--edge);scroll-snap-align:start}
+#sendList li:has([data-copied]){background:var(--marker);box-shadow:none}
+#sendList .copy{height:100%;padding:0}
+#sendList b,#sendList small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sendList .copy span,#sendList .todo span{min-width:0;flex:1}
+#sendList [data-copied] b{text-decoration:none}
+@media (min-width:900px){
+  #sendBox{width:min(1240px,100% - 48px);height:calc(100dvh - 48px);margin:auto;border-radius:18px}
+  #sendBox[open]{grid-template:auto minmax(0,1fr)/340px minmax(0,1fr)}
+  #sendBox header{grid-column:1/3;padding:16px 18px 16px 26px}
+  #sendBox aside{grid-row:2;border:0;border-right:1px solid var(--rule);padding:20px 0;overflow-y:auto}
+  #sendHow{padding:0 26px 14px}
+  #sendList{flex-direction:column;overflow:visible;padding:0 20px}
+  #sendList li{width:auto;height:auto;min-height:68px;padding:10px 14px}
+  #sendList b{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+  #applyBox[data-beside]{margin-left:32px;max-width:min(34rem,calc(50vw - 48px))}
+}
 
 /* Phone: one thing at a time. */
 @media (max-width:899px){

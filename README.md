@@ -10,10 +10,9 @@ A job app you talk to. Live at https://hireloud.vercel.app
 
 Job sites make people search, filter and fill in forms, again on every site. Hireloud asks instead: a short talk about your work, then the open jobs that fit it, with the reason next to each one.
 
-1. **Your work.** Tap one button and a voice agent talks with you, in any of 11 languages. It asks about your work, what you want next and where, notes the details as you speak, and answers what you ask. About three minutes. No form, no sign-up.
-2. **Your jobs.** It stays on the call: tells you what it found, answers questions from the adverts, and looks again if you ask for another place or another kind of work. Hang up to see the jobs that fit, each showing what the advert asks for next to what you've already done.
-   One question appears below the jobs. Answer it out loud, and it counts for every other job on your list too.
-3. **Get ready.** Get your "tell me about yourself" and an answer for each question you're ready for, built only from what you said. Where you haven't told it enough to answer, it says what's missing instead. Hear them, or say them yourself and see which parts you got across.
+1. **Your work.** Tap one button and a voice agent talks with you, in any of 11 languages. Its questions fit the work you name: a waiter is asked about orders and tables, not about "tools". Or add a resume as a PDF, a Word file or a photo. No form, no sign-up.
+2. **Your jobs.** It stays on the call: tells you what it found, answers questions from the adverts, and looks again if you ask for another place or another kind of work. The list always looks near you and at work from home too. A ring shows how much of each job you've already done, and three quick questions with answers to tap raise it for every job at once.
+3. **Practise.** Get your "tell me about yourself", and the questions they'll likely ask. Each has a hint. Answer it yourself first, then see a full answer built only from what you said. Where you haven't told it enough, it says so.
 4. **Apply.** Hireloud reads the employer's own form (Greenhouse makes its questions public), writes every answer it can from what you said, and asks for the rest one at a time, by voice if you like. You copy the answers across and press send. That last tap stays yours: job sites only let an app send applications when the employer has given it a key.
 
 Built for the Sarvam Year-End Hackathon, December 2026. Open Initiative track.
@@ -91,4 +90,4 @@ Employer names and icons belong to those employers and only show whose job it is
 
 Fonts: Hanken Grotesk, Newsreader and Anek, all under the SIL Open Font License. Sans is Hireloud talking; serif on yellow is always the person's own words.
 
-Photos on the home page are AI-generated. The matches shown there are real results from sample answers.
+The screens and matches on the home page are real results from sample answers. The name and contact details in them are made up.

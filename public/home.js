@@ -31,7 +31,7 @@ try {
   if (!jobs.length) throw new Error("none");
   const count = page.all.toLocaleString("en-IN");
   $("openTitle").textContent = `${count} jobs open right now`;
-  $("openNote").textContent = `Read from ${page.employers} employers' own career pages: shops, hotels, support centres and tech. You always apply with them directly.`;
+  $("openNote").textContent = `Read from ${page.employers} employers' own career pages: shops, hotels, support centres and tech. Work-from-home jobs also come from Himalayas and Jobicy.`;
   $("all").textContent = `See all ${count} jobs`;
   $("jobs").replaceChildren(...jobs.map((job) => {
     const item = document.createElement("li"), link = document.createElement("a"), tile = Object.assign(document.createElement("span"), { className: "tile", textContent: job.company[0] });
@@ -40,7 +40,7 @@ try {
     link.href = "/app?job";
     link.onclick = () => { try { sessionStorage.setItem("hireloud-job", JSON.stringify(job)); } catch { /* opens the app instead */ } };
     const text = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
-    link.append(tile, text("strong", job.title), text("span", job.company), text("span", [job.remote ? `${job.city}, remote` : job.city, ago(job.posted).toLowerCase()].filter(Boolean).join(", ")));
+    link.append(tile, text("strong", job.title), text("span", job.company), text("span", [job.remote ? "From home" : job.city, ago(job.posted).toLowerCase()].filter(Boolean).join(", ")));
     link.insertAdjacentHTML("beforeend", '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>');
     item.append(link);
     return item;

@@ -1466,6 +1466,7 @@ function drawSaved() {
 const ask = new URLSearchParams(location.search);
 if (LANGUAGES[ask.get("lang")]) { me.language = $("language").value = ask.get("lang"); keep(); }
 if (ask.get("tab") === "jobs") document.body.dataset.tab = "jobs";
+if (ask.has("city") && [...$("city").options].some((o) => o.value === ask.get("city"))) $("city").value = ask.get("city");
 if (ask.size) history.replaceState({ view: "list" }, "", location.pathname); // a refresh shouldn't start over
 $("nowList").replaceChildren(...waiting(wide.matches ? 5 : 4));
 drawTab();

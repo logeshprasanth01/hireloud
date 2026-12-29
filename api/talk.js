@@ -239,7 +239,10 @@ export default handler(async (body, send) => {
   // "Do you have jobs from home?" is a question, not a wish they have told us.
   const inQuestion = (words) => (last.match(/[^.!?।]+[.!?।]*/g) || []).some((x) => x.includes("?") && x.includes(words));
   const notes = await noting;
-  const kept = notes.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && !/^(not |no detail|none|n\/a|unknown|unspecified)/i.test(d.value) && all.findIndex((x) => x.value === d.value) === i && sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
+  // What is on file may come from a resume. What they answer now counts for more, and so does "actually, I'm a lawyer" at any point.
+  const named = justAsked !== "now" && know.now && notes.details.find((d) => d.topic === "now" && !d.corrects && sure("now") >= 0.8);
+  const moved = Boolean(named) && await otherWork(know.now.value, clean(named.value, 160), last);
+  const kept = notes.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && !/^(not |no detail|none|n\/a|unknown|unspecified)/i.test(d.value) && all.findIndex((x) => x.value === d.value) === i && sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || d.topic === justAsked || (d.topic === "now" && moved) || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
   await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
   if (justAsked && !know[justAsked] && sure(justAsked) >= CERTAIN) await note(justAsked, last, last);
   // Another kind of work: what we knew about the old one says nothing about this one, so it is asked again.

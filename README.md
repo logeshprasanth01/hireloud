@@ -64,11 +64,11 @@ One reply can hold several languages. Ask for "good morning in all your language
 
 ## Where the jobs come from
 
-The public job boards of 86 employers hiring in India (Greenhouse, Lever, Ashby, SmartRecruiters and Workable), and work-from-home jobs open to India from the public feeds of [Himalayas](https://himalayas.app) and [Jobicy](https://jobicy.com), each named on the job. Nothing is scraped, and applying always happens on the employer's page or the board that lists it.
+The public job boards of 90 employers hiring in India (Greenhouse, Lever, Ashby, SmartRecruiters and Workable), and work-from-home jobs open to India from the public feeds of [Himalayas](https://himalayas.app) and [Jobicy](https://jobicy.com), each named on the job. Nothing is scraped, and applying always happens on the employer's page or the board that lists it.
 
 They include shops (H&M), hotels (Accor), support centres (Sutherland, WNS), labs (Eurofins) and technology companies. When an employer posts the same job many times, only the newest is shown.
 
-**Limits:** larger employers only. Small shops, delivery and government jobs aren't covered yet. A job being open doesn't promise a reply.
+**Limits:** larger employers only. Legal and medical jobs are mostly remote or company roles; few hospitals and law firms publish an open job board. Small shops, delivery and government jobs aren't covered yet. A job being open doesn't promise a reply.
 
 ## Run it
 

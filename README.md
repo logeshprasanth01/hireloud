@@ -90,4 +90,4 @@ Employer names and icons belong to those employers and only show whose job it is
 
 Fonts: Hanken Grotesk, Newsreader and Anek, all under the SIL Open Font License. Sans is Hireloud talking; serif on yellow is always the person's own words.
 
-The screens and matches on the home page are real results from sample answers. The name and contact details in them are made up.
+The screens and matches on the home page are real results from sample answers. The name and contact details in them are made up. The people in the photos are AI-generated.

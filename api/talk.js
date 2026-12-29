@@ -7,6 +7,7 @@ import { hearIn, settle } from "../lib/hear.js";
 import { LINES } from "../lib/lines.js";
 import { handler, readAudio } from "../lib/http.js";
 import { advert } from "../lib/jobs.js";
+import { KEYS, otherWork, planFor } from "../lib/plan.js";
 
 const clean = (text, max) => String(text || "").replace(/\s+/g, " ").trim().slice(0, max);
 // Nobody is called sir or madam: it can't know which.
@@ -60,8 +61,10 @@ export default handler(async (body, send) => {
   const voice = speaker(send);
   // One of the lines it always says, in the person's language.
   // Questions written for this person's own work take the place of the general ones.
-  const plan = body.plan?.language === language ? body.plan.lines || {} : {};
-  const line = (key) => { const own = ["done", "proud", "tools"].includes(key) ? clean(plan[key], 260) : ""; return own ? { text: own, language } : { text: LINES[language][key], language, fixed: true }; };
+  // They only count if they were written for the work we know now: someone who turns out to be a lawyer is never asked a designer's question.
+  let plan = body.plan && typeof body.plan === "object" ? body.plan : null;
+  const fits = () => Boolean(plan && plan.language === language && plan.work && plan.work === know.now?.value);
+  const line = (key) => { const own = KEYS.includes(key) && fits() ? clean(plan.lines?.[key], 260) : ""; return own ? { text: own, language } : { text: LINES[language][key], language, fixed: true }; };
   const before = { lean: LANGUAGES.includes(body.lean) ? body.lean : "", chosen: body.chosen === true };
   let lean = before.lean, chosen = before.chosen;
   const finish = (meta) => { send({ language, lean, chosen, ...meta }); return voice.done(); };
@@ -225,7 +228,7 @@ export default handler(async (body, send) => {
       if (said.length >= (changing ? 12 : asksMe || jobs.length ? 4 : 1)) { full = true; break; }
     }
   })();
-  const heard = [], placeBefore = know.place, local = (text) => /[\u0900-\u0d7f]/.test(text);
+  const heard = [], workBefore = know.now?.value, placeBefore = know.place, local = (text) => /[\u0900-\u0d7f]/.test(text);
   const note = async (id, value, words) => {
     let text = clean(value, 160);
     if (local(text) || (!local(last) && inventedNumbers(text, last).length)) text = words;
@@ -239,6 +242,9 @@ export default handler(async (body, send) => {
   const kept = notes.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && !/^(not |no detail|none|n\/a|unknown|unspecified)/i.test(d.value) && all.findIndex((x) => x.value === d.value) === i && sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
   await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
   if (justAsked && !know[justAsked] && sure(justAsked) >= CERTAIN) await note(justAsked, last, last);
+  // Another kind of work: what we knew about the old one says nothing about this one, so it is asked again.
+  const fresh = heard.includes("now") && await otherWork(workBefore, know.now.value);
+  if (fresh) for (const id of ["done", "proud", "years", "tools"]) if (!heard.includes(id)) { delete know[id]; asked[id] = 0; }
   if (abroad) {
     // Told once, they may still name a place here. If they hold on to abroad, all of India is searched.
     asked.abroad = 1;
@@ -256,7 +262,7 @@ export default handler(async (body, send) => {
     const says = said.join(" ").toLowerCase(), alone = (j) => jobs.filter((x) => x.company === j.company).length === 1;
     const named = jobs.filter((j) => says.includes(j.title.toLowerCase())), byName = named.length ? named.sort((a, b) => b.title.length - a.title.length) : jobs.filter((j) => alone(j) && says.includes(j.company.toLowerCase()));
     const about = byName.length === 1 || named.length ? byName[0].number : turn.job >= 1 && turn.job <= jobs.length ? turn.job : 0;
-    return finish({ know, asked, heard, asks: "", done: false, work: notes.work, action, job: about });
+    return finish({ know, asked, heard, asks: "", done: false, work: notes.work, action, job: about, fresh });
   }
   // What someone hopes for is not work they have done, so it never counts as experience.
   const HOPES = ["want", "place", "pay", "start"];
@@ -271,10 +277,12 @@ export default handler(async (body, send) => {
   if (!said.length && asksMe) voice.say(voiced({ language, english: "I'm not sure about that, so I won't guess." }));
   // Then comes one clear question. A side question doesn't use up its own one. Asked again, the wording changes so it doesn't sound like a machine.
   // If they asked something in place of an answer, it answers and then listens. The same question isn't pushed at them again.
-  if (asksMe && said.length && !heard.length && todo[0] === justAsked) return finish({ know, asked, heard, asks: justAsked, done: false, work });
+  if (asksMe && said.length && !heard.length && todo[0] === justAsked) return finish({ know, asked, heard, asks: justAsked, done: false, work, fresh });
   const next = todo[0], again = next && asked[next] > 0;
+  // Written while it is still speaking. If it takes too long, the general question is asked, which suits any work.
+  if (KEYS.includes(next) && know.now && !fits()) plan = (await soon(planFor({ work: know.now.value, language, quick: true }).catch(() => ""), 4500)) || null;
   if (next) voice.say(line(again && Math.floor(turns.length / 2) % 2 ? `${next}2` : next));
   else if (!said.length && !asksMe) voice.say(line("again"));
   if (next && !(asksMe && next === justAsked)) asked[next]++;
-  return finish({ know, asked, heard, asks: next, done: false, work });
+  return finish({ know, asked, heard, asks: next, done: false, work, fresh, ...(fits() ? { plan } : {}) });
 });

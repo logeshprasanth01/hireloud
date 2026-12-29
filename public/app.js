@@ -64,7 +64,7 @@ try { me = { ...me, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* a n
 try { if (!localStorage.getItem(KEY)) me.language = Object.keys(LANGUAGES).find((l) => navigator.language.toLowerCase().startsWith(l.slice(0, 2).replace("od", "or"))) || me.language; } catch { /* English */ }
 for (const job of Object.values(me.jobs)) delete job.busy;
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* still works until the page closes */ } };
-const facts = () => [me.said, ...(me.resume?.said?.length ? [me.resume.said.join(" ")] : []), ...me.answers].filter(Boolean);
+const facts = () => [me.said, ...(me.resume?.said?.length && !me.resume.other ? [me.resume.said.join(" ")] : []), ...me.answers].filter(Boolean);
 const known = (job) => (me.jobs[job.id] ??= { ...job });
 const fits = () => me.fit.map((id) => me.jobs[id]).filter((j) => j && !j.closed);
 const matched = (job) => `You have ${count(job)} of ${job.needs.length}`; // said the same way everywhere
@@ -469,7 +469,7 @@ $("change").onclick = tellAgain;
 
 const wants = () => Object.fromEntries(["want", "place", "years"].map((id) => [id, me.know[id]?.value || ""]));
 let searching = false, tellResult = false;
-const withResume = (text) => [text, ...(me.resume?.said || []).filter((l) => !text.includes(l))].join(" ").slice(0, 3900);
+const withResume = (text) => [text, ...(me.resume?.other ? [] : me.resume?.said || []).filter((l) => !text.includes(l))].join(" ").slice(0, 3900);
 function takeJobs(out, stay) {
   for (const job of [...(out.roles || []).flatMap((r) => r.jobs), ...out.jobs]) if (job.id !== stay) me.jobs[job.id] = { ...job }; // read again, now that we know more
   Object.assign(me, { fit: out.jobs.map((j) => j.id), weak: out.weak, near: out.near || [], roles: (out.roles || []).map((r) => ({ name: r.name, count: r.jobs.length })), role: "", lists: Object.fromEntries((out.roles || []).map((r) => [r.name, { fit: r.jobs.map((j) => j.id), weak: false }])) });
@@ -544,7 +544,7 @@ function drawCallActs() {
 // Hanging up is how people get to their jobs, once it knows what they do.
 function hangUp() {
   if (!call.after && !searching && (call.know.now || call.know.done)) return finishCall();
-  if (call.after && call.work.length) me.said = [me.said, ...call.work].join(" ").slice(0, 3900);
+  if (call.after && call.work.length) me.said = [call.apart ? "" : me.said, ...call.work].filter(Boolean).join(" ").slice(0, 3900);
   stopCall();
   render("list", false);
 }
@@ -570,7 +570,7 @@ function muteCall(on) {
 }
 async function startCall(after = false) {
   const mine = ++round;
-  call = { turns: [], know: after ? { ...me.know } : me.resume ? Object.fromEntries(["now", "years", "tools"].filter((id) => me.know[id]).map((id) => [id, me.know[id]])) : {}, asked: {}, work: [], after, at: Date.now(), piece: Promise.resolve(), parts: [], writing: 0, muted: false, job: after ? 1 : 0, heardOf: new Set(after ? me.fit : []) };
+  call = { turns: [], know: after ? { ...me.know } : me.resume && !me.resume.other ? Object.fromEntries(["now", "years", "tools"].filter((id) => me.know[id]).map((id) => [id, me.know[id]])) : {}, asked: {}, work: [], after, at: Date.now(), piece: Promise.resolve(), parts: [], writing: 0, muted: false, job: after ? 1 : 0, heardOf: new Set(after ? me.fit : []) };
   $("callSay").textContent = $("callYou").textContent = $("callStatus").textContent = "";
   $("callTyped").hidden = true;
   show("call");
@@ -591,7 +591,7 @@ function tick(mine) {
 }
 // As soon as it knows their work, the next questions are written for that work.
 function planFor(now) {
-  const work = [now.know.now?.value, now.know.want?.value && `wants: ${now.know.want.value}`].filter(Boolean).join("; "), key = `${work}|${me.language}`;
+  const work = now.know.now?.value || "", key = `${work}|${me.language}`;
   if (!now.know.now || now.planned === key || fits().length && now.after) return;
   now.planned = key;
   post("ask", { work, language: me.language }).then((plan) => { if (now.planned === key) now.plan = plan; }, () => {});
@@ -648,8 +648,11 @@ async function agentTurn({ typed = false, run } = {}) {
   const noted = run.notes().then((out) => {
     if (mine !== round || !out) return out;
     Object.assign(now, { know: out.know, asked: out.asked, asks: out.asks, lean: out.lean, chosen: out.chosen });
-  planFor(now);
     speakIn(out.language);
+    if (out.plan) Object.assign(now, { plan: out.plan, planned: `${out.plan.work}|${out.plan.language}` });
+    // Another kind of work than before: the old answers and the resume are about something else.
+    if (out.fresh) { now.work = []; now.apart = true; if (me.resume) me.resume.other = !out.know.now.value.toLowerCase().includes((me.resume.headline || "-").toLowerCase()); }
+    planFor(now);
     if (out.work && said()) now.work.push(said());
     if (out.job) now.job = out.job;
     job = fits()[now.job - 1];
@@ -729,7 +732,7 @@ function early(now) {
 async function findOnCall() {
   const now = call, same = now.after && ["want", "place"].every((id) => now.know[id]?.value === me.know[id]?.value);
   const told = now.work.length || now.after ? now.work.splice(0) : now.turns.filter((t) => t.who === "person").map((t) => t.text);
-  const text = [now.after && me.said, ...told].filter(Boolean).join(" ").slice(0, 3900);
+  const text = [now.after && !now.apart && me.said, ...told].filter(Boolean).join(" ").slice(0, 3900);
   me.know = now.know;
   quick = 0; only = "";
   if (!now.after) me.answers = [];

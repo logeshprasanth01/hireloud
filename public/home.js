@@ -29,7 +29,7 @@ const watch = () => {
   video.focus({ preventScroll: true });
 };
 film.onclick = () => { if (!$("play").hidden) watch(); }; // anywhere on the picture works too
-$("watch").onclick = (event) => { event.preventDefault(); film.scrollIntoView({ block: "center" }); watch(); };
+for (const link of document.querySelectorAll("[data-watch]")) link.onclick = (event) => { event.preventDefault(); film.scrollIntoView({ block: "center" }); watch(); };
 for (const v of videos) v.onended = () => { v.controls = false; v.load(); $("play").hidden = false; };
 
 // The newest real jobs, one from each employer.

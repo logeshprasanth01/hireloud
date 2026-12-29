@@ -8,7 +8,7 @@ html{scroll-behavior:smooth}
 
 .hero{position:relative;color:var(--white);background:var(--wine);overflow:hidden;isolation:isolate}
 /* The wall in the photo melts into the page colour, so the picture has no edge */
-.photo{position:absolute;z-index:-1;inset:0 0 auto;width:100%;height:min(118vw,58svh);object-fit:cover;object-position:62% 40%;-webkit-mask:linear-gradient(#000 58%,transparent);mask:linear-gradient(#000 58%,transparent)}
+.photo{position:absolute;z-index:-1;top:0;left:-37%;width:142%;height:min(118vw,58svh);object-fit:cover;object-position:50% 46%;-webkit-mask:linear-gradient(#000 58%,transparent);mask:linear-gradient(#000 58%,transparent)}
 .hero :focus-visible,.close :focus-visible{outline-color:var(--white)}
 .hero header{display:flex;align-items:center;gap:36px;padding:max(14px,env(safe-area-inset-top)) clamp(20px,4.4vw,64px) 14px;width:100%;max-width:1328px;margin:auto}
 .hero nav{display:none}
@@ -98,7 +98,7 @@ footer a:not(.logo){display:inline-flex;align-items:center;min-height:44px;text-
   .hero nav{display:flex;gap:30px}
   .hero nav a{min-height:44px;display:flex;align-items:center;text-decoration:none}
   .hero main{align-self:center;padding-block:0 48px;gap:26px;position:relative;z-index:1}
-  .photo{inset:0 max(0px,calc((100vw - 1560px)/2)) 0 auto;width:auto;height:100%;aspect-ratio:1380/1726;object-position:50% 100%;-webkit-mask:linear-gradient(90deg,transparent,#0000001a 9%,#00000073 21%,#000000d1 33%,#000 46%);mask:linear-gradient(90deg,transparent,#0000001a 9%,#00000073 21%,#000000d1 33%,#000 46%)}
+  .photo{inset:0 max(0px,calc((100vw - 1560px)/2)) 0 auto;width:clamp(560px,60vw,1040px);height:100%;object-position:70% 56%;-webkit-mask:linear-gradient(90deg,transparent,#0000004d 8%,#000000b3 16%,#000 27%);mask:linear-gradient(90deg,transparent,#0000004d 8%,#000000b3 16%,#000 27%)}
   .hero h1{font-size:clamp(3.500rem,5.400vw,4.875rem)}
   .hero main>p{font-size:1.25rem;max-width:25em}
   .cases{padding-block:136px 96px}
@@ -126,7 +126,7 @@ footer a:not(.logo){display:inline-flex;align-items:center;min-height:44px;text-
   .close p{margin:20px 0 52px}
 }
 @media (min-width:900px) and (max-width:1180px){.hero main>p{max-width:17em}}
-@media (min-width:1561px){.photo{-webkit-mask:linear-gradient(90deg,transparent,#0000001a 9%,#00000073 21%,#000000d1 33%,#000 46%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#0000001a 9%,#00000073 21%,#000000d1 33%,#000 46%,#000 88%,transparent)}}
+@media (min-width:1561px){.photo{-webkit-mask:linear-gradient(90deg,transparent,#0000004d 8%,#000000b3 16%,#000 27%,#000 90%,transparent);mask:linear-gradient(90deg,transparent,#0000004d 8%,#000000b3 16%,#000 27%,#000 90%,transparent)}}
 @media (min-width:1180px){.how ol{grid-template-columns:repeat(4,1fr);gap:24px}.shot{height:440px;padding:30px 28px 0}}
 @media (hover:hover){
   .hero nav a:hover,#jobs a:hover strong{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}

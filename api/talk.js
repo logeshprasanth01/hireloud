@@ -45,7 +45,9 @@ function reading() {
     async at(i) { await until(() => got.length > i); return got[i] || null; },
   };
 }
-const ABOUT_ME = /\b(voice agent|woman|AI)\b.*|\bI (help|translate|read|find|reads) (people|open jobs)|career pages|sign.?up|Logesh|Sarvam/;
+// One plain thing to look for in each answer. "I am a lawyer" is a full answer, even without the place.
+const WHAT = { now: "the name of their job, or what work they do or did, even in a word or two like 'lawyer' or 'I drive a taxi'", done: "any task or activity they do at work", years: "how long they have worked, even roughly, or that they are new to it", place: "a city, a region, another country or from home as the place where they want to work", start: "when they could start a new job, even roughly" };
+const ABOUT_ME = /\b(voice agent|woman|AI)\b.*|\bI (help|guide|support|assist|match|translate|read|find|reads) (people|you|open jobs)|career pages|sign.?up|Logesh|Sarvam/;
 // It never tells people which language they would like. It speaks theirs, or changes when they ask.
 const ABOUT_LANGUAGE = /\b(prefer|comfortable|switch\w*|chang\w*|continue|(speak|talk|reply|answer) (to you )?in)\b.*\b(language|English|Hindi|Tamil|Telugu|Kannada|Malayalam|Bengali|Marathi|Gujarati|Punjabi|Odia)\b/i;
 // "I know Telugu and English" is a skill, not a wish.
@@ -118,7 +120,7 @@ export default handler(async (body, send) => {
         save: { type: "noul", instructions: "Is the person asking to save or keep one of the jobs for later?" },
         end: { type: "noul", instructions: "Is the person saying goodbye, or that they are finished with the call?" },
       } : {}),
-      ...Object.fromEntries(TOPICS.map(([id, , what]) => [id, { type: "noul", instructions: `Does the person's reply tell us ${id === "done" ? "any task or activity they do at work" : what}?` }])),
+      ...Object.fromEntries(TOPICS.map(([id, , what]) => [id, { type: "noul", instructions: `Does the person's reply tell us ${WHAT[id] || what}?` }])),
       asks: { type: "noul", instructions: "Is the person asking Hireloud a question of their own?" },
       self: { type: "noul", instructions: "Is the person asking about Hireloud itself: who or what it is, who made it, what it can do or which languages it speaks?" },
       change: { type: "noul", instructions: "Is the person asking Hireloud to speak in a certain language, to change the language, whether it can speak one, or how to say something in another language? Answer no if they only say which languages they know or speak, like 'I speak Telugu', or where they are from." },

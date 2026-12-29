@@ -18,11 +18,19 @@ tabs.forEach((tab, i) => {
   tab.onkeydown = ({ key }) => { const step = { ArrowRight: 1, ArrowLeft: -1 }[key]; if (step) { const next = tabs[(i + step + tabs.length) % tabs.length]; pick(next); next.focus(); } };
 });
 
-// The demo opens over the page, so the three steps can tell the story on their own.
-const film = $("film");
-$("play").onclick = () => { film.showModal(); const video = [...film.querySelectorAll("video")].find((v) => v.offsetParent); video?.play().catch(() => {}); video?.focus(); };
-film.onclose = () => { for (const video of film.querySelectorAll("video")) video.pause(); };
-film.onclick = (event) => { if (event.target === film) film.close(); };
+// One tap plays the demo where it is, with sound. A phone gets the tall version. The button comes back when it ends.
+const film = $("film"), videos = [...film.querySelectorAll("video")];
+const watch = () => {
+  const video = videos.find((v) => v.offsetParent);
+  for (const v of videos) if (v !== video) v.pause();
+  video.controls = true;
+  $("play").hidden = true;
+  video.play().catch(() => { $("play").hidden = false; });
+  video.focus({ preventScroll: true });
+};
+film.onclick = () => { if (!$("play").hidden) watch(); }; // anywhere on the picture works too
+$("watch").onclick = (event) => { event.preventDefault(); film.scrollIntoView({ block: "center" }); watch(); };
+for (const v of videos) v.onended = () => { v.controls = false; v.load(); $("play").hidden = false; };
 
 // The newest real jobs, one from each employer.
 try {

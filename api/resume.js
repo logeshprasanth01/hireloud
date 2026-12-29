@@ -36,7 +36,7 @@ export default handler(async (body) => {
     maxTokens: 900,
   });
   const flat = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim(), all = flat(text), there = (s) => flat(s).length > 1 && all.includes(flat(s));
-  const said = read.lines.map((l) => String(l).replace(/^[\s•*-]+/, "").trim()).filter((l) => l.length > 12 && fromAdvert(l, text)).map((l) => l.slice(0, 220)).slice(0, 8);
+  const said = read.lines.map((l) => String(l).replace(/^[\s•*-]+/, "").trim()).filter((l) => l.length > 12 && fromAdvert(l, text)).map((l) => l.slice(0, 220)).filter((l, i, all) => all.findIndex((x) => flat(x) === flat(l)) === i).slice(0, 8);
   if (!said.length) throw new SarvamError("unreadable_file", 422);
   return {
     said, skills: read.skills.filter(there).map((s) => s.trim()).slice(0, 8), headline: read.headline.trim().slice(0, 60), years: read.years >= 0 && read.years < 60 ? Math.round(read.years) : null,

@@ -23,6 +23,23 @@ html{scroll-behavior:smooth}
 
 .free{font-weight:500;color:var(--white)!important;font-size:1rem!important}
 
+.plain svg.i{margin-right:8px;fill:currentColor}
+.demo{padding-block:72px 0}
+.demo h2{margin-bottom:28px}
+.film{position:relative;border-radius:18px;overflow:hidden;background:var(--wine);isolation:isolate}
+.film video{display:block;width:100%;height:auto}
+.film .wide{display:none}
+#play{position:absolute;left:50%;bottom:36px;translate:-50%;cursor:pointer;min-height:64px;padding:0 26px 0 22px;border-radius:99px;background:var(--gold);color:var(--ink);font-size:1.125rem;white-space:nowrap;box-shadow:0 14px 40px -8px #000a}
+#play svg{width:26px;height:26px;fill:currentColor}
+#play small{font-size:1rem;font-weight:400}
+.demo .fine{margin-top:18px}
+/* A wide screen gets the wide version, with the button under its headline */
+@media (min-width:700px){
+  .film .wide{display:block}
+  .film .tall{display:none}
+  #play{left:5.700%;bottom:18%;translate:none;min-height:clamp(56px,6vw,76px);padding:0 clamp(24px,2.6vw,34px) 0 clamp(18px,2.2vw,28px);font-size:clamp(1.0625rem,1.6vw,1.3125rem)}
+}
+
 .cases{padding-block:88px 72px}
 .top{display:grid;gap:26px;margin-bottom:34px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px}
@@ -53,13 +70,6 @@ blockquote mark{font-size:1em;line-height:inherit;padding:0 .08em}
 
 .how{padding-block:40px 96px}
 .how .top{justify-items:start}
-#film{border:0;padding:0;border-radius:14px;overflow:hidden;width:min(100% - 24px,1180px);max-height:calc(100dvh - 24px);margin:auto;color:var(--ink)}
-#film::backdrop{background:#23121ad9}
-#film video{display:block;width:100%;height:auto;max-height:calc(100dvh - 130px);background:var(--white)}
-#film .wide{display:none}
-#film .tall{background:var(--wine);object-fit:contain}
-#film div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px}
-#film p{color:var(--soft);font-size:.9375rem}
 .how ol{display:grid;gap:52px}
 .shot{background:var(--wash);border-radius:4px;overflow:hidden;padding:36px 36px 0;height:460px;margin-bottom:22px}
 .shot img{display:block;width:100%;max-width:330px;height:auto;margin:auto;border-radius:26px 26px 0 0;box-shadow:0 0 0 1px #23121a1f,0 24px 60px -18px #23121a59}
@@ -101,6 +111,9 @@ footer a:not(.logo){display:inline-flex;align-items:center;min-height:44px;text-
   .photo{inset:0 max(0px,calc((100vw - 1560px)/2)) 0 auto;width:clamp(560px,60vw,1040px);height:100%;object-position:70% 56%;-webkit-mask:linear-gradient(90deg,transparent,#0000004d 8%,#000000b3 16%,#000 27%);mask:linear-gradient(90deg,transparent,#0000004d 8%,#000000b3 16%,#000 27%)}
   .hero h1{font-size:clamp(3.500rem,5.400vw,4.875rem)}
   .hero main>p{font-size:1.25rem;max-width:25em}
+  .demo{padding-block:112px 0}
+  .demo h2{margin-bottom:44px}
+  .film{width:min(100%,calc((100svh - 60px)*16/9));margin-inline:auto}
   .cases{padding-block:136px 96px}
   .cases .top{gap:32px;margin-bottom:48px}
   .how .top,.open .top{grid-template-columns:1fr auto;align-items:end;gap:60px;margin-bottom:56px}
@@ -109,8 +122,6 @@ footer a:not(.logo){display:inline-flex;align-items:center;min-height:44px;text-
   .card{padding:32px}
   .card ul{grid-template-columns:1fr 1fr}
   .how{padding-block:56px 144px}
-  #film .wide{display:block}
-  #film .tall{display:none}
   .how ol{grid-template-columns:repeat(2,1fr);gap:56px 28px}
   .shot{height:520px;padding:48px 44px 0}
   .open{padding-block:128px}
@@ -129,6 +140,7 @@ footer a:not(.logo){display:inline-flex;align-items:center;min-height:44px;text-
 @media (min-width:1561px){.photo{-webkit-mask:linear-gradient(90deg,transparent,#0000004d 8%,#000000b3 16%,#000 27%,#000 90%,transparent);mask:linear-gradient(90deg,transparent,#0000004d 8%,#000000b3 16%,#000 27%,#000 90%,transparent)}}
 @media (min-width:1180px){.how ol{grid-template-columns:repeat(4,1fr);gap:24px}.shot{height:440px;padding:30px 28px 0}}
 @media (hover:hover){
+  #play:hover{background:#ffd968}
   .hero nav a:hover,#jobs a:hover strong{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
   .do .main:hover{background:#f4edef}
   #jobs a:hover svg{transform:translateX(5px)}

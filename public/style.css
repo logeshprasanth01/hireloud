@@ -260,7 +260,7 @@ textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px
 
 /* Answering one thing a job asks for: the same sky, a smaller gradient */
 #talk{display:flex;flex-direction:column;gap:14px;overflow:auto}
-#talk .bar{margin-bottom:-6px}
+#pane #talk .bar{position:static;margin:0 0 -6px;padding:0;background:none;border:0}
 #talk .orb{width:min(44vw,21dvh);margin:0 auto}
 #talk[data-mode=typing] .orb{width:min(30vw,14dvh)}
 #talk[data-mode=won] .orb{display:none}

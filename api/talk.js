@@ -154,7 +154,7 @@ export default handler(async (body, send) => {
         : "The next question is added after your reply by itself, so never ask for or mention their work, their last job or what comes next. If they asked nothing, show you understood in under 12 words, using what they said. Don't praise them, don't guess what they can do, and don't suggest jobs. Then the reply is only about what is new in latest_message, and never about you. " +
           "You have not looked for jobs yet. Only if they ask which jobs they could get, name two or three kinds of work that usually fit someone like them. If they don't want to answer something, say that's fine. ") +
       FACTS,
-    user: JSON.stringify({ ...seen, already_known: Object.fromEntries(Object.entries(know).map(([k, v]) => [k, v.value])), ...(jobs.length ? { jobs, talking_about: Number(body.job) || 1 } : {}), conversation: turns.slice(-10), latest_message: last }),
+    user: JSON.stringify({ ...seen, already_known: justAsked === "now" ? {} : Object.fromEntries(Object.entries(know).map(([k, v]) => [k, v.value])), ...(jobs.length ? { jobs, talking_about: Number(body.job) || 1 } : {}), conversation: turns.slice(-10), latest_message: last }),
     schema: {
       type: "object",
       properties: {
@@ -171,9 +171,9 @@ export default handler(async (body, send) => {
   const noting = think({
     system: RULES +
       "Take notes. details: what their LATEST message tells you about the topics. It is most likely an answer to just_asked, so use that topic when it fits. value: a short note in English, under 12 words, translated if needed, with no 'I', 'they' or 'wants' at the start, like 'Waiter at a hotel in Jaipur', 'Three years' or 'Jaipur or Delhi'. words: the exact words they used, copied from their latest message in their own language and script. " +
-      "corrects: true only if the topic is in already_known and they are now changing it. Leave a topic out if they did not say it. A question they ask is not a detail. Never guess. " +
+      "corrects: true only if the topic is in already_known and they are now changing it. The topic now is only for the name of their job, like 'Lawyer' or 'Waiter at a hotel': use it whenever they name what they are or work as, whatever was asked, and never for a past job, a second job or a list of tasks. Leave a topic out if they did not say it. A question they ask is not a detail. Never guess. " +
       "work: true if the latest message says something about work they have done or can do.",
-    user: JSON.stringify({ topics: about, already_known: Object.fromEntries(Object.entries(know).map(([k, v]) => [k, v.value])), just_asked: justAsked, conversation: turns.slice(-4), latest_message: last }),
+    user: JSON.stringify({ topics: about, already_known: Object.fromEntries(Object.entries(know).filter(([k]) => k !== "now" && k !== justAsked).map(([k, v]) => [k, v.value])), just_asked: justAsked, conversation: turns.slice(-4), latest_message: last }),
     schema: {
       type: "object",
       properties: {
@@ -244,7 +244,7 @@ export default handler(async (body, send) => {
   const moved = Boolean(named) && await otherWork(know.now.value, clean(named.value, 160), last);
   const kept = notes.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && !/^(not |no detail|none|n\/a|unknown|unspecified)/i.test(d.value) && all.findIndex((x) => x.value === d.value) === i && sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || d.topic === justAsked || (d.topic === "now" && moved) || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
   await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
-  if (justAsked && !know[justAsked] && sure(justAsked) >= CERTAIN) await note(justAsked, last, last);
+  if (justAsked && !heard.includes(justAsked) && (!know[justAsked] || justAsked === "now") && sure(justAsked) >= CERTAIN) await note(justAsked, last, last);
   // Another kind of work: what we knew about the old one says nothing about this one, so it is asked again.
   const fresh = heard.includes("now") && await otherWork(workBefore, know.now.value);
   if (fresh) for (const id of ["done", "proud", "years", "tools"]) if (!heard.includes(id)) { delete know[id]; asked[id] = 0; }

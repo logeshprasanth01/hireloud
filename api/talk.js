@@ -7,7 +7,7 @@ import { hearIn, settle } from "../lib/hear.js";
 import { LINES } from "../lib/lines.js";
 import { handler, readAudio } from "../lib/http.js";
 import { advert } from "../lib/jobs.js";
-import { KEYS, otherWork, planFor } from "../lib/plan.js";
+import { KEYS, nameJob, otherWork, planFor } from "../lib/plan.js";
 
 const clean = (text, max) => String(text || "").replace(/\s+/g, " ").trim().slice(0, max);
 // Nobody is called sir or madam: it can't know which.
@@ -126,6 +126,7 @@ export default handler(async (body, send) => {
       change: { type: "noul", instructions: "Is the person asking Hireloud to speak in a certain language, to change the language, whether it can speak one, or how to say something in another language? Answer no if they only say which languages they know or speak, like 'I speak Telugu', or where they are from." },
       ...(jobs.length ? { listed: { type: "noul", instructions: "Is the person asking about one of the jobs that were found, like its pay, place, work or what it wants?" } } : {}),
       abroad: { type: "noul", instructions: "Is the person saying they want to work in another country, outside India, or asking for jobs there?" },
+      ...(know.now && justAsked !== "now" ? { moved: { type: "noul", instructions: `We have written down that this person's work is: ${know.now.value}. In this reply, do they say that their own job now is a different one, like correcting us? Answer no if they only talk about tasks, a past job, a second job, a wish or someone else.` } } : {}),
       skip: { type: "noul", instructions: "Is the person refusing to answer, saying they don't know, or asking to skip the question?" },
     },
   }).catch(() => null);
@@ -241,12 +242,14 @@ export default handler(async (body, send) => {
   // "Do you have jobs from home?" is a question, not a wish they have told us.
   const inQuestion = (words) => (last.match(/[^.!?।]+[.!?।]*/g) || []).some((x) => x.includes("?") && x.includes(words));
   const notes = await noting;
-  // What is on file may come from a resume. What they answer now counts for more, and so does "actually, I'm a lawyer" at any point.
-  const named = justAsked !== "now" && know.now && notes.details.find((d) => d.topic === "now" && !d.corrects && sure("now") >= 0.8);
-  const moved = Boolean(named) && await otherWork(know.now.value, clean(named.value, 160), last);
-  const kept = notes.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && !/^(not |no detail|none|n\/a|unknown|unspecified)/i.test(d.value) && all.findIndex((x) => x.value === d.value) === i && sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || d.topic === justAsked || (d.topic === "now" && moved) || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
+  // What is on file may come from a resume, or be wrong. "Actually, I'm a lawyer" is taken in at any point.
+  if (know.now && sure("moved") >= CERTAIN) {
+    const job = notes.details.find((d) => d.topic === "now")?.value || (await nameJob(last).catch(() => "")) || last;
+    notes.details = [{ topic: "now", value: job, words: last, corrects: true, moved: true }, ...notes.details.filter((d) => !["now", justAsked].includes(d.topic))];
+  }
+  const kept = notes.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && !/^(not |no detail|none|n\/a|unknown|unspecified)/i.test(d.value) && all.findIndex((x) => x.value === d.value) === i && (d.moved || sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8)) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || d.topic === justAsked || d.moved || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
   await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
-  if (justAsked && !heard.includes(justAsked) && (!know[justAsked] || justAsked === "now") && sure(justAsked) >= CERTAIN) await note(justAsked, last, last);
+  if (justAsked && !notes.details.some((d) => d.moved) && !heard.includes(justAsked) && (!know[justAsked] || justAsked === "now") && sure(justAsked) >= CERTAIN) await note(justAsked, (justAsked === "now" && await nameJob(last).catch(() => "")) || last, last);
   // Another kind of work: what we knew about the old one says nothing about this one, so it is asked again.
   const fresh = heard.includes("now") && await otherWork(workBefore, know.now.value);
   if (fresh) for (const id of ["done", "proud", "years", "tools"]) if (!heard.includes(id)) { delete know[id]; asked[id] = 0; }

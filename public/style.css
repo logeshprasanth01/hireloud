@@ -298,7 +298,7 @@ textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px
 #call:has(#ideas:not([hidden])) .room{gap:18px}
 #call:has(#ideas:not([hidden])) .room .orb{width:min(52vw,24dvh,15rem)}
 #call:has(#ideas:not([hidden])):has(#callTyped:not([hidden])) .room .orb{width:min(30vw,14dvh)}
-@media (max-height:660px){#ideas button{min-height:44px;padding-block:8px;font-size:1rem}#call:has(#ideas:not([hidden])) .room{gap:12px}#call:has(#ideas:not([hidden])):has(#callTyped:not([hidden])) :is(.room .orb,#callSay){display:none}}
+@media (max-height:660px){#call:has(#ideas:not([hidden])) #topicLine{display:none}#ideas button{min-height:44px;padding-block:8px;font-size:1rem}#call:has(#ideas:not([hidden])) .room{gap:12px}#call:has(#ideas:not([hidden])):has(#callTyped:not([hidden])) :is(.room .orb,#callSay){display:none}}
 #mode{font-size:.9375rem;color:#ffffffd9}
 #mode:empty{display:none}
 #words{font-family:var(--serif);font-size:1.375rem;line-height:1.38;color:#ffe49a;flex:1;overflow:auto;text-wrap:balance}

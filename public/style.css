@@ -259,11 +259,12 @@ textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px
 @media (prefers-reduced-motion:reduce){.sky::before,.sky::after,#arcs path{animation:none}}
 
 /* Answering one thing a job asks for: the same sky, a smaller gradient */
-#talk{display:flex;flex-direction:column;gap:14px;overflow:auto}
+#talk{display:flex;flex-direction:column;gap:14px;overflow:hidden}
+#talk>:is(#help,#won){overflow:hidden auto;min-height:0;scrollbar-width:none}
 #pane #talk .bar{position:static;margin:0 0 -6px;padding:0;background:none;border:0}
 #talk .orb{width:min(44vw,21dvh);margin:0 auto}
 #talk[data-mode=typing] .orb{width:min(30vw,14dvh)}
-#talk[data-mode=won] .orb{display:none}
+#talk:is([data-mode=won],[data-mode=help]) .orb{display:none}
 .q{display:grid;gap:12px;justify-items:center;text-align:center}
 #asker{display:flex;align-items:center;gap:10px;color:#ffffffd9}
 #asker:empty{display:none}
@@ -273,6 +274,31 @@ textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px
 #answer,#won{flex:1}
 #talk[data-mode=typing] #answer{display:none}
 #answer{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;min-height:120px}
+/* Stuck, or just answered: three steps, an example, and one clear next thing */
+#help{flex:1;display:grid;gap:20px;align-content:start;padding-top:6px}
+#talk[data-mode=help] #question{font-size:1.25rem;font-weight:450;letter-spacing:-.015em;line-height:1.3;color:#ffffffd9}
+#question:empty{display:none}
+.calm{font-size:clamp(1.625rem,7vw,2.125rem);font-weight:350;letter-spacing:-.035em;line-height:1.14;text-wrap:balance}
+.after{color:#ffffffd9;font-size:1.0625rem}
+.points{display:grid;gap:10px}
+.points li{display:flex;gap:14px;align-items:center;font-size:1.0625rem;line-height:1.35}
+.points b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#ffffff24;font-weight:500;font-size:1rem}
+.example,.sky .mine{background:#ffffff1a;border-radius:18px;padding:16px 18px 18px}
+.example small,.sky .mine small{display:block;color:#ffffffc4;font-size:.9375rem;margin-bottom:6px}
+.example p{font-family:var(--serif);font-size:1.3125rem;line-height:1.4}
+.sky .mine{background:none;padding:0}
+.sky .mine mark{font-size:1.25rem}
+.notes{display:grid;gap:10px}
+.notes li{display:flex;gap:12px;font-size:1.0625rem;line-height:1.4}
+.notes svg{margin-top:2px}
+#mock{margin:10px 0 18px}
+@media (max-height:660px){#help{gap:14px}.calm{font-size:1.375rem}.points{gap:6px}.points li{font-size:1rem}.points b{width:26px;height:26px;font-size:.9375rem}.example{padding:12px 14px}.example p{font-size:1.125rem}#talk{gap:10px}}
+#ideas{display:grid;gap:8px;width:100%;max-width:22rem}
+#ideas button{background:#ffffff24;color:var(--white);border-radius:99px;min-height:50px;font-size:1.0625rem}
+#call:has(#ideas:not([hidden])) .room{gap:18px}
+#call:has(#ideas:not([hidden])) .room .orb{width:min(52vw,24dvh,15rem)}
+#call:has(#ideas:not([hidden])):has(#callTyped:not([hidden])) .room .orb{width:min(30vw,14dvh)}
+@media (max-height:660px){#ideas button{min-height:44px;padding-block:8px;font-size:1rem}#call:has(#ideas:not([hidden])) .room{gap:12px}#call:has(#ideas:not([hidden])):has(#callTyped:not([hidden])) :is(.room .orb,#callSay){display:none}}
 #mode{font-size:.9375rem;color:#ffffffd9}
 #mode:empty{display:none}
 #words{font-family:var(--serif);font-size:1.375rem;line-height:1.38;color:#ffe49a;flex:1;overflow:auto;text-wrap:balance}
@@ -282,7 +308,7 @@ textarea{width:100%;border:1px solid var(--edge);border-radius:12px;padding:15px
 .foot,#typed{display:grid;gap:10px}
 #acts{display:grid;gap:8px}
 #acts .main{min-height:58px;font-size:1.0625rem}
-#acts .two{display:flex;gap:8px}
+#acts .two{display:flex;flex-wrap:wrap;gap:8px}
 #acts .two button{flex:1;background:#ffffff24;border-radius:99px}
 #askJobs{margin-top:24px}
 #askJobs+#look2{margin-top:10px}

@@ -7,6 +7,7 @@ import { hearIn, settle } from "../lib/hear.js";
 import { LINES } from "../lib/lines.js";
 import { handler, readAudio } from "../lib/http.js";
 import { advert } from "../lib/jobs.js";
+import { ideas } from "../lib/coach.js";
 import { KEYS, nameJob, otherWork, planFor } from "../lib/plan.js";
 
 const clean = (text, max) => String(text || "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -127,6 +128,7 @@ export default handler(async (body, send) => {
       ...(jobs.length ? { listed: { type: "noul", instructions: "Is the person asking about one of the jobs that were found, like its pay, place, work or what it wants?" } } : {}),
       abroad: { type: "noul", instructions: "Is the person saying they want to work in another country, outside India, or asking for jobs there?" },
       ...(know.now && justAsked !== "now" ? { moved: { type: "noul", instructions: `We have written down that this person's work is: ${know.now.value}. In this reply, do they say that their own job now is a different one, like correcting us? Answer no if they only talk about tasks, a past job, a second job, a wish or someone else.` } } : {}),
+      stuck: { type: "noul", instructions: "Is the person saying they don't know what to say, can't think of an answer, don't understand the question, or asking for help or an example? Answer no if they answer it, or if they would rather not answer." },
       skip: { type: "noul", instructions: "Is the person refusing to answer, saying they don't know, or asking to skip the question?" },
     },
   }).catch(() => null);
@@ -247,9 +249,12 @@ export default handler(async (body, send) => {
     const job = notes.details.find((d) => d.topic === "now")?.value || (await nameJob(last).catch(() => "")) || last;
     notes.details = [{ topic: "now", value: job, words: last, corrects: true, moved: true }, ...notes.details.filter((d) => !["now", justAsked].includes(d.topic))];
   }
+  // "I don't know" tells us nothing about the question, so nothing is written down for it.
+  const lost = Boolean(justAsked) && sure("stuck") >= 0.6;
+  if (lost) notes.details = notes.details.filter((d) => d.topic !== justAsked);
   const kept = notes.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && !/^(not |no detail|none|n\/a|unknown|unspecified)/i.test(d.value) && all.findIndex((x) => x.value === d.value) === i && (d.moved || sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8)) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || d.topic === justAsked || d.moved || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
   await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
-  if (justAsked && !notes.details.some((d) => d.moved) && !heard.includes(justAsked) && (!know[justAsked] || justAsked === "now") && sure(justAsked) >= CERTAIN) await note(justAsked, (justAsked === "now" && await nameJob(last).catch(() => "")) || last, last);
+  if (justAsked && !lost && !notes.details.some((d) => d.moved) && !heard.includes(justAsked) && (!know[justAsked] || justAsked === "now") && sure(justAsked) >= CERTAIN) await note(justAsked, (justAsked === "now" && await nameJob(last).catch(() => "")) || last, last);
   // Another kind of work: what we knew about the old one says nothing about this one, so it is asked again.
   const fresh = heard.includes("now") && await otherWork(workBefore, know.now.value);
   if (fresh) for (const id of ["done", "proud", "years", "tools"]) if (!heard.includes(id)) { delete know[id]; asked[id] = 0; }
@@ -259,8 +264,10 @@ export default handler(async (body, send) => {
     if (tellIndia) { if (placeBefore) know.place = placeBefore; else delete know.place; if (heard.includes("place")) heard.splice(heard.indexOf("place"), 1); }
     else know.place = { value: "Abroad, or anywhere in India", words: last };
   }
+  // "I don't know" is not a no. They get a few examples to pick from, once for each question.
+  const stuck = lost && !jobs.length && !heard.length && !["pay", "start", "place"].includes(justAsked) && (asked[justAsked] || 0) < 3;
   if (justAsked && !know[justAsked]) {
-    if (sure("skip") >= CERTAIN && !asksMe) asked[justAsked] = 9; // otherwise it is asked once more
+    if (sure("skip") >= CERTAIN && !stuck && !asksMe) asked[justAsked] = 9; // otherwise it is asked once more
   }
   if (action === "search" && !heard.includes("want") && !heard.includes("place") && sure("want") >= 0.6) await note("want", last, last);
   if (jobs.length) {
@@ -278,10 +285,18 @@ export default handler(async (body, send) => {
   if (tellIndia) { await saying; asked.place = Math.max(1, asked.place); return finish({ know, asked, heard, asks: "place", done: false, work }); }
   const people = turns.filter((t) => t.who === "person").length;
   const todo = left(know, asked);
-  const done = turn.stop || (!asksMe && (!todo.length || people >= 14));
+  const done = turn.stop || (!asksMe && !stuck && (!todo.length || people >= 14));
   await saying;
   if (done) { voice.say(line("close")); return finish({ know, asked, heard, asks: "", done: true, work }); }
 
+  if (stuck && !know[justAsked]) {
+    const help = await soon(ideas({ question: earlier.at(-1)?.text.slice(-260) || PLAIN[justAsked], work: know.now?.value, language }).catch(() => ""), 5000);
+    if (help) {
+      asked[justAsked] = 3;
+      voice.say({ text: help.say, language });
+      return finish({ know, asked, heard, asks: justAsked, done: false, work: false, fresh, ideas: help.options });
+    }
+  }
   if (!said.length && asksMe) voice.say(voiced({ language, english: "I'm not sure about that, so I won't guess." }));
   // Then comes one clear question. A side question doesn't use up its own one. Asked again, the wording changes so it doesn't sound like a machine.
   // If they asked something in place of an answer, it answers and then listens. The same question isn't pushed at them again.

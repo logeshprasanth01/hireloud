@@ -100,7 +100,7 @@
     </div>
     <details id="englishBox" hidden><summary>The same in English</summary><p id="english"></p></details>
     <p class="status" id="readyStatus" role="status"></p>
-    <section class="asked" id="canBox"><h3>Practise their questions</h3><p class="note" id="askedNote" role="status"></p><ol id="can"></ol></section>
+    <section class="asked" id="canBox"><h3>Practise their questions</h3><p class="note" id="mockNote">Never been to an interview? Try one here: 5 questions, one after another. If you don't know an answer, say so and Hireloud helps you.</p><button type="button" class="main wide" id="mock"></button><p class="note" id="askedNote" role="status"></p><ol id="can"></ol></section>
     <div class="dock"><a class="second" id="site2" target="_blank" rel="noopener"></a><button type="button" class="main" id="apply2">Apply with Hireloud</button></div>
   </article>
 
@@ -111,6 +111,7 @@
       <button type="button" class="orb" id="orbTap" aria-label="Finish speaking"><canvas id="callOrb" aria-hidden="true"></canvas><svg id="arcs" viewBox="0 0 200 200" aria-hidden="true"></svg></button>
       <div class="who"><h2 tabindex="-1">Hireloud</h2><p id="clock" aria-hidden="true"></p></div>
       <div class="topic" aria-hidden="true"><p id="topicName"></p><p id="topicLine"></p></div>
+      <div id="ideas" role="group" aria-label="Answers to pick from" hidden></div>
       <p id="callSay" aria-live="polite"></p>
       <form id="callTyped" hidden><label for="callText" class="hide">Type your answer</label><textarea id="callText" rows="2" autocomplete="off" enterkeyhint="send"></textarea><button type="submit" id="callSend" aria-label="Send"></button></form>
     </div>
@@ -131,6 +132,7 @@
       <h2 id="question" aria-live="polite"></h2>
     </div>
     <div id="answer"><p id="mode" role="status"></p><p id="words" aria-live="polite"></p></div>
+    <div id="help" hidden></div>
     <div id="won" hidden><p class="big"><mark>That counts</mark></p><p id="quote"></p><p id="score"></p><div id="helps"></div></div>
     <div class="foot">
       <p class="status" id="talkStatus" role="status"></p>

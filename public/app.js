@@ -638,8 +638,16 @@ function follow(path, body) {
 }
 const sendTurn = (now, turns, more = {}) => follow("talk", { language: me.language, turns, know: now.know, asked: now.asked, asks: now.asks, lean: now.lean, chosen: now.chosen, plan: now.plan, ...more,
   job: now.job, jobs: now.after ? fits().map((j) => ({ id: j.id, about: j.about, advert: adverts.get(j.id), title: j.title, company: j.company, place: j.remote ? "From home" : j.city || "India", needs: j.needs?.map(({ need, state }) => ({ need, state })) })) : [] });
+// Answers to pick from, only when they said they don't know. A tap counts as saying it.
+function drawIdeas() {
+  const list = call.after ? [] : call.ideas || [];
+  $("ideas").hidden = !list.length;
+  $("ideas").replaceChildren(...list.map((text) => button(text, () => { if (!["listening", "typing"].includes($("call").dataset.state)) return; ear.rest(); call.run?.stop(); call.run = null; call.parts = []; $("callYou").textContent = text; call.turns.push({ who: "person", text }); agentTurn({ typed: true }); }, "")));
+}
 async function agentTurn({ typed = false, run } = {}) {
   const mine = round, now = call;
+  now.ideas = [];
+  drawIdeas();
   setCall("thinking");
   guard();
   run ??= sendTurn(now, now.turns, { typed });
@@ -658,6 +666,7 @@ async function agentTurn({ typed = false, run } = {}) {
     job = fits()[now.job - 1];
     if (out.action === "save" && job) { me.saved[job.id] ??= { at: Date.now() }; keep(); }
     if (!now.after && ["pay", "start"].includes(out.asks)) early(now);
+    now.ideas = out.ideas || [];
     if (out.done || out.action === "search") finding = findOnCall(); // it looks while it is still speaking
     drawNotes(out.heard);
     return out;
@@ -768,7 +777,7 @@ async function tellJobs({ none, error }) {
   yourTurn();
 }
 function yourTurn() {
-  if (!$("callTyped").hidden || !ear.stream) { setCall("typing"); $("callTyped").hidden = false; return $("callText").focus(); }
+  if (!$("callTyped").hidden || !ear.stream) { setCall("typing"); drawIdeas(); $("callTyped").hidden = false; return $("callText").focus(); }
   hearTurn();
 }
 async function hearTurn() {
@@ -780,6 +789,7 @@ async function hearTurn() {
   if (ear.cut) ear.take(); else ear.listen();
   if (now.muted) ear.muted = true;
   setCall("listening");
+  drawIdeas();
   const since = Date.now();
   // The answer is asked for as soon as they pause. If they go on talking it is dropped, so nobody gets cut off.
   while (mine === round && turn === now.turns.length && $("call").dataset.state === "listening") {
@@ -1116,12 +1126,12 @@ function setMode(mode) {
   $("talk").dataset.mode = mode;
   $("mode").textContent = { waiting: "Tap Allow so we can hear you", asking: "Listen to the question", listening: "Speak now, we're listening", thinking: "One moment", typing: "", won: "" }[mode];
 }
-async function talkAbout({ question, hint, button: text, onDone, audio, job, cannot, first = false, type = false, text: typed = "" }) {
+async function talkAbout({ question, hint, button: text, onDone, audio, job, asker, cannot, stuck, first = false, type = false, text: typed = "" }) {
   const mine = ++round, back = view === "talk" ? talk.from : view;
-  talk = { said: [], writing: Promise.resolve(), onDone, text, language: me.language, from: back, cannot };
-  $("asker").replaceChildren(...(job ? [logo(job.company), el("span", { textContent: `${job.company} wants to know` })] : []));
+  talk = { said: [], writing: Promise.resolve(), onDone, text, language: me.language, from: back, cannot, stuck };
+  $("asker").replaceChildren(...(job ? [logo(job.company), el("span", { textContent: asker || `${job.company} wants to know` })] : []));
   $("question").textContent = question;
-  $("credit").hidden = $("won").hidden = $("typed").hidden = true;
+  $("help").hidden = $("credit").hidden = $("won").hidden = $("typed").hidden = true;
   $("answer").hidden = $("words").hidden = false;
   $("typedText").value = typed;
   $("words").textContent = $("talkStatus").textContent = "";
@@ -1133,13 +1143,15 @@ async function talkAbout({ question, hint, button: text, onDone, audio, job, can
   setMode("waiting");
   try { await ear.open(caption); if (mine === round && audio) setMode("asking"); } catch (error) { if (mine === round) { typing(true); $("talkStatus").textContent = problem(error); } }
   if (mine !== round) return;
-  if (audio) { readVoice(audio); await play(audio); }
-  if (mine === round) hearAnswer();
+  const sound = await audio;
+  if (mine !== round) return;
+  if (sound && $("talk").dataset.mode === "asking") { readVoice(sound); await play(sound); }
+  if (mine === round && ["waiting", "asking"].includes($("talk").dataset.mode)) hearAnswer();
 }
 function drawActs() {
   const on = !$("typed").hidden;
   $("acts").replaceChildren(button(talk.text || "I'm done, check my answer", finish), el("div", { className: "two" },
-    button(on ? "Talk instead" : "Type instead", () => { typing(!on); if (on) hearAnswer(); }, ""), talk.cannot && button("I haven't", talk.cannot, "")));
+    button(on ? "Talk instead" : "Type instead", () => { typing(!on); if (on) hearAnswer(); }, ""), talk.stuck ? button("I don't know", talk.stuck, "") : talk.cannot && button("I haven't", talk.cannot, "")));
 }
 function typing(on) {
   $("typed").hidden = !on;
@@ -1152,10 +1164,11 @@ async function hearAnswer() {
   setMode("listening");
   try { await ear.open(caption); } catch (error) { typing(true); return void ($("talkStatus").textContent = problem(error)); }
   ear.listen();
-  const mine = round, turn = talk;
+  const mine = round, turn = talk, since = Date.now();
   // A short pause is thinking time. Only a long one ends the answer.
   while (mine === round && turn === talk && !ear.muted) {
     if (ear.spoken && ear.quiet >= 3500) return finish();
+    if (turn.stuck && !ear.spoken && !turn.said.length && Date.now() - since > 15000) return turn.stuck(); // nothing at all usually means they are stuck
     await wait(100);
   }
 }
@@ -1187,6 +1200,112 @@ async function finish() {
   $("words").hidden = false;
   now.onDone(text);
 }
+/* ---------- Practising: a way to answer when they don't know, and a whole interview ---------- */
+
+const coach = (what, more) => post("ask", { coach: what, language: me.language, facts: facts(), ...more });
+// Reading the example out loud is good practice, but it isn't something they have done, so it is never kept as their words.
+const parrot = (said, example) => { const words = (t) => bare(t).split(" ").filter((w) => w.length > 3), had = new Set(words(example || "")), mine = words(said); return had.size > 0 && mine.length > 0 && mine.filter((w) => had.has(w)).length / mine.length >= 0.6; };
+function card(...parts) {
+  ear.close();
+  $("credit").hidden = $("answer").hidden = $("typed").hidden = $("won").hidden = true;
+  $("help").replaceChildren(...parts.filter(Boolean));
+  $("help").hidden = false;
+  setMode("help");
+  $("help").scrollTop = 0;
+}
+const acts = (main, ...rest) => { $("acts").replaceChildren(main, ...(rest.length ? [el("div", { className: "two" }, ...rest)] : [])); main.focus({ preventScroll: true }); };
+async function readCard(text) {
+  const mine = round;
+  const out = await post("say", { text, language: me.language }).catch(() => null);
+  if (out?.audio && mine === round && $("talk").dataset.mode === "help") { readVoice(out.audio); play(out.audio); }
+}
+// One question of a practice. `q` has the question, a hint and the job; what comes after depends on where it was asked.
+function practiseQ(q, { quiet = false } = {}) {
+  hush();
+  talkAbout({ question: q.ask, hint: q.hint && `Hint: ${q.hint}`, job: q.job, asker: q.asker, button: "I'm done", audio: quiet ? null : post("say", { text: q.ask, language: me.language }).then((o) => o.audio, () => null),
+    stuck: () => answered(q, ""), onDone: (text) => answered(q, text) });
+}
+async function answered(q, text) {
+  hush();
+  const mine = ++round;
+  ear.muted = true;
+  setMode("thinking");
+  for (const b of $("acts").querySelectorAll("button")) b.disabled = true;
+  try {
+    const out = await coach("reply", { question: q.ask, title: q.job.title, text });
+    if (mine !== round || view !== "talk") return;
+    if (out.stuck) return stuckCard(q, out);
+    q.said = text;
+    const own = !parrot(text, q.example);
+    if (own && !q.loose) { me.answers = [...me.answers, text].slice(-17); keep(); }
+    q.done(out, own);
+  } catch (error) {
+    if (mine !== round || view !== "talk") return;
+    $("talkStatus").textContent = problem(error);
+    talk.said = [];
+    drawActs();
+    hearAnswer();
+  }
+}
+function stuckCard(q, { calm, points, example }) {
+  q.example = example;
+  card(el("p", { className: "calm", textContent: calm }), el("ol", { className: "points" }, ...points.map((p, i) => el("li", {}, el("b", { textContent: i + 1 }), el("span", { textContent: p })))),
+    example && el("div", { className: "example" }, el("small", { textContent: "An example. Change it to what's true for you." }), el("p", { textContent: example })));
+  acts(button("Try it now", () => practiseQ(q, { quiet: true }), "main", "mic"), button("Another question", (e) => another(q, e.currentTarget), ""), q.haven ? button("I haven't done this", q.haven, "") : button("Skip", q.skip, ""));
+  readCard([calm, example].filter(Boolean).join(" "));
+}
+async function another(q, pressed) {
+  hush();
+  pressed.disabled = true;
+  const mine = round;
+  try {
+    const { questions } = await coach("questions", { count: 1, title: q.job.title, needs: [q.need || q.ask], avoid: [...asked5, q.ask] });
+    if (mine !== round || view !== "talk") return;
+    Object.assign(q, { ask: questions[0].ask, hint: questions[0].hint, example: "" });
+    asked5.push(q.ask);
+    q.changed?.();
+    practiseQ(q);
+  } catch (error) { $("talkStatus").textContent = problem(error); pressed.disabled = false; }
+}
+const asked5 = []; // questions already used, so a new round has new ones
+async function interview(job, pressed) {
+  hush();
+  pressed.disabled = true;
+  const words = [...pressed.childNodes];
+  pressed.textContent = "Getting your questions";
+  const from = view, mine = round;
+  try {
+    const { questions } = await coach("questions", { title: job.title, needs: job.needs, avoid: [...asked5, ...Object.values(job.ready?.asked || {}).map((q) => q.ask)] });
+    if (view !== from || mine !== round || job !== current) return;
+    asked5.push(...questions.map((q) => q.ask));
+    const tried = new Set();
+    const at = (i) => {
+      if (i >= questions.length) return over();
+      const last = i === questions.length - 1, next = () => at(i + 1);
+      const q = { ...questions[i], job, asker: `Question ${i + 1} of ${questions.length}`, skip: next, done: (out, own) => {
+        tried.add(i);
+        card(el("div", { className: "mine" }, el("small", { textContent: "You said" }), el("p", {}, el("mark", { textContent: tidy(brief(q.said, 260)) }))),
+          (out.good || out.add || !own) && el("ul", { className: "notes" }, out.good && el("li", {}, icon("tick"), out.good), out.add && el("li", {}, icon("plus"), out.add), !own && el("li", {}, icon("bulb"), "That was close to the example. Try it again with something you've done.")),
+          out.fuller && own && el("div", { className: "example" }, el("small", { textContent: "A fuller answer, from your own words" }), el("p", { textContent: out.fuller })));
+        acts(button(last ? "Finish" : "Next question", next, "main", last ? "tick" : "next"), button("Try again", () => practiseQ(q, { quiet: true }), ""));
+      } };
+      practiseQ(q);
+    };
+    const over = () => {
+      hush(); round++;
+      card(el("p", { className: "calm", textContent: tried.size ? `You answered ${tried.size} of ${questions.length} questions` : "That's how an interview goes" }), el("p", { className: "after", textContent: "Each round has new questions. The more you say out loud, the easier the real one gets." }));
+      $("asker").replaceChildren(logo(job.company), el("span", { textContent: "Interview practice" }));
+      $("question").textContent = "";
+      acts(button("Practise 5 new questions", (e) => interview(job, e.currentTarget), "main", "mic"), button("Back to the interview page", () => { endTalk(); render("ready", false); }, ""));
+    };
+    at(0);
+  } catch (error) { (view === "talk" ? $("talkStatus") : $("readyStatus")).textContent = problem(error); }
+  pressed.disabled = false;
+  pressed.replaceChildren(...words);
+}
+$("mock").append(icon("mic"), "Start a practice interview");
+$("mock").onclick = () => interview(current, $("mock"));
+
 function endTalk() { round++; busy = false; hush(); ear.close(); }
 const leaveTalk = () => { endTalk(); render(talk.from, false); };
 $("leave").onclick = leaveTalk;
@@ -1199,17 +1318,23 @@ async function askNeed(job, need, { status, pressed, then } = {}) {
     const { question, hints = [], audio } = ready ? { ...ready, ...(await post("say", { text: ready.question, language: me.language }).catch(() => ({}))) } : await post("ask", { need: need.need, ad: need.ad, title: job.title, facts: facts(), language: me.language });
     if ((view === "job" || view === "ready") && job !== current) return; // they've moved on
     const heard = { asked: question, all: [], follow: false };
+    // They may have done it without having the words for it, so they see how someone else would say it before they decide.
+    const help = { ask: question, job, need: need.need, haven: () => { endTalk(); settle(job, need, { result: "no" }); then?.(); }, loose: true, done: (out, own) => { heard.asked = help.ask; own ? judge(job, need, heard, help.said) : heard.run(help.ask); } };
+    const lost = () => answered(help, "");
     heard.run = (q, sound, credit) => {
-      talkAbout({ question: q, hint: hints.length && !credit ? `For example: ${hints.join(", ")}` : "", audio: sound, job, onDone: (text) => judge(job, need, heard, text), cannot: () => { endTalk(); settle(job, need, { result: "no" }); then?.(); } });
+      talkAbout({ question: q, hint: hints.length && !credit ? `For example: ${hints.join(", ")}` : "", audio: sound, job, onDone: (text) => judge(job, need, heard, text), stuck: () => lost(), cannot: () => { endTalk(); settle(job, need, { result: "no" }); then?.(); } });
       heard.then = then;
       if (credit) { $("credit").hidden = false; $("credit").querySelector("s").textContent = credit; }
     };
+    heard.lost = lost;
     heard.run(question, audio);
   } catch (error) { if (status) status.textContent = problem(error); }
   if (pressed) pressed.disabled = false;
 }
+const IDK = /^\W*((sorry|um+|uh+|hmm+|well)\W+)*(i (really )?(don.?t|do not) know|no idea|not sure|i.?m not sure|i can.?t (think|say)|idk|पता नहीं|मुझे नहीं पता|मालूम नहीं|தெரியல\S*|தெரியாது|எனக்கு தெரியல\S*|తెలియదు|ಗೊತ್ತಿಲ್ಲ|അറിയില്ല|জানি না|माहित नाही|ખબર નથી|ਪਤਾ ਨਹੀਂ|ଜାଣିନି)[^a-z]{0,40}$/iu;
 async function judge(job, need, heard, text) {
   const mine = round;
+  if (IDK.test(text)) return heard.lost();
   heard.all.push(text);
   const others = otherNeeds(job);
   try {
@@ -1295,21 +1420,38 @@ async function freshen(job) {
   busyNow ? drawAsked(job) : drawReady(job);
   $("readyStatus").textContent = trouble;
 }
-// The question of this job they haven't answered yet, asked out loud. The answer is added to what they've told us.
-async function tellMore(job, need, pressed) {
+// One question from the list, asked out loud. A real answer is added to what they've told us.
+async function tellMore(job, need, pressed, fresh = false) {
   pressed.disabled = true;
   try {
-    const { text, audio } = await post("say", { text: job.ready.asked[need.id].ask, english: true, language: me.language });
+    const kept = job.ready.asked[need.id];
+    if (fresh) {
+      const { questions } = await post("ask", { coach: "questions", count: 1, language: "en-IN", title: job.title, needs: [need.need], facts: facts(), avoid: [...asked5, kept.ask] });
+      if (view !== "ready" || job !== current) return;
+      asked5.push(kept.ask, questions[0].ask);
+      newAsk(job, need, questions[0]);
+    }
+    const now = job.ready.asked[need.id], text = me.language === "en-IN" ? now.ask : (await post("say", { text: now.ask, english: true, language: me.language })).text;
     if (view !== "ready" || job !== current) return;
     const back = () => { endTalk(); render("ready", false); };
-    talkAbout({ question: text, hint: job.ready.asked[need.id].hint && `Hint: ${job.ready.asked[need.id].hint}`, audio, job, button: "I'm done", cannot: back, onDone: (said) => {
-      job.told = { ...job.told, [need.id]: said };
-      me.answers = [...me.answers, said].slice(-17);
+    const q = { ask: text, hint: now.hint, job, need: need.need, skip: back, changed: () => newAsk(job, need, q), done: (out, own) => {
+      if (own) job.told = { ...job.told, [need.id]: q.said };
       keep();
-      back();
-    } });
+      if (own) return back();
+      card(el("p", { className: "calm", textContent: "You said it out loud. That's the hard part." }), el("p", { className: "after", textContent: "That was the example, so it isn't kept as your answer. Now try it with something you've really done." }));
+      acts(button("Try with my own words", () => practiseQ(q, { quiet: true }), "main", "mic"), button("Another question", (e) => another(q, e.currentTarget), ""), button("Back", back, ""));
+    } };
+    practiseQ(q);
   } catch (error) { $("readyStatus").textContent = problem(error); }
-  pressed.disabled = false;
+  finally { pressed.disabled = false; }
+}
+// A new question takes the old one's place, and waits for its own answer.
+function newAsk(job, need, { ask, hint }) {
+  job.ready.asked[need.id] = { ask, hint, tell: "one real example" };
+  if (job.told) delete job.told[need.id];
+  if (job.ready.answers) delete job.ready.answers[need.id];
+  job.ready.of = madeFrom(job);
+  keep();
 }
 function drawReady(job) {
   const { pitch, english, unsure } = job.ready;
@@ -1329,7 +1471,7 @@ const opened = new Set();
 function drawAsked(job) {
   const { asked, questions = {}, answers = {} } = job.ready, needs = [...job.needs].sort((a, b) => (b.state === "did") - (a.state === "did"));
   const tried = needs.filter((n) => job.told?.[n.id]).length;
-  $("askedNote").textContent = tried ? `${tried} of ${needs.length} answered` : "Answer first. Then see a full answer made from your own words.";
+  $("askedNote").textContent = tried ? `${tried} of ${needs.length} answered` : "Or take them one by one. Answer first, then see a full answer made from your own words.";
   $("can").replaceChildren(...needs.map((n) => {
     const q = asked?.[n.id], told = job.told?.[n.id], say = answers[n.id], key = `${job.id}|${n.id}`, shown = say && (told || opened.has(key));
     const hint = q?.hint && el("p", { className: "hint", hidden: true }, icon("bulb"), q.hint);
@@ -1341,7 +1483,7 @@ function drawAsked(job) {
       told && el("div", { className: "mine" }, el("small", { textContent: "You said" }), el("p", {}, el("mark", { textContent: tidy(brief(told, 260)) }))),
       shown && el("div", { className: "full" }, el("small", { textContent: "A full answer" }), full),
       told && !say && el("p", { className: "note", textContent: updating === job ? "Writing a full answer from what you said." : `Say a little more: ${q?.tell || "one real example"}.` }),
-      el("div", { className: "do" }, q && answer, show || null, shown && hearButton(() => [full], "second small"), say && !shown && button("Show a full answer", () => { opened.add(key); drawAsked(job); }, "link")));
+      el("div", { className: "do" }, q && answer, show || null, shown && hearButton(() => [full], "second small"), say && !shown && button("Show a full answer", () => { opened.add(key); drawAsked(job); }, "link"), told && button("New question", (e) => tellMore(job, n, e.currentTarget, true), "link")));
     item.toggleAttribute("data-done", Boolean(told));
     return item;
   }));

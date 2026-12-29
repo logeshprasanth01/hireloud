@@ -1,12 +1,14 @@
-// Asks about one thing the advert wants, out loud, in the person's language. With `work`, it writes the call's questions for that work instead.
+// Asks about one thing the advert wants, out loud, in the person's language. With `work`, it writes the call's questions for that work instead, and with `coach` it runs a practice interview.
 import { inventedNumbers } from "../public/proof.js";
 import { readFacts } from "../lib/person.js";
+import { coach } from "../lib/coach.js";
 import { planFor } from "../lib/plan.js";
 import { LANGUAGES, NAMES, SarvamError, speak, think, translate } from "../lib/sarvam.js";
 import { unnamed } from "../lib/unnamed.js";
 import { handler } from "../lib/http.js";
 
 export default handler(async (body) => {
+  if (body.coach) return coach(body);
   if (body.work) return planFor(body);
   const language = LANGUAGES.includes(body.language) ? body.language : "en-IN";
   const need = String(body.need || "").trim().slice(0, 120);

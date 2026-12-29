@@ -47,7 +47,7 @@ function reading() {
   };
 }
 // One plain thing to look for in each answer. "I am a lawyer" is a full answer, even without the place.
-const WHAT = { now: "the name of their job, or what work they do or did, even in a word or two like 'lawyer' or 'I drive a taxi'", done: "any task or activity they do at work", years: "how long they have worked, even roughly, or that they are new to it", place: "a city, a region, another country or from home as the place where they want to work", start: "when they could start a new job, even roughly" };
+const WHAT = { now: "the name of their job, or what work they do or did, even in a word or two like 'lawyer' or 'I drive a taxi', or that they are a student, just finished studying or have no job yet", done: "any task or activity they do at work", years: "how long they have worked, even roughly, or that they are new to it", place: "a city, a region, another country or from home as the place where they want to work", start: "when they could start a new job, even roughly" };
 const ABOUT_ME = /\b(voice agent|woman|AI)\b.*|\bI (help|guide|support|assist|match|translate|read|find|reads) (people|you|open jobs)|career pages|sign.?up|Logesh|Sarvam/;
 // It never tells people which language they would like. It speaks theirs, or changes when they ask.
 const ABOUT_LANGUAGE = /\b(prefer|comfortable|switch\w*|chang\w*|continue|(speak|talk|reply|answer) (to you )?in)\b.*\b(language|English|Hindi|Tamil|Telugu|Kannada|Malayalam|Bengali|Marathi|Gujarati|Punjabi|Odia)\b/i;
@@ -176,7 +176,7 @@ export default handler(async (body, send) => {
   const noting = think({
     system: RULES +
       "Take notes. details: what their LATEST message tells you about the topics. It is most likely an answer to just_asked, so use that topic when it fits. value: a short note in English, under 12 words, translated if needed, with no 'I', 'they' or 'wants' at the start, like 'Waiter at a hotel in Jaipur', 'Three years' or 'Jaipur or Delhi'. words: the exact words they used, copied from their latest message in their own language and script. " +
-      "corrects: true only if the topic is in already_known and they are now changing it. The topic now is only for the name of their job, like 'Lawyer' or 'Waiter at a hotel': use it whenever they name what they are or work as, whatever was asked, and never for a past job, a second job or a list of tasks. Leave a topic out if they did not say it. A question they ask is not a detail. Never guess. " +
+      "corrects: true only if the topic is in already_known and they are now changing it. The topic now is only for the name of their job, like 'Lawyer' or 'Waiter at a hotel', or 'Just finished college' for someone with no job yet: use it whenever they name what they are or work as, whatever was asked, and never for a past job, a second job or a list of tasks. Leave a topic out if they did not say it. A question they ask is not a detail. Never guess. " +
       "work: true if the latest message says something about work they have done or can do.",
     user: JSON.stringify({ topics: about, already_known: Object.fromEntries(Object.entries(know).filter(([k]) => k !== "now" && k !== justAsked).map(([k, v]) => [k, v.value])), just_asked: justAsked, conversation: turns.slice(-4), latest_message: last }),
     schema: {
@@ -213,8 +213,9 @@ export default handler(async (body, send) => {
   };
   const waffle = (x) => (asksMe ? /^\s*((now|so|okay|anyway),? )?(please )?(tell me|could you tell|don.t worry)\b|your (current|last) (job|work)/i : /^\s*(i (help|find|can|will|cannot|can.t|only|use|compare|explain|read|do not|don.t|am)\b|please|tell me|let.?s|you (could|might|may|can|likely|probably)|it can be|it could be|take yesterday)\b|after (this|the) call|noted|keep that in mind|once (we|i)\b|almost done|\bi('ll| will| can)\b.*\b(look|find|search|show|keep)\b/i).test(x);
   const earlier = turns.filter((t) => t.who === "agent"), repeated = (r) => r.english.length > 25 && earlier.some((t) => t.text.includes(r.text) || t.text.includes(r.english));
-  const said = [];
+  const said = [], lost = Boolean(justAsked) && sure("stuck") >= 0.6, helping = lost && !jobs.length && !["pay", "start", "place"].includes(justAsked) && (asked[justAsked] || 0) < 3;
   const saying = (async () => {
+    if (helping) { full = true; return; } // the examples come next, and they are never told as its own story
     if (tellIndia) { full = true; said.push(ONLY_INDIA); voice.say(voiced({ language, english: ONLY_INDIA })); return; }
     if (abroad && !jobs.length && !asksMe) { full = true; said.push(ALL_INDIA); voice.say(voiced({ language, english: ALL_INDIA })); return; }
     for (let i = 0, r; (r = await read.at(i)); i++) {
@@ -250,7 +251,6 @@ export default handler(async (body, send) => {
     notes.details = [{ topic: "now", value: job, words: last, corrects: true, moved: true }, ...notes.details.filter((d) => !["now", justAsked].includes(d.topic))];
   }
   // "I don't know" tells us nothing about the question, so nothing is written down for it.
-  const lost = Boolean(justAsked) && sure("stuck") >= 0.6;
   if (lost) notes.details = notes.details.filter((d) => d.topic !== justAsked);
   const kept = notes.details.slice(0, 8).filter((d, i, all) => clean(d.value, 160) && !/^(not |no detail|none|n\/a|unknown|unspecified)/i.test(d.value) && all.findIndex((x) => x.value === d.value) === i && (d.moved || sure(d.topic) >= (d.topic === justAsked || jobs.length ? KEEP : 0.8)) && !inQuestion(clean(d.words, 300).replace(/\?$/, "") || "-") && (!know[d.topic] || d.corrects || d.topic === justAsked || d.moved || action === "search") && all.findIndex((x) => x.topic === d.topic) === i);
   await Promise.all(kept.map((d) => note(d.topic, d.value, grounded(d.words, last) || last)));
@@ -265,7 +265,7 @@ export default handler(async (body, send) => {
     else know.place = { value: "Abroad, or anywhere in India", words: last };
   }
   // "I don't know" is not a no. They get a few examples to pick from, once for each question.
-  const stuck = lost && !jobs.length && !heard.length && !["pay", "start", "place"].includes(justAsked) && (asked[justAsked] || 0) < 3;
+  const stuck = helping && !heard.length;
   if (justAsked && !know[justAsked]) {
     if (sure("skip") >= CERTAIN && !stuck && !asksMe) asked[justAsked] = 9; // otherwise it is asked once more
   }
